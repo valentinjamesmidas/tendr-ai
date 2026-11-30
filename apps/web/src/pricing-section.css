@@ -65,15 +65,15 @@
   background: #fffdf6;
 }
 
-.plan-card-business {
+.plan-card-enterprise {
+  background: #e9efe3;
+}
+
+.plan-card[data-selected='true'] {
   border-color: #1d4839;
   background: #183e32;
   color: #f9f8ee;
   box-shadow: 0 9px 20px #183e321b;
-}
-
-.plan-card-enterprise {
-  background: #e9efe3;
 }
 
 .plan-icon {
@@ -88,7 +88,7 @@
   color: #285344;
 }
 
-.plan-card-business .plan-icon {
+.plan-card[data-selected='true'] .plan-icon {
   border-color: #53786a;
   background: #2d5748;
   color: #def0bd;
@@ -137,9 +137,9 @@
   font-size: .94rem;
 }
 
-.plan-card-business .plan-price span,
-.plan-card-business .plan-price-note,
-.plan-card-business .plan-audience {
+.plan-card[data-selected='true'] .plan-price span,
+.plan-card[data-selected='true'] .plan-price-note,
+.plan-card[data-selected='true'] .plan-audience {
   color: #d7e6d7;
 }
 
@@ -157,18 +157,18 @@
   width: 100%;
 }
 
-.plan-card-business .plan-action {
+.plan-card[data-selected='true'] .plan-action {
   border-color: #dbefba;
   background: #dbefba;
   color: #17382b;
 }
 
-.plan-card-business .plan-action:hover {
+.plan-card[data-selected='true'] .plan-action:hover {
   border-color: #eaf4d6;
   background: #eaf4d6;
 }
 
-.plan-card-business .plan-action:focus-visible {
+.plan-card[data-selected='true'] .plan-action:focus-visible {
   outline-color: #dbefba;
 }
 
@@ -197,11 +197,11 @@
   color: #32624e;
 }
 
-.plan-card-business .plan-features {
+.plan-card[data-selected='true'] .plan-features {
   border-color: #527568;
 }
 
-.plan-card-business .plan-features svg {
+.plan-card[data-selected='true'] .plan-features svg {
   color: #d6ecaa;
 }
 

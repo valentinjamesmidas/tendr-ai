@@ -53,13 +53,13 @@ export type NenAnalysisEvent = z.infer<typeof nenAnalysisEventSchema>;
 export const singleOfferPriceMinor = 999_900;
 export const analysisCreditPriceMinor = 99_900;
 export const plans = {
- pro:{name:'Pro',monthlyMinor:500_000,includedOffers:1,includedAnalyses:1},
+ pro:{name:'Pro',monthlyMinor:500_000,annualMinor:6_000_000,includedOffers:1,includedAnalyses:1},
  business:{name:'Business',monthlyMinor:2_000_000,annualMinor:20_000_000,includedAnalyses:5,extraAnalysisMinor:analysisCreditPriceMinor},
  enterprise:{name:'Enterprise'},
 } as const;
 
 export const planSelectionSchema = z.discriminatedUnion('plan',[
- z.object({plan:z.literal('pro'),billing:z.literal('monthly')}).strict(),
+ z.object({plan:z.literal('pro'),billing:z.enum(['monthly','annual'])}).strict(),
  z.object({plan:z.literal('business'),billing:z.enum(['monthly','annual'])}).strict(),
  z.object({plan:z.literal('enterprise'),billing:z.literal('monthly')}).strict(),
 ]);

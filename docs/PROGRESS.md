@@ -1,5 +1,15 @@
 # Implementation status
 
+## Public bid package, real analyses and privacy — 2026-11-30
+
+The public sample for `N006/26/V00015697` is a six-chapter model supplier offer with a filled cover, methodology, schedule, team, itemized price and attachment dossiers. The browser and A4 PDF distinguish the modeled bid price from the service fee. Source dates and evidence are from the official contracting profile and procurement documents.
+
+Public archived analyses show real NEN documents and exact quotations. The checklist groups each verified finding and each document gap, tracks completion and exports Markdown. Live processing prioritizes amendments, reuses identical downloads and salvages individually valid model findings. The landing page uses Geist and circular navigators for product benefits and sourced role prices. Pro annual pricing is twelve monthly payments with no discount assumed.
+
+Registration collects the name, Czech company identifier, telephone and versioned privacy-notice acknowledgment. Customers can export account data or delete their account after password confirmation. These functions and the privacy notice support data-protection operations. Controller review of necessity, retention, vendor terms and transfer safeguards remains an operational requirement.
+
+Offer and clarification messages can be composed with attachments and exported as `.eml`. Gmail and Outlook OAuth and send flows passed mocked Workers/D1 tests. Provider OAuth credentials and verification are pending, so sending remains disabled in production. Purchase requests remain inquiries until a payment provider is connected.
+
 ## Interactive report, account and pricing — 2026-11-26
 
 The live report includes searchable findings, severity and category filters, an attachment inventory, and exact citations. Its bid action creates an editable Markdown draft and a checklist from the selected report. The homepage includes a downloadable illustrative offer for public procurement `N006/26/V00015697` and a comparison of Pro, Business and Enterprise.

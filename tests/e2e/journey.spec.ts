@@ -2,8 +2,7 @@ import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
 test('construction journey: bid editing and export with supporting analysis',async({page})=>{
- await page.goto('/');
- await page.getByTestId('fixture-construction').click();
+ await page.goto('/?reference=N006%2F26%2FV00018665');
  await expect(page.getByRole('heading',{name:'Dostupná dokumentace'})).toBeVisible();
  await page.getByRole('button',{name:'Připravit ukázkovou nabídku',exact:true}).click();
  await expect(page.getByRole('dialog')).toContainText('Simulovaná platba');
@@ -58,7 +57,7 @@ test('validation and IT fixture on mobile',async({page})=>{
  await page.getByLabel('Číslo veřejné zakázky').fill('not-a-reference');
  await page.getByRole('button',{name:'Zanalyzovat zakázku',exact:true}).click();
  await expect(page.getByRole('alert')).toBeVisible();
- await page.getByTestId('fixture-it').click();
+ await page.goto('/?reference=N006%2F26%2FV00020420');
  await page.getByRole('button',{name:'Připravit ukázkovou nabídku',exact:true}).click();
  await page.getByTestId('simulate-payment').click();
  await page.getByRole('button',{name:'Simulovat kontrolu specialistkou'}).click();
@@ -105,13 +104,19 @@ test('NEN intake sends just the reference and shows the sourced result',async({p
  await offer.getByRole('button',{name:/Kontrolní seznam/}).click();
  await offer.getByRole('checkbox',{name:/Lhůta pro podání/}).check();
  await expect(offer.getByRole('progressbar')).toHaveAttribute('value','1');
+ await offer.getByRole('button',{name:'E-mail s přílohami'}).click();
+ await offer.getByLabel('Příjemce',{exact:true}).fill('zadavatel@example.invalid');
+ const messageDownload=page.waitForEvent('download');
+ await offer.getByRole('button',{name:'Stáhnout zprávu (.eml)'}).click();
+ const email=await messageDownload;
+ expect(await readFile(await email.path(),'utf8')).toContain("filename*=UTF-8''nabidka-N006-26-V00018665.md");
 });
 
 test('the public bid sample and annual plan lead to the expected actions',async({page})=>{
  const account={id:'d561349b-1243-428b-9e7f-e44c647997fb',email:'tester@example.com',credits:1};
  await page.route('**/api/account',async route=>{
   if(route.request().method()==='GET'){await route.fulfill({json:{customer:null}});return;}
-  expect(route.request().postDataJSON()).toMatchObject({action:'register',email:account.email});
+  expect(route.request().postDataJSON()).toMatchObject({action:'register',email:account.email,ico:'99112230',privacyAccepted:true});
   await route.fulfill({json:{customer:account}});
  });
  await page.route('**/api/subscription-requests',async route=>{
@@ -130,11 +135,16 @@ test('the public bid sample and annual plan lead to the expected actions',async(
  expect((await sampleDownload).suggestedFilename()).toBe('nabidka-N006-26-V00015697.pdf');
  await example.getByRole('button',{name:'Zavřít',exact:true}).click();
  await page.getByRole('button',{name:'Ročně',exact:true}).click();
+ await expect(page.getByRole('article',{name:'Pro',exact:true})).toContainText(/60\s000\sKč/);
  await expect(page.getByRole('article',{name:'Business'})).toContainText(/200\s000\sKč/);
  await page.getByRole('button',{name:'Zvolit Business',exact:true}).click();
  const register=page.getByRole('dialog',{name:'Vytvořit účet'});
+ await register.getByLabel('Jméno a příjmení',{exact:true}).fill('Alex Evaluační');
+ await register.getByLabel('IČO',{exact:true}).fill('99112230');
+ await register.getByLabel('Telefon',{exact:true}).fill('+420 777 101 202');
  await register.getByLabel('E-mail',{exact:true}).fill(account.email);
  await register.getByLabel('Heslo',{exact:true}).fill('test-password-not-used-in-production');
+ await register.getByRole('checkbox').check();
  await register.getByRole('button',{name:'Vytvořit účet',exact:true}).click();
  const order=page.getByRole('dialog',{name:'Poptávka',exact:true});
  await expect(order).toContainText(/200\s000\sKč ročně/);
@@ -142,4 +152,20 @@ test('the public bid sample and annual plan lead to the expected actions',async(
  await expect(page.getByRole('dialog',{name:'Poptávka uložena'})).toBeVisible();
  await page.getByRole('button',{name:'Hotovo',exact:true}).click();
  await expect(page.getByRole('button',{name:'1 kredit',exact:true})).toBeVisible();
+});
+
+test('a real public report opens without a credit and tracks its checklist',async({page})=>{
+ let freshAnalysisRequests=0;
+ await page.route('**/api/nen/analysis',async route=>{
+  if(route.request().method()==='POST')freshAnalysisRequests++;
+  await route.fulfill({json:{available:true}});
+ });
+ await page.goto('/#ukazky');
+ await page.getByRole('button',{name:/Externí evaluace pro projekt Obec pro všechny.*Otevřít uloženou analýzu/}).click();
+ const report=page.locator('.nen-report');
+ await expect(report.getByText('Uložená analýza',{exact:true})).toBeVisible();
+ await report.getByRole('button',{name:'Checklist před podáním'}).click();
+ await report.getByRole('checkbox',{name:/Lhůta pro podání nabídek/}).check();
+ await expect(report.getByRole('progressbar',{name:'Postup checklistu'})).toHaveAttribute('value','1');
+ expect(freshAnalysisRequests).toBe(0);
 });

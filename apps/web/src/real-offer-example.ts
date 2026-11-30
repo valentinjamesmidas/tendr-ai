@@ -19,14 +19,14 @@ export const sampleOffer = {
  ],
  workstreams:[
   {title:'Evaluační rámec a plán dokazování',description:'Na úvod vymezíme evaluační otázky, cílové skupiny a období. Pro každý ukazatel zkontrolujeme definici, úplnost a dostupnost srovnání. Matice propojí otázku, zdroj, metodu, odpovědnost a omezení.',outputs:['Vstupní zpráva a evaluační matice','Inventura zdrojů a pravidla kvality dat']},
-  {title:'Sběr dat k osvětě a spolupráci s obcemi',description:'Záznamy o aktivitách KA 01 a podklady KA 02a doplníme účelovým vzorkem 12 až 16 polostrukturovaných rozhovorů. Při výběru obcí zohledníme intenzitu spolupráce a velikost, abychom pokryli různé průběhy realizace.',outputs:['Osnovy a anonymizovaná tematická matice','Případové poznatky z obcí a evidence rozporných zjištění']},
+  {title:'Sběr dat k osvětě a spolupráci s obcemi',description:'Záznamy o aktivitách KA 01 a podklady KA 02a doplníme účelovým vzorkem 12 až 16 polostrukturovaných rozhovorů. Při výběru obcí zohledníme intenzitu spolupráce a velikost, abychom pokryli různé průběhy realizace.',outputs:['Osnovy, anonymizované přepisy a tematická matice','Případové poznatky z obcí a evidence rozporných zjištění']},
   {title:'Sumativní vyhodnocení a předání',description:'Výsledky porovnáme s projektovými cíli a výstupy KA 02b. Závěry prověří druhý člen týmu. Při slabém důkazu popíšeme alternativní vysvětlení a míru jistoty. Připomínky zadavatele vypořádáme v přehledné matici.',outputs:['Evaluační zpráva s manažerským shrnutím','Prezentace a tabulka doporučení','Přehled vypořádání připomínek']},
  ],
  schedule:[
-  {period:'Zahájení',phase:'Vstupní jednání a převzetí podkladů',output:'Dohodnutý komunikační a datový plán'},
-  {period:'Příprava',phase:'Validace otázek, indikátorů a zdrojů',output:'Vstupní zpráva a schválená evaluační matice'},
-  {period:'Sběr a analýza',phase:'Rozhovory, práce s daty KA 02b a prověření závěrů',output:'Tematická matice a návrh hodnoticí zprávy'},
-  {period:'Předání',phase:'Připomínky, oponentura a prezentace',output:'Finální zpráva, prezentace a matice doporučení'},
+  {period:'Říjen 2026',phase:'Vstupní jednání a převzetí podkladů',output:'Dohodnutý komunikační a datový plán'},
+  {period:'Listopad 2026',phase:'Validace otázek, indikátorů a zdrojů',output:'Vstupní zpráva a schválená evaluační matice'},
+  {period:'Prosinec 2026 až duben 2027',phase:'Rozhovory, práce s daty KA 02b a prověření závěrů',output:'Anonymizované přepisy, tematická matice a návrh zprávy'},
+  {period:'Květen až červen 2027',phase:'Připomínky, oponentura a prezentace',output:'Finální zpráva, prezentace a matice doporučení do 30. června 2027'},
  ],
  team:[
   {name:'Mgr. Jana Veselá',role:'Vedoucí evaluace',experience:'Veřejné programy a navazující evaluace · 12 let modelové praxe',responsibility:'Odpovídá za metodiku, komunikaci se zadavatelem a finální závěry.'},
@@ -50,6 +50,7 @@ export const sampleOffer = {
   {title:'Předmět plnění je promítnutý do metodiky',detail:'Návrh pokrývá cíle projektu, krátkodobé dopady, KA 01, KA 02a a využití výstupů KA 02b.',source:'Profil zadavatele · předmět zakázky a příloha č. 1 k návrhu smlouvy'},
   {title:'Rozpad ceny souhlasí s krycím listem',detail:'Čtyři cenové položky dávají 348 000 Kč bez DPH. Modelová DPH je 73 080 Kč.',source:'Položkový rozpočet této ukázky'},
   {title:'Změny a lhůta jsou dohledatelné',detail:'V profilu je vysvětlení č. 1 z 13. srpna 2026. Evidovaná lhůta byla 24. srpna 2026 v 10:00, řízení je dokončené.',source:'Profil zadavatele · vysvětlení zadávací dokumentace a lhůta podání nabídky'},
+  {title:'Předání a zpracování dat pokrývá vysvětlení č. 1',detail:'Plán počítá s předáním anonymizovaných přepisů. Před podpisem smlouvy je nutné určit odpovědnost za jejich archivaci. Modelový harmonogram počítá s konečným termínem plnění 30. června 2027.',source:'Vysvětlení zadávací dokumentace č. 1 · str. 2 a specifikace předmětu plnění · odstavce 49–60'},
   {title:'Před podpisem ověřit doklady konkrétní firmy',detail:'Modelové reference a role nahraďte vlastními doložitelnými údaji. Předepsaný návrh smlouvy, oprávnění k podpisu a způsob podání zkontrolujte proti dokumentaci.',source:'Zadávací dokumentace · originální znění a přílohy na profilu zadavatele'},
  ],
  signature:{name:'Mgr. Jana Veselá',role:'Vedoucí zakázky · modelové podpisové pole',placeDate:'Praha, 20. srpna 2026'},

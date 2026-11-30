@@ -25,7 +25,7 @@ export async function handlePurchaseRequest(request:Request, db:D1Database, rate
   const id=account?.id??null;
   const amount=selection.plan==='credit'?analysisCreditPriceMinor:selection.plan==='offer'?singleOfferPriceMinor
    : selection.plan==='business'?(selection.billing==='annual'?plans.business.annualMinor:plans.business.monthlyMinor)
-   : selection.plan==='pro'?plans.pro.monthlyMinor:null;
+   : selection.plan==='pro'?(selection.billing==='annual'?plans.pro.annualMinor:plans.pro.monthlyMinor):null;
   await db.prepare(`INSERT INTO customer_purchase_requests (id,account_id,product,billing,reference,email,company,price_minor)
     VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`)
    .bind(requestId,id,selection.plan,selection.billing,selection.plan==='offer'?selection.reference:null,email,company,amount).run();

@@ -16,7 +16,8 @@ it('prepares a sourced requirements matrix and hands off the bid after simulated
  await user.type(screen.getByLabelText('Číslo veřejné zakázky'),'invalid');
  await user.click(screen.getByRole('button',{name:'Zanalyzovat zakázku'}));
  expect((await screen.findByRole('alert')).textContent).toContain('N006');
- await user.click(screen.getByTestId('fixture-construction'));
+ window.history.pushState(null,'','/?reference=N006%2F26%2FV00018665');
+ window.dispatchEvent(new PopStateEvent('popstate'));
  await screen.findByRole('heading',{name:'Dostupná dokumentace'});
  await user.click(screen.getByRole('button',{name:'Připravit ukázkovou nabídku'}));
  expect(screen.getByRole('dialog').textContent).toContain('Simulovaná platba');
@@ -48,7 +49,9 @@ it('prepares a sourced requirements matrix and hands off the bid after simulated
  await user.click(screen.getByRole('tab',{name:'Balíček nabídky'}));
  expect(screen.getByRole<HTMLTextAreaElement>('textbox',{name:'Upravit návrh nabídky'}).value).toContain('Pracovní poznámka dodavatele');
  await user.click(screen.getByRole('button',{name:'tendr.ai úvod'}));
- await user.click(screen.getByTestId('fixture-it'));
+ window.history.pushState(null,'','/?reference=N006%2F26%2FV00020420');
+ window.dispatchEvent(new PopStateEvent('popstate'));
+ await screen.findByRole('button',{name:'Připravit ukázkovou nabídku'});
  expect(screen.queryByRole('button',{name:'Export JSON'})).toBeNull();
  await user.click(screen.getByRole('button',{name:'Připravit ukázkovou nabídku'}));
  await user.click(screen.getByTestId('simulate-payment'));

@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, Check, ClipboardCheck, Coins, Download, FileText, Layers3, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ClipboardCheck, Coins, Download, FileText, Layers3, Mail, X } from 'lucide-react';
 import { analysisCreditPriceMinor, customerAccountSchema, plans, singleOfferPriceMinor, subscriptionReceiptSchema, type CustomerAccount, type NenAnalysis, type PurchaseSelection } from '@tendr/schemas';
 import { SampleOffer } from './sample-offer';
+import { privacyPath, privacyVersion } from './privacy';
+import { OfferMail } from './offer-mail';
 import './customer-workflows.css';
 
 const customerPrice = new Intl.NumberFormat('cs-CZ',{style:'currency',currency:'CZK',maximumFractionDigits:0});
@@ -61,7 +63,7 @@ export function LiveOfferDialog({ report, open, onClose, onOrder }: {
  report:NenAnalysis; open:boolean; onClose:()=>void; onOrder:()=>void;
 }) {
  const [draft,setDraft]=useState(()=>makeBidDraft(report));
- const [view,setView]=useState<'draft'|'checklist'>('draft');
+ const [view,setView]=useState<'draft'|'checklist'|'mail'>('draft');
  const [completed,setCompleted]=useState<string[]>([]);
  const items=[
   ...report.findings.map(finding=>({id:finding.id,title:finding.title,task:finding.action})),
@@ -84,14 +86,17 @@ export function LiveOfferDialog({ report, open, onClose, onOrder }: {
    <div className="customer-view-buttons" role="group" aria-label="Zobrazení nabídky">
     <button type="button" aria-pressed={view==='draft'} onClick={()=>setView('draft')}><FileText size={16}/> Návrh nabídky</button>
     <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ClipboardCheck size={16}/> Kontrolní seznam <span>{completed.length}/{items.length}</span></button>
+    <button type="button" aria-pressed={view==='mail'} onClick={()=>setView('mail')}><Mail size={16}/> E-mail s přílohami</button>
    </div>
-   {view==='draft' ? <label className="customer-field">Upravit návrh nabídky<textarea rows={13} value={draft} onChange={event=>setDraft(event.target.value)}/></label> : <section className="customer-checklist" aria-label="Kontrolní seznam nabídky">
+   {view==='draft' && <label className="customer-field">Upravit návrh nabídky<textarea rows={13} value={draft} onChange={event=>setDraft(event.target.value)}/></label>}
+   {view==='checklist' && <section className="customer-checklist" aria-label="Kontrolní seznam nabídky">
     <progress max={items.length} value={completed.length} aria-label="Splněné kroky"/>
     {items.map(item=><label key={item.id}><input type="checkbox" checked={completed.includes(item.id)} onChange={event=>{
      const checked=event.target.checked;
      setCompleted(previous=>checked?[...previous,item.id]:previous.filter(id=>id!==item.id));
     }}/><span><strong>{item.title}</strong>{item.task}</span></label>)}
    </section>}
+   {view==='mail'&&<OfferMail report={report} draft={draft}/>}
   </div>
   <footer className="customer-dialog-actions">
    <button type="button" className="secondary" onClick={downloadDraft} disabled={!draft.trim()}><Download size={17}/> Stáhnout návrh</button>
@@ -109,7 +114,7 @@ export function SubscriptionDialog({ selection, customer, onClose }: {selection:
  const title=plan?.name??(selection.plan==='credit'?'1 kredit na analýzu':'Příprava nabídky');
  const cost=selection.plan==='credit'?formatPrice(analysisCreditPriceMinor)
   : selection.plan==='offer'?formatPrice(singleOfferPriceMinor)
-  : selection.plan==='business'&&selection.billing==='annual'?`${formatPrice(plans.business.annualMinor)} ročně`
+  : plan&&'annualMinor' in plan&&selection.billing==='annual'?`${formatPrice(plan.annualMinor)} ročně`
   : plan&&'monthlyMinor' in plan?`${formatPrice(plan.monthlyMinor)} měsíčně`:undefined;
 
  async function submit(event:FormEvent<HTMLFormElement>) {
@@ -144,6 +149,7 @@ export function SubscriptionDialog({ selection, customer, onClose }: {selection:
      <label className="customer-field">Pracovní e-mail<input name="email" type="email" required maxLength={254} defaultValue={customer?.email} autoComplete="email" disabled={pending}/></label>
      <label className="customer-field">Firma <span>(nepovinné)</span><input name="company" maxLength={150} autoComplete="organization" disabled={pending}/></label>
      <p className="customer-privacy">E-mail použijeme k vyřízení poptávky.</p>
+     <a className="customer-privacy" href={privacyPath} target="_blank" rel="noreferrer">Ochrana osobních údajů <ArrowUpRight size={12}/></a>
      {error&&<p className="error" role="alert">{error}</p>}
     </form>
    </>}
@@ -161,16 +167,17 @@ export function AccountDialog({ customer, onAccountChange, onClose, onBuyCredit 
  const [mode,setMode]=useState<'register'|'login'>('register');
  const [pending,setPending]=useState(false);
  const [error,setError]=useState('');
+ const [deleting,setDeleting]=useState(false);
  const credited=(credits:number)=>credits===1?'1 kredit':credits>=2&&credits<=4?`${credits} kredity`:`${credits} kreditů`;
 
- async function accountAction(body:{action:'register'|'login';email:FormDataEntryValue|null;password:FormDataEntryValue|null}|{action:'logout'}) {
+ async function accountAction(body:Record<string,FormDataEntryValue|boolean|null>,remove=false) {
   if(pending)return;
   setPending(true);
   setError('');
   try {
-   const response=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+   const response=await fetch(remove?'/api/account/privacy':'/api/account',{method:remove?'DELETE':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
    const result:unknown=await response.json();
-   if(response.ok){onAccountChange(customerAccountSchema.parse(result).customer);return;}
+   if(response.ok){onAccountChange(customerAccountSchema.parse(result).customer);setDeleting(false);return;}
    if(result&&typeof result==='object'&&'message' in result&&typeof result.message==='string'){setError(result.message);return;}
    throw new Error('Invalid account response');
   } catch {
@@ -185,6 +192,11 @@ export function AccountDialog({ customer, onAccountChange, onClose, onBuyCredit 
    {customer ? <>
     <div className="customer-credit-total"><span className="customer-dialog-icon"><Coins size={23}/></span><div><strong>{credited(customer.credits)}</strong><p>{customer.email}</p></div></div>
     <p className="customer-intro">Jedna dokončená analýza stojí jeden kredit.</p>
+    {deleting ? <form className="customer-form" onSubmit={event=>{event.preventDefault();void accountAction({password:new FormData(event.currentTarget).get('password')},true);}}>
+     <p>Smazáním ztratíte přístup, zbývající kredity a propojené poptávky.</p>
+     <label className="customer-field">Potvrďte heslo<input name="password" type="password" required autoComplete="current-password" disabled={pending}/></label>
+     <div className="customer-rights"><button type="button" className="secondary" disabled={pending} onClick={()=>{setDeleting(false);setError('');}}>Zrušit</button><button type="submit" className="customer-remove" disabled={pending}>Smazat účet</button></div>
+    </form> : <div className="customer-rights"><a href="/api/account/privacy" download className="secondary"><Download size={15}/> Export osobních údajů</a><button type="button" className="secondary" onClick={()=>setDeleting(true)}>Smazat účet</button></div>}
    </> : <>
     <p className="customer-intro">Po registraci získáte 1 kredit na první analýzu zdarma.</p>
     <div className="customer-view-buttons" role="group" aria-label="Přihlášení a registrace">
@@ -194,11 +206,19 @@ export function AccountDialog({ customer, onAccountChange, onClose, onBuyCredit 
     <form id="customer-account-form" className="customer-form" onSubmit={event=>{
      event.preventDefault();
      const data=new FormData(event.currentTarget);
-     void accountAction({action:mode,email:data.get('email'),password:data.get('password')});
+     const credentials={action:mode,email:data.get('email'),password:data.get('password')};
+     void accountAction(mode==='register'?{...credentials,name:data.get('name'),ico:data.get('ico'),phone:data.get('phone'),privacyAccepted:data.get('privacy')==='on',privacyVersion}:credentials);
     }}>
+     {mode==='register'&&<>
+      <label className="customer-field">Jméno a příjmení<input name="name" required maxLength={120} autoComplete="name" disabled={pending}/></label>
+      <div className="customer-form-pair">
+       <label className="customer-field">IČO<input name="ico" required inputMode="numeric" pattern="[0-9]{8}" maxLength={8} disabled={pending}/></label>
+       <label className="customer-field">Telefon<input name="phone" type="tel" required maxLength={24} autoComplete="tel" disabled={pending}/></label>
+      </div>
+     </>}
      <label className="customer-field">E-mail<input name="email" type="email" required maxLength={254} autoComplete="username" disabled={pending}/></label>
      <label className="customer-field">Heslo<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={mode==='register'?'new-password':'current-password'} disabled={pending}/></label>
-     {mode==='register'&&<p className="customer-privacy">Heslo musí mít alespoň 12 znaků.</p>}
+     {mode==='register'&&<><p className="customer-privacy">Heslo musí mít alespoň 12 znaků.</p><label className="customer-consent"><input type="checkbox" name="privacy" required disabled={pending}/><span>Seznámil/a jsem se s <a href={privacyPath} target="_blank" rel="noreferrer">informacemi o ochraně osobních údajů</a>.</span></label></>}
     </form>
    </>}
    {error&&<p className="error" role="alert">{error}</p>}

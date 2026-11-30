@@ -1,14 +1,15 @@
-import type { Ai, D1Database, ExecutionContext, RateLimit } from '@cloudflare/workers-types';
+import type { Ai, D1Database, ExecutionContext, RateLimit, ScheduledController } from '@cloudflare/workers-types';
 import { z } from 'zod';
 import { referenceSchema, type NenAnalysisEvent } from '../packages/schemas/src/index';
 import { analyzeNen, NenSourceError } from './nen-analysis';
 import { readBounded } from './nen-files';
 import { getProfileSettings } from './nen-official';
 import { lookupPublicIndex, readPublicIndexMeta } from './nen-public-index';
-import { getCustomer, handleCustomerAccount, reserveCustomerCredit, settleCustomerCredit } from './customer-account';
+import { getCustomer, handleCustomerAccount, handleCustomerPrivacy, reserveCustomerCredit, settleCustomerCredit } from './customer-account';
 import { handlePurchaseRequest } from './purchase-requests';
+import { handleCustomerMail, purgeExpiredCustomerMail, type MailEnv } from './customer-mail';
 
-interface Bindings {
+interface Bindings extends MailEnv {
  ASSETS: {fetch(request:Request):Promise<Response>};
  AI?: Ai;
  NEN_RATE_LIMIT?: RateLimit;
@@ -115,12 +116,17 @@ async function handleAnalysis(request:Request, env:Bindings, ctx:Pick<ExecutionC
 export default {
  fetch(request:Request, env:Bindings, ctx:Pick<ExecutionContext,'waitUntil'>) {
   const path=new URL(request.url).pathname;
-  if(path==='/api/account'||path==='/api/subscription-requests') {
+  if(path.startsWith('/api/mail/'))return handleCustomerMail(request,env);
+  if(path==='/api/account'||path==='/api/account/privacy'||path==='/api/subscription-requests') {
    if(!env.CUSTOMERS||!env.CUSTOMER_RATE_LIMIT)return errorResponse(503,'Zákaznický účet je dočasně nedostupný.');
+   if(path==='/api/account/privacy')return handleCustomerPrivacy(request,env.CUSTOMERS,env.CUSTOMER_RATE_LIMIT);
    return path==='/api/account'?handleCustomerAccount(request,env.CUSTOMERS,env.CUSTOMER_RATE_LIMIT)
     :handlePurchaseRequest(request,env.CUSTOMERS,env.CUSTOMER_RATE_LIMIT);
   }
   if (path==='/api/nen/analysis') return handleAnalysis(request,env,ctx);
   return env.ASSETS.fetch(request);
+ },
+ async scheduled(_controller:ScheduledController,env:Bindings) {
+  if(env.CUSTOMERS)await purgeExpiredCustomerMail(env.CUSTOMERS);
  },
 };

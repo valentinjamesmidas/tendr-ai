@@ -50,6 +50,12 @@
 .customer-field textarea { resize: vertical; min-height: 150px; line-height: 1.5; font-family: ui-monospace, monospace; }
 .customer-field input:focus,.customer-field textarea:focus { border-color:#367456; outline: 2px solid #93c8a2; outline-offset: 1px; }
 .customer-form { display: grid; gap: 13px; }
+.customer-form-pair{display:grid;grid-template-columns:1fr 1.35fr;gap:12px}
+.customer-consent{display:flex;gap:8px;align-items:flex-start;color:#355343;font-size:13px}
+.customer-consent input{margin:4px 0 0;accent-color:#285f47}
+.customer-rights{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.customer-rights a{text-decoration:none}
+.customer-remove{padding:10px 14px;border-radius:8px;background:#a33431;color:#fff;font-weight:650}
 .customer-form .error { margin: 0; }
 .customer-privacy { margin: 1px 0 0; color: #5a6c61; font-size: 13px; }
 .customer-receipt { display:grid; gap:12px; }

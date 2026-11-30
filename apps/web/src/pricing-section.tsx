@@ -48,9 +48,16 @@ export function PricingSection({ singlePrice, onSelectPlan, onOpenAccount, onBuy
   onBuyCredit: () => void;
 }) {
   const [billing, setBilling] = useState<Billing>('monthly');
+  const [selected, setSelected] = useState<PlanSelection['plan']>('business');
   const annual = billing === 'annual';
+  const pro = plans.pro;
   const business = plans.business;
   const savings = business.monthlyMinor * 12 - business.annualMinor;
+
+  function selectPlan(selection: PlanSelection) {
+    setSelected(selection.plan);
+    onSelectPlan(selection);
+  }
 
   return <section className="landing-container pricing-section" id="pricing" aria-labelledby="pricing-title">
     <div className="pricing-heading">
@@ -65,19 +72,19 @@ export function PricingSection({ singlePrice, onSelectPlan, onOpenAccount, onBuy
     </div>
 
     <div className="pricing-plans">
-      <article className="plan-card" aria-labelledby="plan-pro-title">
+      <article className="plan-card" data-selected={selected === 'pro'} aria-labelledby="plan-pro-title">
         <span className="plan-icon"><FilePenLine size={21} aria-hidden="true"/></span>
-        <h3 id="plan-pro-title">{plans.pro.name}</h3>
+        <h3 id="plan-pro-title">{pro.name}</h3>
         <p className="plan-audience">Pro firmy, které se hlásí zhruba do jedné zakázky měsíčně.</p>
-        <div className="plan-price-band">
-          <p className="plan-price"><strong>{price(plans.pro.monthlyMinor)}</strong><span>/ měsíc</span></p>
-          <p className="plan-price-note">Měsíční tarif</p>
+        <div className="plan-price-band" aria-live="polite">
+          <p className="plan-price"><strong>{price(annual ? pro.annualMinor : pro.monthlyMinor)}</strong><span>{annual ? '/ rok' : '/ měsíc'}</span></p>
+          <p className="plan-price-note">{annual ? 'Cena odpovídá 12 měsíčním platbám' : 'K dispozici i při roční platbě'}</p>
         </div>
-        <button className="plan-action secondary" type="button" onClick={() => onSelectPlan({ plan: 'pro', billing: 'monthly' })}>Zvolit Pro <ArrowRight size={17} aria-hidden="true"/></button>
+        <button className="plan-action secondary" type="button" aria-haspopup="dialog" onClick={() => selectPlan({ plan: 'pro', billing })}>Zvolit Pro <ArrowRight size={17} aria-hidden="true"/></button>
         <Features items={features.pro}/>
       </article>
 
-      <article className="plan-card plan-card-business" aria-labelledby="plan-business-title">
+      <article className="plan-card" data-selected={selected === 'business'} aria-labelledby="plan-business-title">
         <span className="plan-icon"><Layers3 size={21} aria-hidden="true"/></span>
         <h3 id="plan-business-title">{business.name}</h3>
         <p className="plan-audience">Pro týmy, které pravidelně vyhodnocují více zakázek.</p>
@@ -85,11 +92,11 @@ export function PricingSection({ singlePrice, onSelectPlan, onOpenAccount, onBuy
           <p className="plan-price"><strong>{price(annual ? business.annualMinor : business.monthlyMinor)}</strong><span>{annual ? '/ rok' : '/ měsíc'}</span></p>
           <p className="plan-price-note">{annual ? `Úspora ${price(savings)} za rok` : 'K dispozici i při roční platbě'}</p>
         </div>
-        <button className="plan-action primary" type="button" onClick={() => onSelectPlan({ plan: 'business', billing })}>Zvolit Business <ArrowRight size={17} aria-hidden="true"/></button>
+        <button className="plan-action secondary" type="button" aria-haspopup="dialog" onClick={() => selectPlan({ plan: 'business', billing })}>Zvolit Business <ArrowRight size={17} aria-hidden="true"/></button>
         <Features items={features.business}/>
       </article>
 
-      <article className="plan-card plan-card-enterprise" aria-labelledby="plan-enterprise-title">
+      <article className="plan-card plan-card-enterprise" data-selected={selected === 'enterprise'} aria-labelledby="plan-enterprise-title">
         <span className="plan-icon"><Building2 size={21} aria-hidden="true"/></span>
         <h3 id="plan-enterprise-title">{plans.enterprise.name}</h3>
         <p className="plan-audience">Pro velké firmy s vlastním procesem schvalování a integracemi.</p>
@@ -97,7 +104,7 @@ export function PricingSection({ singlePrice, onSelectPlan, onOpenAccount, onBuy
           <p className="plan-price"><strong>Na míru</strong></p>
           <p className="plan-price-note">Rozsah nastavíme společně</p>
         </div>
-        <button className="plan-action secondary" type="button" onClick={() => onSelectPlan({ plan: 'enterprise', billing: 'monthly' })}>Poptat Enterprise <ArrowRight size={17} aria-hidden="true"/></button>
+        <button className="plan-action secondary" type="button" aria-haspopup="dialog" onClick={() => selectPlan({ plan: 'enterprise', billing: 'monthly' })}>Poptat Enterprise <ArrowRight size={17} aria-hidden="true"/></button>
         <Features items={features.enterprise}/>
       </article>
     </div>

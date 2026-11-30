@@ -4,12 +4,15 @@
   "main": "worker/index.ts",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": { "invocation_logs": false }
   },
+  "triggers": { "crons": ["17 * * * *"] },
   "ai": { "binding": "AI" },
   "vars": {
     "NEN_PUBLIC_INDEX": "enabled",
-    "NEN_PROFILE_SOURCES": "mmr"
+    "NEN_PROFILE_SOURCES": "mmr",
+    "MAIL_PUBLIC_ORIGIN": "https://tendr-ai.valentinjamesmidas.workers.dev"
   },
   "ratelimits": [
     { "name": "NEN_RATE_LIMIT", "namespace_id": "260091", "simple": { "limit": 2, "period": 60 } },

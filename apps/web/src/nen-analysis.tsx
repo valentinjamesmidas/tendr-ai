@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {
  ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, Download, FileCheck2,
- FilePenLine, FileText, ListChecks, LoaderCircle, Search, ShieldAlert, TriangleAlert,
+ FilePenLine, FileSearch, FileText, ListChecks, LoaderCircle, Search, ShieldAlert, TriangleAlert, X,
 } from 'lucide-react';
 import { nenAnalysisEventSchema, referenceSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding } from '@tendr/schemas';
+import { AnalysisChecklist } from './analysis-checklist';
 import './nen-analysis.css';
 
 const categories: Record<NenFinding['category'],string> = {
@@ -121,8 +122,17 @@ function DocumentPanel({id,report,unreadOnly,onChange}:{id:string;report:NenAnal
  </aside>;
 }
 
-export function NenReport({report,onCreateOffer,sample=false}:{report:NenAnalysis;onCreateOffer:CreateOffer;sample?:boolean}) {
+interface NenReportProps {
+ report:NenAnalysis;
+ onCreateOffer:CreateOffer;
+ sample?:boolean;
+ saved?:boolean;
+ onCloseSaved?:()=>void;
+}
+
+export function NenReport({report,onCreateOffer,sample=false,saved=false,onCloseSaved}:NenReportProps) {
  const id = useId();
+ const [view,setView] = useState<'findings'|'checklist'>('findings');
  const [category,setCategory] = useState<NenFinding['category']|'all'>('all');
  const [priority,setPriority] = useState<NenFinding['severity']|'all'>('all');
  const [query,setQuery] = useState('');
@@ -147,10 +157,18 @@ export function NenReport({report,onCreateOffer,sample=false}:{report:NenAnalysi
   setQuery('');
  }
 
+ function showPriority(next:NenFinding['severity']) {
+  setView('findings');
+  setPriority(current=>view==='findings'&&current===next?'all':next);
+ }
+
  return <article className="nen-report" aria-labelledby={`${id}-heading`}>
   <header className="nen-report-head">
    <div className="nen-report-title">
-    {sample?<span className="nen-report-sample">Ukázková analýza</span>:<a className="nen-portal-link" href={nenUrl} target="_blank" rel="noreferrer">{report.reference} v NEN <ArrowUpRight size={15}/></a>}
+    <div className="nen-report-provenance">
+     {(saved||sample)&&<span className="nen-report-sample">{saved?'Uložená analýza':'Ukázková analýza'}</span>}
+     {(!sample||saved)&&<a className="nen-portal-link" href={nenUrl} target="_blank" rel="noreferrer">{report.reference} v NEN <ArrowUpRight size={15}/></a>}
+    </div>
     <h2 id={`${id}-heading`}>{report.title}</h2>
     <div className="nen-report-meta">
      {report.authority&&<span>{report.authority}</span>}
@@ -160,16 +178,17 @@ export function NenReport({report,onCreateOffer,sample=false}:{report:NenAnalysi
    <div className="nen-report-actions">
     <button type="button" className="primary nen-create-offer" onClick={()=>onCreateOffer(report)}><FilePenLine size={18}/> Vytvořit nabídku <ArrowRight size={17}/></button>
     <button type="button" className="secondary" onClick={()=>saveReport(report)}><Download size={16}/> Stáhnout výsledky</button>
+    {saved&&onCloseSaved&&<button type="button" className="nen-dismiss-preview" onClick={onCloseSaved}><X size={16}/> Zavřít ukázku</button>}
    </div>
   </header>
   <div className="nen-totals" aria-label="Souhrn analýzy">
-   <button type="button" className="nen-stat nen-stat--critical" aria-pressed={priority==='critical'} onClick={()=>setPriority(priority==='critical'?'all':'critical')}>
+   <button type="button" className="nen-stat nen-stat--critical" aria-pressed={view==='findings'&&priority==='critical'} onClick={()=>showPriority('critical')}>
     <span className="nen-stat-icon"><ShieldAlert size={19}/></span><span><strong>{critical}</strong>Kritická zjištění</span>
    </button>
-   <button type="button" className="nen-stat nen-stat--high" aria-pressed={priority==='high'} onClick={()=>setPriority(priority==='high'?'all':'high')}>
+   <button type="button" className="nen-stat nen-stat--high" aria-pressed={view==='findings'&&priority==='high'} onClick={()=>showPriority('high')}>
     <span className="nen-stat-icon"><TriangleAlert size={19}/></span><span><strong>{high}</strong>Vysoká priorita</span>
    </button>
-   <button type="button" className="nen-stat" onClick={clearFilters} aria-label={`Zobrazit všechna zjištění s citací (${report.findings.length})`}>
+   <button type="button" className="nen-stat" onClick={()=>{setView('findings');clearFilters();}} aria-label={`Zobrazit všechna zjištění s citací (${report.findings.length})`}>
     <span className="nen-stat-icon"><ListChecks size={19}/></span><span><strong>{report.findings.length}</strong>Zjištění s citací</span>
    </button>
    <a className="nen-stat" href={`#${id}-documents`} onClick={()=>setUnreadOnly(true)}>
@@ -177,7 +196,12 @@ export function NenReport({report,onCreateOffer,sample=false}:{report:NenAnalysi
    </a>
   </div>
   <div className="nen-report-grid">
-   <section className="nen-findings-panel" aria-labelledby={`${id}-findings`}>
+   <div className="nen-findings-panel">
+    <div className="nen-report-views" role="group" aria-label="Zobrazení analýzy">
+     <button type="button" aria-pressed={view==='findings'} onClick={()=>setView('findings')}><FileSearch size={17}/> Zjištění a zdroje</button>
+     <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ListChecks size={17}/> Checklist před podáním</button>
+    </div>
+    {view==='findings'&&<section aria-labelledby={`${id}-findings`}>
     <div className="nen-findings-head">
      <div><h3 id={`${id}-findings`}>Zjištění a další kroky</h3><p role="status">Zobrazeno {filtered.length} z {report.findings.length}</p></div>
      {report.findings.length>0&&<label className="nen-search">
@@ -211,7 +235,9 @@ export function NenReport({report,onCreateOffer,sample=false}:{report:NenAnalysi
       </div>
      </section>)}
     </div>
-   </section>
+    </section>}
+    <AnalysisChecklist report={report} active={view==='checklist'}/>
+   </div>
    <DocumentPanel id={`${id}-documents`} report={report} unreadOnly={unreadOnly} onChange={setUnreadOnly}/>
   </div>
  </article>;
@@ -222,15 +248,18 @@ interface NenIntakeProps {
  onOpenAccount?:()=>void;
  onOpenPricing?:()=>void;
  onAnalysisFinished?:()=>void;
+ exampleReport?:NenAnalysis|null;
+ onCloseExample?:()=>void;
 }
 
-export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisFinished}:NenIntakeProps) {
+export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisFinished,exampleReport,onCloseExample}:NenIntakeProps) {
  const [reference,setReference] = useState('');
  const [available,setAvailable] = useState<boolean|null>(null);
  const [indexedThrough,setIndexedThrough] = useState<string|null>(null);
  const [progress,setProgress] = useState<AnalysisProgress|null>(null);
  const [error,setError] = useState<{message:string;reference?:string;status?:number}|null>(null);
  const [report,setReport] = useState<NenAnalysis|null>(null);
+ const displayedReport = exampleReport??report;
  const active = useRef<AbortController|null>(null);
  useEffect(()=>()=>active.current?.abort(),[]);
  useEffect(()=>{
@@ -261,6 +290,7 @@ export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisF
   }
   const controller = new AbortController();
   active.current = controller;
+  if(exampleReport)onCloseExample?.();
   setError(null);
   setReport(null);
   setProgress({type:'progress',stage:'locating',detail:'Spouštíme analýzu zakázky.'});
@@ -307,6 +337,6 @@ export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisF
    {error.message}
    {error.reference&&<a className="nen-portal-link" href={`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${error.reference.replaceAll('/','-')}`} target="_blank" rel="noreferrer">Zobrazit detail v NEN <ArrowUpRight size={15}/></a>}
   </div>)}
-  {report&&<NenReport key={report.checkedAt} report={report} onCreateOffer={onCreateOffer}/>}
+  {displayedReport&&<NenReport key={`${exampleReport?'saved':'live'}-${displayedReport.reference}-${displayedReport.checkedAt}`} report={displayedReport} onCreateOffer={onCreateOffer} saved={!!exampleReport} onCloseSaved={onCloseExample}/>}
  </div>;
 }

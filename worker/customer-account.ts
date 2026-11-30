@@ -7,16 +7,45 @@ const sessionCookie = '__Host-tendr_session';
 const sessionLifetime = 7 * 86_400;
 const holdLifetime = 12 * 60;
 const dummySalt = '0'.repeat(32);
+const privacyNoticeVersion = '2026-11-30';
 // OWASP's scrypt work factor with a 16 MiB memory budget for the Worker.
 const scryptOptions = { N:2**14, r:8, p:5, maxmem:32 * 1024 * 1024 };
+const passwordSchema = z.string().min(12).max(128);
 const credentials = {
  email:z.string().trim().max(254).pipe(z.email()).transform(value=>value.toLowerCase()),
- password:z.string().min(12).max(128),
+ password:passwordSchema,
 };
+
+function validIco(value:string) {
+ const checksum = [...value.slice(0,7)].reduce((sum,digit,index)=>sum+Number(digit)*(8-index),0);
+ return (11-checksum%11)%10===Number(value[7]);
+}
+
+const customerProfile = {
+ name:z.string().trim().min(2).max(120).regex(/^[^\p{Cc}]+$/u),
+ ico:z.string().max(30).transform(value=>value.replace(/\s/g,'')).pipe(z.string().regex(/^\d{8}$/).refine(validIco)),
+ phone:z.string().max(32).transform(value=>{
+  const compact = value.replace(/[\s().-]/g,'');
+  const local = compact.replace(/^(?:\+420|00420)/,'');
+  return `+420${local}`;
+ }).pipe(z.string().regex(/^\+420[2-9]\d{8}$/)),
+ privacyAccepted:z.literal(true),
+ privacyVersion:z.literal(privacyNoticeVersion).optional(),
+};
+
 const accountAction = z.discriminatedUnion('action',[
- z.object({action:z.enum(['register','login']),...credentials}).strict(),
+ z.object({action:z.literal('register'),...credentials,...customerProfile}).strict(),
+ z.object({action:z.literal('login'),...credentials}).strict(),
  z.object({action:z.literal('logout')}).strict(),
 ]);
+const privacyDeletionSchema = z.object({password:passwordSchema}).strict();
+const registrationErrors: Record<string,string> = {
+ name:'Zadejte jméno a příjmení.',
+ ico:'Zadejte platné české IČO o osmi číslicích.',
+ phone:'Zadejte platné české telefonní číslo.',
+ privacyAccepted:'Potvrďte seznámení s informacemi o zpracování osobních údajů.',
+ privacyVersion:'Podmínky ochrany osobních údajů se změnily. Obnovte stránku a seznamte se s aktuálním zněním.',
+};
 
 export interface Customer {
  id:string;
@@ -113,10 +142,12 @@ export async function handleCustomerAccount(request:Request,db:D1Database,rateLi
   if (!quota.success) return json({message:'Příliš mnoho pokusů. Zkuste to za chvíli.'},429);
   let input:z.infer<typeof accountAction>;
   try {
-   const body = new TextDecoder().decode(await readBounded(request.body,2048));
+   const body = new TextDecoder().decode(await readBounded(request.body,4096));
    input = accountAction.parse(JSON.parse(body));
-  } catch {
-   return json({message:'Zkontrolujte e-mail a heslo o délce alespoň 12 znaků.'},400);
+  } catch (error) {
+   const field = error instanceof z.ZodError ? error.issues[0]?.path[0] : undefined;
+   const message = typeof field==='string' ? registrationErrors[field] : undefined;
+   return json({message:message??'Zkontrolujte e-mail a heslo o délce alespoň 12 znaků.'},400);
   }
   if (input.action==='logout') {
    const token = await sessionHash(request);
@@ -127,11 +158,15 @@ export async function handleCustomerAccount(request:Request,db:D1Database,rateLi
    const id = crypto.randomUUID();
    const salt = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('hex');
    const digest = await passwordHash(input.password,salt);
-   const account = await db.prepare(`INSERT INTO customer_accounts (id, email, password_salt, password_hash)
-    VALUES (?1, ?2, ?3, ?4) ON CONFLICT(email) DO NOTHING RETURNING id`)
-    .bind(id,input.email,salt,digest.toString('hex')).first<{id:string}>();
-   if (!account) return json({message:'Účet se nepodařilo vytvořit. Pokud ho už máte, přihlaste se.'},409);
-   return await issueSession(request,account.id,db);
+   const [account] = await db.batch<{id:string}>([
+    db.prepare(`INSERT INTO customer_accounts (id, email, password_salt, password_hash)
+     VALUES (?1, ?2, ?3, ?4) ON CONFLICT(email) DO NOTHING RETURNING id`).bind(id,input.email,salt,digest.toString('hex')),
+    db.prepare(`INSERT INTO customer_profiles (account_id, name, ico, phone, privacy_version)
+     SELECT id, ?2, ?3, ?4, ?5 FROM customer_accounts WHERE id = ?1`)
+     .bind(id,input.name,input.ico,input.phone,privacyNoticeVersion),
+   ]);
+   if (!account.results[0]) return json({message:'Účet se nepodařilo vytvořit. Pokud ho už máte, přihlaste se.'},409);
+   return await issueSession(request,id,db);
   }
   const account = await db.prepare('SELECT id, password_salt, password_hash FROM customer_accounts WHERE email = ?1')
    .bind(input.email).first<{id:string; password_salt:string; password_hash:string}>();
@@ -141,5 +176,82 @@ export async function handleCustomerAccount(request:Request,db:D1Database,rateLi
   return await issueSession(request,account.id,db);
  } catch {
   return json({message:'Účet se nepodařilo načíst. Zkuste to za chvíli.'},503);
+ }
+}
+
+interface PrivacyRecord {
+ createdAt:string;
+ emailVerifiedAt:string|null;
+ name:string|null;
+ ico:string|null;
+ phone:string|null;
+ privacyVersion:string|null;
+ privacyAcknowledgedAt:string|null;
+}
+
+export async function handleCustomerPrivacy(request:Request,db:D1Database,rateLimit:RateLimit):Promise<Response> {
+ try {
+  const method = request.method;
+  if (method!=='GET'&&method!=='DELETE') return json({message:'Použijte nastavení ochrany osobních údajů.'},405);
+  const url = new URL(request.url);
+  if (method==='DELETE'&&request.headers.get('Origin')!==url.origin) return json({message:'Požadavek musí přijít z tendr.ai.'},403);
+  const customer = await getCustomer(request,db);
+  if (!customer) return json({message:'Přihlaste se ke svému účtu.'},401);
+  const quota = await rateLimit.limit({key:`privacy:${request.headers.get('CF-Connecting-IP')??'local'}`});
+  if (!quota.success) return json({message:'Příliš mnoho pokusů. Zkuste to za chvíli.'},429);
+  if (method==='GET') {
+   const after = url.searchParams.get('after');
+   if (after!==null&&!z.uuid().safeParse(after).success) return json({message:'Odkaz na další část exportu není platný.'},400);
+   const pageSize = 500;
+   const [record,requests,creditReservations] = await Promise.all([
+    db.prepare(`SELECT strftime('%Y-%m-%dT%H:%M:%SZ', a.created_at, 'unixepoch') AS createdAt,
+     strftime('%Y-%m-%dT%H:%M:%SZ', a.email_verified_at, 'unixepoch') AS emailVerifiedAt,
+     p.name, p.ico, p.phone, p.privacy_version AS privacyVersion,
+     strftime('%Y-%m-%dT%H:%M:%SZ', p.privacy_acknowledged_at, 'unixepoch') AS privacyAcknowledgedAt
+     FROM customer_accounts a LEFT JOIN customer_profiles p ON p.account_id = a.id WHERE a.id = ?1`)
+     .bind(customer.id).first<PrivacyRecord>(),
+    db.prepare(`SELECT id, product, billing, reference, email, company, price_minor AS priceMinor,
+     strftime('%Y-%m-%dT%H:%M:%SZ', created_at, 'unixepoch') AS createdAt
+     FROM customer_purchase_requests WHERE account_id = ?1 AND id > ?2 ORDER BY id LIMIT ?3`)
+     .bind(customer.id,after??'',pageSize+1).all<{id:string}>(),
+    db.prepare(`SELECT id, status, strftime('%Y-%m-%dT%H:%M:%SZ', expires_at, 'unixepoch') AS expiresAt
+     FROM customer_credit_reservations WHERE account_id = ?1 ORDER BY expires_at, id`).bind(customer.id).all(),
+   ]);
+   if (!record) return json({message:'Přihlaste se ke svému účtu.'},401);
+   const purchaseRequests = requests.results.slice(0,pageSize);
+   const response = json({
+    account:{...customer,createdAt:record.createdAt,emailVerified:record.emailVerifiedAt!==null,emailVerifiedAt:record.emailVerifiedAt},
+    profile:record.name===null ? null : {
+     name:record.name,ico:record.ico,phone:record.phone,
+     privacyVersion:record.privacyVersion,privacyAcknowledgedAt:record.privacyAcknowledgedAt,
+    },
+    purchaseRequests,
+    creditReservations:creditReservations.results,
+    nextCursor:requests.results.length>pageSize ? purchaseRequests.at(-1)?.id : null,
+   });
+   response.headers.set('Content-Disposition','attachment; filename="tendr-osobni-udaje.json"');
+   return response;
+  }
+  if (request.headers.get('Content-Type')?.split(';')[0].trim()!=='application/json')
+   return json({message:'Potvrďte smazání účtu ve formuláři.'},415);
+  let password:string;
+  try {
+   const body = new TextDecoder().decode(await readBounded(request.body,1024));
+   password = privacyDeletionSchema.parse(JSON.parse(body)).password;
+  } catch {
+   return json({message:'Zadejte aktuální heslo.'},400);
+  }
+  const account = await db.prepare('SELECT password_salt, password_hash FROM customer_accounts WHERE id = ?1')
+   .bind(customer.id).first<{password_salt:string;password_hash:string}>();
+  if (!account) return json({message:'Přihlaste se ke svému účtu.'},401);
+  const digest = await passwordHash(password,account.password_salt);
+  if (!timingSafeEqual(digest,Buffer.from(account.password_hash,'hex'))) return json({message:'Heslo nesouhlasí.'},401);
+  await db.batch([
+   db.prepare('DELETE FROM customer_purchase_requests WHERE account_id = ?1').bind(customer.id),
+   db.prepare('DELETE FROM customer_accounts WHERE id = ?1').bind(customer.id),
+  ]);
+  return json({customer:null},200,cookieValue('',0));
+ } catch {
+  return json({message:'Požadavek se nepodařilo vyřídit. Zkuste to za chvíli.'},503);
  }
 }

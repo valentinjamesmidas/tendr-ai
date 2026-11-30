@@ -1,51 +1,44 @@
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, Building2, ClipboardCheck, FileSearch,
-  FileText, Flag, Laptop, ListChecks, ShieldCheck,
+  ArrowDown, ArrowRight, ArrowUpRight, ClipboardCheck, FileSearch, FileText, HeartPulse, ShieldCheck,
 } from 'lucide-react';
-import { fixtures, formatMoney } from '@tendr/domain';
 import type { NenAnalysis, PlanSelection } from '@tendr/schemas';
 import civicBuilding from './assets/civic-building.webp';
+import { BenefitsWheel, SpecialistsWheel } from './landing-wheels';
 import { NenIntake } from './nen-analysis';
 import { PricingSection } from './pricing-section';
 import './landing.css';
 
 interface LandingProps {
   price: string;
-  invalidReference: boolean;
-  onOpenTender: (reference: string) => void;
   onCreateOffer: (report: NenAnalysis) => void;
   onSelectPlan: (selection: PlanSelection) => void;
   onOpenExample: () => void;
+  onOpenAnalysisExample: (reference: string) => void;
+  exampleReport?: NenAnalysis | null;
+  exampleError?: string;
+  onCloseExample?: () => void;
   onOpenAccount: () => void;
   onBuyCredit: () => void;
   onAnalysisFinished: () => void;
 }
 
-const benefits = [
+const savedAnalysisExamples = [
   {
-    icon: FileSearch,
-    title: 'Podklady dohledáme podle čísla NEN',
-    description: 'Z dostupné veřejné dokumentace načteme přílohy, smlouvy i vysvětlení zadavatele. ZIPy rozbalíme za vás.',
-  },
-  {
-    icon: Flag,
-    title: 'Zjistíte, co může nabídku vyřadit',
-    description: 'Lhůty, povinné přílohy, kvalifikaci a smluvní rizika projdete podle priority. U každého bodu uvidíte, co dál.',
-  },
-  {
+    reference: 'N006/26/V00015697',
+    title: 'Externí evaluace pro projekt Obec pro všechny',
+    kind: 'Evaluace projektu',
     icon: ClipboardCheck,
-    title: 'Každé zjištění si ověříte ve zdroji',
-    description: 'Otevřete citovanou pasáž, najdete příslušný dokument a uvidíte, které podklady bude potřeba dočíst ručně.',
   },
   {
-    icon: ListChecks,
-    title: 'Z analýzy přejdete rovnou k nabídce',
-    description: 'Zjištění si přenesete do pracovního návrhu. Doplníte údaje firmy, nabídkovou cenu a potřebné doklady.',
+    reference: 'N006/26/V00034418',
+    title: 'Očkování proti virové hepatitidě A',
+    kind: 'Zdravotní služby',
+    icon: HeartPulse,
   },
 ];
 
 export function Landing({
-  price, invalidReference, onOpenTender, onCreateOffer, onSelectPlan,
+  price, onCreateOffer, onSelectPlan, onOpenAnalysisExample, exampleReport, exampleError, onCloseExample,
   onOpenExample, onOpenAccount, onBuyCredit, onAnalysisFinished,
 }: LandingProps) {
   return <main className="landing">
@@ -77,26 +70,15 @@ export function Landing({
       </figure>
     </section>
 
-    <section className="landing-benefits" id="postup" aria-labelledby="benefits-title">
-      <div className="landing-container benefits-layout">
-        <div className="benefits-heading">
-          <h2 id="benefits-title">Co vám tendr.ai usnadní</h2>
-          <a className="benefits-link" href="#analyza">Zanalyzovat zakázku <ArrowDown size={17} aria-hidden="true"/></a>
-        </div>
-        <ol className="benefits-list">
-          {benefits.map(({ icon: Icon, title, description }, index) => <li key={title}>
-            <span className="benefits-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-            <span className="benefits-icon"><Icon size={22} aria-hidden="true"/></span>
-            <div><h3>{title}</h3><p>{description}</p></div>
-          </li>)}
-        </ol>
-      </div>
-    </section>
+    <BenefitsWheel/>
 
     <section className="nen-section landing-container" id="analyza">
       <h2>Analýza podle čísla NEN</h2>
       <p>Zadávejte jen číslo zakázky. Výsledek ukáže, které veřejné přílohy byly dostupné a které bude ještě potřeba ověřit.</p>
-      <NenIntake onCreateOffer={onCreateOffer} onOpenAccount={onOpenAccount} onOpenPricing={onBuyCredit} onAnalysisFinished={onAnalysisFinished}/>
+      <NenIntake
+        onCreateOffer={onCreateOffer} onOpenAccount={onOpenAccount} onOpenPricing={onBuyCredit}
+        onAnalysisFinished={onAnalysisFinished} exampleReport={exampleReport} onCloseExample={onCloseExample}
+      />
     </section>
 
     <section className="landing-container real-example" id="ukazka-nabidky" aria-labelledby="real-example-title">
@@ -111,31 +93,29 @@ export function Landing({
       <button className="primary" type="button" onClick={onOpenExample}>Otevřít ukázkovou nabídku <ArrowRight size={18} aria-hidden="true"/></button>
     </section>
 
-    <section className="demo-section landing-container" id="ukazky">
-      <div className="demo-heading">
-        <div>
-          <h2>Vyzkoušejte přípravu nabídky</h2>
-          <p>Demo používá ukázkové zakázky. Platba i kontrola specialistkou jsou simulované.</p>
-        </div>
+    <section className="saved-analysis-section landing-container" id="ukazky" aria-labelledby="saved-analysis-title">
+      <div className="saved-analysis-heading">
+        <h2 id="saved-analysis-title">Analýzy skutečných zakázek</h2>
+        <p>Prohlédněte si uložená zjištění a citace z veřejných podkladů NEN.</p>
       </div>
-      {invalidReference && <p role="alert" className="error">Tato zakázka není v demo prostředí dostupná. Vyberte jednu z ukázek níže.</p>}
-      <div className="demo-tenders">
-        {fixtures.map(tender => {
-          const construction = tender.sector === 'construction';
-          const Icon = construction ? Building2 : Laptop;
-          return <button key={tender.reference} type="button" className="demo-tender" onClick={() => onOpenTender(tender.reference)} data-testid={`fixture-${tender.sector}`}>
-            <span className="demo-tender-top">
-              <span className={`demo-tender-icon ${tender.sector}`}><Icon size={23}/></span>
-              <span>{construction ? 'Stavební práce' : 'IT a technologie'}</span>
-              <ArrowUpRight size={21} className="card-arrow"/>
+      {exampleError&&<p role="alert" className="error">{exampleError}</p>}
+      <div className="saved-analysis-list">
+        {savedAnalysisExamples.map(({ reference, title, kind, icon: Icon }) =>
+          <button key={reference} type="button" className="saved-analysis-card" onClick={() => onOpenAnalysisExample(reference)}>
+            <span className="saved-analysis-card-top">
+              <span className="saved-analysis-icon"><Icon size={23} aria-hidden="true"/></span>
+              <span>{kind}</span>
+              <ArrowUpRight size={21} className="card-arrow" aria-hidden="true"/>
             </span>
-            <span className="mono demo-reference">{tender.reference}</span>
-            <strong>{tender.title}</strong>
-            <span className="demo-tender-meta"><span>{formatMoney(tender.valueMinor)}</span><span>{tender.documents.length} dokumenty</span></span>
-          </button>;
-        })}
+            <span className="mono saved-analysis-reference">{reference}</span>
+            <strong>{title}</strong>
+            <span className="saved-analysis-card-action">Otevřít uloženou analýzu <ArrowRight size={16} aria-hidden="true"/></span>
+          </button>,
+        )}
       </div>
     </section>
+
+    <SpecialistsWheel/>
 
     <PricingSection singlePrice={price} onSelectPlan={onSelectPlan} onOpenAccount={onOpenAccount} onBuyCredit={onBuyCredit}/>
 

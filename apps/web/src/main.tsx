@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, ArrowRight, FileText, ShieldCheck, Building2, Check, CheckCircle2, ChevronRight, Download, X, CircleAlert, Layers3, Calculator, LayoutDashboard, ListChecks, MessageSquareText, FolderOpen, ExternalLink, LoaderCircle, Copy, Printer, Coins } from 'lucide-react';
-import { fixtures, normalizeReference, formatMoney, runAudit, calculateExposure } from '@tendr/domain';
-import { customerAccountSchema, singleOfferPriceMinor, type CustomerAccount, type NenAnalysis, type PurchaseSelection, type Tender, type SourceDocument } from '@tendr/schemas';
+import { fixtures, formatMoney, runAudit, calculateExposure } from '@tendr/domain';
+import { customerAccountSchema, nenAnalysisSchema, singleOfferPriceMinor, type CustomerAccount, type NenAnalysis, type PurchaseSelection, type Tender, type SourceDocument } from '@tendr/schemas';
 import { createOfferDraft, getOfferRequirements } from './offer-draft';
 import { OfferPackage } from './offer-package';
 import { Landing } from './landing';
 import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SubscriptionDialog } from './customer-workflows';
 import { SampleOffer } from './sample-offer';
-import '@fontsource-variable/inter-tight';
+import { BillingDetails, PrivacyNotice, privacyPath } from './privacy';
+import '@fontsource-variable/geist';
 import './styles.css';
 
 const offerPrice = new Intl.NumberFormat('cs-CZ', {
@@ -19,6 +20,7 @@ const offerPrice = new Intl.NumberFormat('cs-CZ', {
  maximumFractionDigits: 0,
 }).format(singleOfferPriceMinor / 100);
 const accountQueryKey=['customer-account'] as const;
+const publishedReports=new Map([['N006/26/V00015697','15697'],['N006/26/V00034418','34418']]);
 
 const categories: Record<string,string> = {all:'Všechny oblasti',financial:'Finanční',legal:'Smluvní',technical:'Technická',chronological:'Termíny',qualification:'Kvalifikace',conflict:'Rozpory'};
 const severity: Record<string,string> = {critical:'Kritické',high:'Vysoké',medium:'Střední',low:'Nízké'};
@@ -41,8 +43,11 @@ function App(){
  const [pendingPurchase,setPendingPurchase]=useState<PurchaseSelection|null>(null);
  const [liveOffer,setLiveOffer]=useState<NenAnalysis|null>(null);
  const [sampleOpen,setSampleOpen]=useState(false);
+ const [exampleReport,setExampleReport]=useState<NenAnalysis|null>(null);
+ const [exampleError,setExampleError]=useState('');
+ const exampleRequest=useRef<AbortController|null>(null);
  const [offerOpen,setOfferOpen]=useState(false);
- const ref=new URLSearchParams(location.search).get('reference');const tender=fixtures.find((t:Tender)=>t.reference===ref);
+ const ref=new URLSearchParams(location.search).get('reference');const tender=import.meta.env.DEV?fixtures.find((t:Tender)=>t.reference===ref):undefined;
  const [tab,setTab]=useState('offer');const [filter,setFilter]=useState('all');const [paywall,setPaywall]=useState(false);const [source,setSource]=useState<SourceDocument|null>(null);const [days,setDays]=useState(30);const [checked,setChecked]=useState<string[]>([]);const [draft,setDraft]=useState('');const [copied,setCopied]=useState(false);
  const [editedOffer,setEditedOffer]=useState<string|null>(null);
  const [reviewed,setReviewed]=useState(false);
@@ -79,17 +84,42 @@ function App(){
  }
  const buyCredit=()=>startPurchase({plan:'credit',billing:'once'});
 
- function openTender(value:string){try{const normalized=normalizeReference(value);if(!fixtures.some((t:Tender)=>t.reference===normalized))throw new Error('V demo režimu jsou dostupné pouze níže uvedené syntetické zakázky.');setError('');navigate(`/?reference=${encodeURIComponent(normalized)}`);window.scrollTo(0,0);}catch(e){setError(e instanceof Error?e.message:'Zadejte platné číslo zakázky.');}}
+ async function openAnalysisExample(reference:string){
+  const id=publishedReports.get(reference);
+  if(!id)return;
+  setExampleError('');
+  exampleRequest.current?.abort();
+  const controller=new AbortController();exampleRequest.current=controller;
+  try {
+   const response=await fetch(`/nen-examples/${id}.json`,{signal:controller.signal});
+   if(!response.ok)throw new Error('Report unavailable');
+   const published=nenAnalysisSchema.parse(await response.json());
+   if(published.reference!==reference)throw new Error('Report reference mismatch');
+   setExampleReport(published);
+   navigate('/#analyza');
+  } catch {
+   if(!controller.signal.aborted)setExampleError('Uloženou analýzu se nepodařilo načíst. Zkuste to znovu.');
+  }
+ }
+
  function home(){
   navigate('/');
   setError('');
   window.scrollTo(0,0);
  }
  useEffect(()=>{
-  if(!ref&&location.hash){
+  if(!tender&&location.hash){
    document.getElementById(location.hash.slice(1))?.scrollIntoView?.();
   }
- },[location.hash,location.key,ref]);
+ },[location.hash,location.key,tender]);
+ useEffect(()=>()=>exampleRequest.current?.abort(),[]);
+ useEffect(()=>{
+  const outcome=new URLSearchParams(location.search).get('mail');
+  if((outcome==='connected'||outcome==='failed')&&window.opener){
+   window.opener.postMessage(`tendr-mail-${outcome}`,window.location.origin);
+   window.close();
+  }
+ },[location.search]);
  useEffect(()=>{
   resetAudit();
   setSource(null);setPaywall(false);setEditedOffer(null);setReviewed(false);setDraft('');setChecked([]);
@@ -116,8 +146,10 @@ function App(){
  {tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
  {!tender?<Landing
   price={offerPrice}
-  invalidReference={!!ref}
-  onOpenTender={openTender}
+  onOpenAnalysisExample={openAnalysisExample}
+  exampleReport={exampleReport}
+  exampleError={exampleError}
+  onCloseExample={()=>setExampleReport(null)}
   onCreateOffer={showOffer}
   onSelectPlan={startPurchase}
   onOpenExample={()=>setSampleOpen(true)}
@@ -148,7 +180,8 @@ function App(){
  <footer className="site-footer">
   <button className="brand footer-brand" onClick={home}>tendr<span>.ai</span></button>
   <p>Příprava nabídek pro veřejné zakázky</p>
-  <Link to="/#faq">O demo prostředí</Link>
+  <BillingDetails/>
+  <div className="footer-links"><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
  </footer>
  {sampleOpen&&<SampleOfferDialog onClose={()=>setSampleOpen(false)} onStart={()=>{
   setSampleOpen(false);navigate('/#analyza');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
@@ -176,5 +209,6 @@ function App(){
 const queryClient=new QueryClient({defaultOptions:{queries:{retry:false}}});
 createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Routes>
  <Route path="/ukazka-nabidky/tisk" element={<SampleOffer exportView onStart={()=>{}} onDownload={()=>{}}/>}/>
+ <Route path={privacyPath} element={<PrivacyNotice/>}/>
  <Route path="*" element={<App/>}/>
 </Routes></BrowserRouter></QueryClientProvider></React.StrictMode>);

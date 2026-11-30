@@ -1,0 +1,139 @@
+{
+  "reference": "N006/26/V00034418",
+  "title": "Očkování proti virové hepatitidě A",
+  "authority": "Ministerstvo pro místní rozvoj",
+  "checkedAt": "2026-11-30T10:04:03.188Z",
+  "files": [
+    {
+      "id": "F1",
+      "name": "Příloha č. 1  ZD Vzor formuláře k prokázání základní způsobilosti.docx",
+      "status": "read",
+      "notes": []
+    },
+    {
+      "id": "F2",
+      "name": "Příloha č. 3 ZD ČP sankce.docx",
+      "status": "read",
+      "notes": []
+    },
+    {
+      "id": "F3",
+      "name": "Výzva k podání nabídek - zadavaci_dokumentace.docx",
+      "status": "read",
+      "notes": []
+    },
+    {
+      "id": "F4",
+      "name": "Příloha č. 2 ZD Krycí list nabídky.docx",
+      "status": "read",
+      "notes": []
+    }
+  ],
+  "bibliography": [
+    {
+      "id": "F3.3",
+      "fileId": "F3",
+      "name": "Výzva k podání nabídek - zadavaci_dokumentace.docx",
+      "version": "0e46c0cda5e2e6d0f5e4169ee88b5abcaca9ba0222638a48bba7fb6499cca4b2",
+      "locator": "Text, odstavce 25–36"
+    },
+    {
+      "id": "F3.7",
+      "fileId": "F3",
+      "name": "Výzva k podání nabídek - zadavaci_dokumentace.docx",
+      "version": "0e46c0cda5e2e6d0f5e4169ee88b5abcaca9ba0222638a48bba7fb6499cca4b2",
+      "locator": "Text, odstavce 73–84"
+    },
+    {
+      "id": "F3.9",
+      "fileId": "F3",
+      "name": "Výzva k podání nabídek - zadavaci_dokumentace.docx",
+      "version": "0e46c0cda5e2e6d0f5e4169ee88b5abcaca9ba0222638a48bba7fb6499cca4b2",
+      "locator": "Text, odstavce 97–108"
+    },
+    {
+      "id": "F3.10",
+      "fileId": "F3",
+      "name": "Výzva k podání nabídek - zadavaci_dokumentace.docx",
+      "version": "0e46c0cda5e2e6d0f5e4169ee88b5abcaca9ba0222638a48bba7fb6499cca4b2",
+      "locator": "Text, odstavce 109–120"
+    }
+  ],
+  "findings": [
+    {
+      "category": "submission",
+      "severity": "critical",
+      "title": "Lhůta pro podání nabídky",
+      "requirement": "nabídka musí být podána do 9. 11. 2026 v 10:00 hodin",
+      "impact": "Po lhůtě nelze nabídku podat včas.",
+      "action": "V detailu NEN ověřit stav řízení a konečný termín. Datum zachycené v dokumentaci již uplynulo.",
+      "evidence": [
+        {
+          "documentId": "F3.9",
+          "quote": "Lhůta pro podání nabídky končí dne 9. 11. 2026 v 10:00 hodin.",
+          "version": "0e46c0cda5e2e6d0f5e4169ee88b5abcaca9ba0222638a48bba7fb6499cca4b2",
+          "locator": "Text, odstavce 97–108"
+        }
+      ],
+      "id": "R1"
+    },
+    {
+      "category": "evaluation",
+      "severity": "high",
+      "title": "Rozhoduje nejnižší nabídková cena",
+      "requirement": "nejnižší nabídková cena",
+      "impact": "Cena určuje pořadí nabídek podle dokumentace.",
+      "action": "Spočítat cenu v předepsané struktuře a zkontrolovat shodu ceny v přiložených formulářích.",
+      "evidence": [
+        {
+          "documentId": "F3.10",
+          "quote": "Jako ekonomicky nejvýhodnější bude vyhodnocena nabídka s nejnižší nabídkovou cenou.",
+          "version": "0e46c0cda5e2e6d0f5e4169ee88b5abcaca9ba0222638a48bba7fb6499cca4b2",
+          "locator": "Text, odstavce 109–120"
+        }
+      ],
+      "id": "R2"
+    },
+    {
+      "category": "contract",
+      "severity": "high",
+      "title": "Platební podmínky",
+      "requirement": "Faktura se vystavuje po ukončení očkování podle skutečně očkovaných osob se splatností 30 dnů.",
+      "impact": "Rozpočet a peněžní tok závisí na skutečném počtu očkovaných osob.",
+      "action": "Připravit evidenci skutečně provedených služeb a zahrnout dobu splatnosti do plánování peněžního toku.",
+      "evidence": [
+        {
+          "documentId": "F3.7",
+          "quote": "Platba bude provedena po ukončení očkování na základě vystavené faktury, dle skutečného počtu očkovaných osob, se splatností 30 dnů.",
+          "version": "0e46c0cda5e2e6d0f5e4169ee88b5abcaca9ba0222638a48bba7fb6499cca4b2",
+          "locator": "Text, odstavce 73–84"
+        }
+      ],
+      "id": "R3"
+    },
+    {
+      "category": "technical",
+      "severity": "high",
+      "title": "Vymezit nabízenou zdravotní službu",
+      "requirement": "zajištění očkování zaměstnanců zadavatele druhou (posilovací) dávkou vakcíny proti virové hepatitidě A",
+      "impact": "nesplnění podmínky může vést k nesplnění předmětu veřejné zakázky",
+      "action": "V nabídce stručně popsat pokrytí požadované služby a ověřit náležitosti zadavatele v plném znění výzvy.",
+      "evidence": [
+        {
+          "documentId": "F3.3",
+          "quote": "Předmětem veřejné zakázky je zajištění očkování zaměstnanců zadavatele druhou (posilovací) dávkou vakcíny proti virové hepatitidě A",
+          "version": "0e46c0cda5e2e6d0f5e4169ee88b5abcaca9ba0222638a48bba7fb6499cca4b2",
+          "locator": "Text, odstavce 25–36"
+        }
+      ],
+      "id": "R4"
+    }
+  ],
+  "gaps": [
+    "Výsledek vychází z veřejného XML exportu profilu zadavatele. Jmenovitě zpřístupněné dokumenty jsou mimo tento export.",
+    "Bez ověřitelného podkladu bylo vyřazeno 1 zjištění.",
+    "V analýze chybí ověřené zjištění pro oblast kvalifikace a doklady.",
+    "V analýze chybí ověřené zjištění pro oblast povinné formuláře a přílohy."
+  ],
+  "rejectedFindings": 1
+}

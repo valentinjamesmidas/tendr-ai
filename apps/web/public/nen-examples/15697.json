@@ -1,0 +1,200 @@
+{
+  "reference": "N006/26/V00015697",
+  "title": "Externí evaluace pro projekt Obec pro všechny",
+  "authority": "Ministerstvo pro místní rozvoj",
+  "checkedAt": "2026-11-30T10:00:19.989Z",
+  "files": [
+    {
+      "id": "F1",
+      "name": "Zadávací dokumentace_Obec_final.zip / Zadávací dokumentace_Obec_final.docx",
+      "status": "read",
+      "notes": []
+    },
+    {
+      "id": "F2",
+      "name": "Zadávací dokumentace_Obec_final.zip / Příloha č. 1 návrhu smlouvy_Specifikace předmětu plnění_Obec_final.docx",
+      "status": "read",
+      "notes": []
+    },
+    {
+      "id": "F3",
+      "name": "Zadávací dokumentace_Obec_final.zip / Příloha č. 4 ZD_Závazný návrh smlouvy_Obec_final.docx",
+      "status": "read",
+      "notes": []
+    },
+    {
+      "id": "F4",
+      "name": "Zadávací dokumentace_Obec_final.zip / Příloha č. 6 ZD_Smlouva o zpracování OÚ_Obec_final.docx",
+      "status": "read",
+      "notes": []
+    },
+    {
+      "id": "F5",
+      "name": "Písemná zpráva zadavatele_Obec_podepsáno.pdf",
+      "status": "read",
+      "notes": []
+    },
+    {
+      "id": "F6",
+      "name": "šifrovací_2023.cer",
+      "status": "unreadable",
+      "notes": [
+        "Formát vyžaduje ruční zpracování."
+      ]
+    },
+    {
+      "id": "F7",
+      "name": "Vysvetleni_c._1_ZD_evaluace_Obec_pro_vsechny.pdf",
+      "status": "read",
+      "notes": []
+    }
+  ],
+  "bibliography": [
+    {
+      "id": "F2.2",
+      "fileId": "F2",
+      "name": "Zadávací dokumentace_Obec_final.zip / Příloha č. 1 návrhu smlouvy_Specifikace předmětu plnění_Obec_final.docx",
+      "version": "ff94ee94540973c1404b8ae5aefcc6b11f1049deacf58f1a64f8ca189c2647e2",
+      "locator": "Text, odstavce 13–24"
+    },
+    {
+      "id": "F2.5",
+      "fileId": "F2",
+      "name": "Zadávací dokumentace_Obec_final.zip / Příloha č. 1 návrhu smlouvy_Specifikace předmětu plnění_Obec_final.docx",
+      "version": "ff94ee94540973c1404b8ae5aefcc6b11f1049deacf58f1a64f8ca189c2647e2",
+      "locator": "Text, odstavce 49–60"
+    },
+    {
+      "id": "F3.5",
+      "fileId": "F3",
+      "name": "Zadávací dokumentace_Obec_final.zip / Příloha č. 4 ZD_Závazný návrh smlouvy_Obec_final.docx",
+      "version": "ff94ee94540973c1404b8ae5aefcc6b11f1049deacf58f1a64f8ca189c2647e2",
+      "locator": "Text, odstavce 49–60"
+    },
+    {
+      "id": "F7.2",
+      "fileId": "F7",
+      "name": "Vysvetleni_c._1_ZD_evaluace_Obec_pro_vsechny.pdf",
+      "version": "0db49750d3720885183a10af0218e38430dfd8de8d09f772dfa64bc73e54a039",
+      "locator": "Strana 2"
+    },
+    {
+      "id": "F7.3",
+      "fileId": "F7",
+      "name": "Vysvetleni_c._1_ZD_evaluace_Obec_pro_vsechny.pdf",
+      "version": "0db49750d3720885183a10af0218e38430dfd8de8d09f772dfa64bc73e54a039",
+      "locator": "Strana 3"
+    }
+  ],
+  "findings": [
+    {
+      "category": "submission",
+      "severity": "critical",
+      "title": "Lhůta pro podání nabídek",
+      "requirement": "24. 08. 2026 do 10:00 hod",
+      "impact": "Nabídku po uvedené lhůtě nelze v tomto řízení podat včas.",
+      "action": "Po změnách porovnat lhůtu v NEN s vysvětlením č. 1. U tohoto dokončeného řízení lhůta uplynula.",
+      "evidence": [
+        {
+          "documentId": "F7.3",
+          "quote": "Lhůta pro podání nabídek proto zůstává beze změny, tj. dne 24. 08. 2026 do 10:00 hod",
+          "version": "0db49750d3720885183a10af0218e38430dfd8de8d09f772dfa64bc73e54a039",
+          "locator": "Strana 3"
+        }
+      ],
+      "id": "R5"
+    },
+    {
+      "category": "technical",
+      "severity": "high",
+      "title": "Vyhodnotit přínos a překážky vzdělávacích aktivit",
+      "requirement": "Prověřit přínos aktivit pro účastníky, spolupráci, fungování formátu a překážky realizace.",
+      "impact": "Zpráva musí vysvětlit výsledky a podmínky, za nichž vznikly.",
+      "action": "V matici otázek vyhradit pro každý z těchto čtyř bodů metodu, zdroj a výstup.",
+      "evidence": [
+        {
+          "documentId": "F2.2",
+          "quote": "Hodnocení přínosu akcí pro účastníky Kooperace (včetně sdílení) mezi účastníky navzájem a účastníky a lektory, navazování vztahů, sdílení Hodnocení funkčnosti zvoleného formátu vzdělávání Překážky pro realizaci a úspěch aktivity a jejich příčiny",
+          "version": "ff94ee94540973c1404b8ae5aefcc6b11f1049deacf58f1a64f8ca189c2647e2",
+          "locator": "Text, odstavce 13–24"
+        }
+      ],
+      "id": "R1"
+    },
+    {
+      "category": "technical",
+      "severity": "high",
+      "title": "Popsat smíšený výzkumný design",
+      "requirement": "smíšený výzkumný design – desk research, kvalitativní (polo)strukturované rozhovory a případně dotazníkové šetření a fokusní skupiny či další nástroje tvorby dat",
+      "impact": "Zhotovitel musí použít smíšený výzkumný design pro evaluaci projektu",
+      "action": "V metodice doložit návaznost rešerše, rozhovorů a případných dalších nástrojů na evaluační otázky.",
+      "evidence": [
+        {
+          "documentId": "F2.5",
+          "quote": "Zhotovitel využije pro zpracování evaluační zprávy smíšený výzkumný design – desk research, kvalitativní (polo)strukturované rozhovory a případně dotazníkové šetření a fokusní skupiny či další nástroje tvorby dat",
+          "version": "ff94ee94540973c1404b8ae5aefcc6b11f1049deacf58f1a64f8ca189c2647e2",
+          "locator": "Text, odstavce 49–60"
+        }
+      ],
+      "id": "R2"
+    },
+    {
+      "category": "contract",
+      "severity": "high",
+      "title": "Dokončit smluvní plnění do 30. června 2027",
+      "requirement": "maximální celková doba plnění smlouvy je do 30.6.2027",
+      "impact": "Zhotovitel musí dodržet termíny plnění",
+      "action": "Plánovat předání zprávy a rezervu na vypořádání připomínek před konečným termínem.",
+      "evidence": [
+        {
+          "documentId": "F3.5",
+          "quote": "Maximální celková doba plnění smlouvy je do 30.6.2027",
+          "version": "ff94ee94540973c1404b8ae5aefcc6b11f1049deacf58f1a64f8ca189c2647e2",
+          "locator": "Text, odstavce 49–60"
+        }
+      ],
+      "id": "R3"
+    },
+    {
+      "category": "technical",
+      "severity": "high",
+      "title": "Požadavek na anonymizované přepisy rozhovorů",
+      "requirement": "Anonymizované přepisy rozhovorů jsou výstupem objednaného plnění",
+      "impact": "Přepisy patří mezi předávané výstupy, proto s nimi musí počítat zadání rozhovorů, rozpočet i plán ochrany údajů.",
+      "action": "Zahrnout bezpečné zpracování, anonymizaci a předání přepisů do harmonogramu a rozpočtu.",
+      "evidence": [
+        {
+          "documentId": "F7.2",
+          "quote": "Anonymizované přepisy rozhovorů jsou výstupem objednaného plnění",
+          "version": "0db49750d3720885183a10af0218e38430dfd8de8d09f772dfa64bc73e54a039",
+          "locator": "Strana 2"
+        }
+      ],
+      "id": "R6"
+    },
+    {
+      "category": "contract",
+      "severity": "high",
+      "title": "Archivace přepisů",
+      "requirement": "Archivovat přepisy minimálně po dobu 10 let od finančního ukončení realizace projektu",
+      "impact": "Neprovedení archivace přepisů může vést k porušení pravidel poskytovatele dotace",
+      "action": "Ověřit ve smlouvě, kdo přepisy archivuje, a sjednat způsob předání a odpovědnost.",
+      "evidence": [
+        {
+          "documentId": "F7.2",
+          "quote": "budou archivovány minimálně po dobu 10 let od finančního ukončení realizace projektu",
+          "version": "0db49750d3720885183a10af0218e38430dfd8de8d09f772dfa64bc73e54a039",
+          "locator": "Strana 2"
+        }
+      ],
+      "id": "R7"
+    }
+  ],
+  "gaps": [
+    "Výsledek vychází z veřejného XML exportu profilu zadavatele. Jmenovitě zpřístupněné dokumenty jsou mimo tento export.",
+    "Bez ověřitelného podkladu bylo vyřazeno 4 zjištění.",
+    "V analýze chybí ověřené zjištění pro oblast povinné formuláře a přílohy.",
+    "V analýze chybí ověřené zjištění pro oblast hodnocení a nabídková cena."
+  ],
+  "rejectedFindings": 4
+}
