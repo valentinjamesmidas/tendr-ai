@@ -1,51 +1,56 @@
-import type { NenAnalysis } from '@tendr/schemas';
-
-export const exampleTender: NenAnalysis = {
+export const sampleOffer = {
  reference:'N006/26/V00015697',
  title:'Externí evaluace pro projekt Obec pro všechny',
  authority:'Ministerstvo pro místní rozvoj',
- checkedAt:'2026-11-26T10:13:00Z',
- bibliography:[],files:[],findings:[],gaps:[],rejectedFindings:0,
+ sourceUrl:'https://nen.nipez.cz/verejne-zakazky/detail-zakazky/N006-26-V00015697',
+ issueDate:'20. srpna 2026',
+ supplier:{
+  name:'Ateliér veřejné evaluace',
+  registration:'Modelový dodavatel · AVE-2026-04',
+  address:'Praha, Česká republika',
+  contact:'Mgr. Jana Veselá, vedoucí zakázky',
+  email:'nabidky@atelier-evaluace.example',
+ },
+ summary:'Nabízíme externí evaluaci, která ukáže, do jaké míry projekt Obec pro všechny dosáhl svých cílů a co může Ministerstvo pro místní rozvoj využít při další spolupráci s obcemi. U každého závěru doložíme zdroj, limity interpretace a doporučený postup.',
+ commitments:[
+  {title:'Vyhodnotíme výsledky projektu',text:'Propojíme výstupy analytické podpory KA 02b s projektovými indikátory a rozhovory. Oddělíme doložené výsledky, pravděpodobný přínos a otázky, které data neumožňují zodpovědět.'},
+  {title:'Prověříme práci v obcích',text:'U KA 01 prověříme dosah vzdělávacích a osvětových aktivit. U KA 02a zmapujeme, jak se s obcemi sjednávala spolupráce, jak probíhala a co ji usnadnilo.'},
+  {title:'Předáme použitelná doporučení',text:'Doporučení seřadíme podle dopadu a proveditelnosti. Ke každému určíme vlastníka, první krok a podmínky, za nichž dává smysl je zavést.'},
+ ],
+ workstreams:[
+  {title:'Evaluační rámec a plán dokazování',description:'Na úvod vymezíme evaluační otázky, cílové skupiny a období. Pro každý ukazatel zkontrolujeme definici, úplnost a dostupnost srovnání. Matice propojí otázku, zdroj, metodu, odpovědnost a omezení.',outputs:['Vstupní zpráva a evaluační matice','Inventura zdrojů a pravidla kvality dat']},
+  {title:'Sběr dat k osvětě a spolupráci s obcemi',description:'Záznamy o aktivitách KA 01 a podklady KA 02a doplníme účelovým vzorkem 12 až 16 polostrukturovaných rozhovorů. Při výběru obcí zohledníme intenzitu spolupráce a velikost, abychom pokryli různé průběhy realizace.',outputs:['Osnovy a anonymizovaná tematická matice','Případové poznatky z obcí a evidence rozporných zjištění']},
+  {title:'Sumativní vyhodnocení a předání',description:'Výsledky porovnáme s projektovými cíli a výstupy KA 02b. Závěry prověří druhý člen týmu. Při slabém důkazu popíšeme alternativní vysvětlení a míru jistoty. Připomínky zadavatele vypořádáme v přehledné matici.',outputs:['Evaluační zpráva s manažerským shrnutím','Prezentace a tabulka doporučení','Přehled vypořádání připomínek']},
+ ],
+ schedule:[
+  {period:'Zahájení',phase:'Vstupní jednání a převzetí podkladů',output:'Dohodnutý komunikační a datový plán'},
+  {period:'Příprava',phase:'Validace otázek, indikátorů a zdrojů',output:'Vstupní zpráva a schválená evaluační matice'},
+  {period:'Sběr a analýza',phase:'Rozhovory, práce s daty KA 02b a prověření závěrů',output:'Tematická matice a návrh hodnoticí zprávy'},
+  {period:'Předání',phase:'Připomínky, oponentura a prezentace',output:'Finální zpráva, prezentace a matice doporučení'},
+ ],
+ team:[
+  {name:'Mgr. Jana Veselá',role:'Vedoucí evaluace',experience:'Veřejné programy a navazující evaluace · 12 let modelové praxe',responsibility:'Odpovídá za metodiku, komunikaci se zadavatelem a finální závěry.'},
+  {name:'Ing. Tomáš Kříž',role:'Datový analytik',experience:'Analýza indikátorů a kontrola kvality dat · 8 let modelové praxe',responsibility:'Zpracuje dostupná data, prověří srovnatelnost a připraví reprodukovatelný přehled výsledků.'},
+  {name:'Mgr. Lucie Holá',role:'Kvalitativní výzkumnice',experience:'Rozhovory a práce s obcemi · 7 let modelové praxe',responsibility:'Vede rozhovory, odpovídá za anonymizaci a připraví případová zjištění.'},
+ ],
+ priceItems:[
+  {title:'Evaluační rámec a vstupní zpráva',detail:'Kontrola zdrojů, matice, konzultace',amountMinor:5_400_000},
+  {title:'Sběr dat a rozhovory',detail:'Příprava vzorku, rozhovory, anonymizace',amountMinor:8_800_000},
+  {title:'Vyhodnocení a oponentura',detail:'Analýza indikátorů, práce s KA 02b, kontrola důkazů',amountMinor:12_000_000},
+  {title:'Zpráva, prezentace a předání',detail:'Shrnutí, připomínky, finální dokumenty',amountMinor:8_600_000},
+ ],
+ taxPercent:21,
+ attachments:[
+  {id:'01',title:'Krycí list a nabídková cena',status:'Vyplněno v ukázce',description:'Identifikace nabídky, modelový dodavatel a závazný rozpad modelové ceny.',details:['NEN N006/26/V00015697 · VVZ Z2026-039005','Zakázka na služby · otevřené řízení','Položkové ceny zahrnují práci týmu, cestovní výdaje a interní oponenturu.']},
+  {id:'02',title:'Technická nabídka a evaluace',status:'Vyplněno v ukázce',description:'Metodika navázaná na cíle projektu a klíčové aktivity KA 01, 02a a 02b.',details:['Předání editovatelných dokumentů a finálních PDF','Připomínky sledované po jednotlivých bodech','Každý závěr provázaný s konkrétním typem důkazu']},
+  {id:'03',title:'Kvalifikační podklady',status:'Modelové doklady',description:'Přehled rolí, kompetencí a referencí pro doložení zkušeností.',details:['Modelová reference AVE-R01 · evaluace spolupráce obcí, 2024–2025 · odpovědnost za metodiku a závěrečnou zprávu','Modelová reference AVE-R02 · vyhodnocení veřejného vzdělávacího programu, 2025 · datová analýza a rozhovory','Životopisy vedoucí evaluace, datového analytika a výzkumnice jsou shrnuté v kapitole realizační tým.']},
+  {id:'04',title:'Smluvní a datové podklady',status:'Modelový způsob plnění',description:'Pokyny k vypořádání návrhu smlouvy a nastavení předání dat.',details:['Soubor pro podpis se připravuje v předepsané podobě z aktuálního návrhu smlouvy zadavatele.','Přístup k surovým datům pouze pro určené členy týmu. Identifikátory účastníků se při předání výstupů anonymizují.','Závěry budou doloženy anonymizovanou evidencí. Surové podklady se předávají jen v rozsahu a způsobem podle smlouvy.']},
+ ],
+ checks:[
+  {title:'Předmět plnění je promítnutý do metodiky',detail:'Návrh pokrývá cíle projektu, krátkodobé dopady, KA 01, KA 02a a využití výstupů KA 02b.',source:'Profil zadavatele · předmět zakázky a příloha č. 1 k návrhu smlouvy'},
+  {title:'Rozpad ceny souhlasí s krycím listem',detail:'Čtyři cenové položky dávají 348 000 Kč bez DPH. Modelová DPH je 73 080 Kč.',source:'Položkový rozpočet této ukázky'},
+  {title:'Změny a lhůta jsou dohledatelné',detail:'V profilu je vysvětlení č. 1 z 13. srpna 2026. Evidovaná lhůta byla 24. srpna 2026 v 10:00, řízení je dokončené.',source:'Profil zadavatele · vysvětlení zadávací dokumentace a lhůta podání nabídky'},
+  {title:'Před podpisem ověřit doklady konkrétní firmy',detail:'Modelové reference a role nahraďte vlastními doložitelnými údaji. Předepsaný návrh smlouvy, oprávnění k podpisu a způsob podání zkontrolujte proti dokumentaci.',source:'Zadávací dokumentace · originální znění a přílohy na profilu zadavatele'},
+ ],
+ signature:{name:'Mgr. Jana Veselá',role:'Vedoucí zakázky · modelové podpisové pole',placeDate:'Praha, 20. srpna 2026'},
 };
-
-export const exampleOfferDraft = `# Externí evaluace pro projekt Obec pro všechny
-
-Pracovní ukázka nabídky k zakázce N006/26/V00015697
-Zadavatel – Ministerstvo pro místní rozvoj
-
-## 1. Identifikace dodavatele
-
-Obchodní firma [doplňte název]
-IČO a sídlo [doplňte]
-Osoba oprávněná jednat a kontaktní e-mail [doplňte]
-
-## 2. Návrh evaluačního postupu
-
-Při zahájení navrhujeme společně upřesnit evaluační otázky, zdroje dat a způsob předávání výstupů. Následně připravíme plán sběru a vyhodnocení dat a způsob ověření závěrů. Zjištění převedeme do doporučení pro zadavatele.
-
-[Doplňte metody, zdroje dat a konkrétní výstupy podle specifikace předmětu plnění.]
-
-## 3. Tým a harmonogram
-
-| Oblast | Údaj k doplnění |
-| --- | --- |
-| Odpovědnost za evaluaci | [jméno a doložitelná praxe] |
-| Sběr a analýza dat | [jméno, role a kapacita] |
-| Předání výstupů | [milníky podle zadání a smlouvy] |
-
-## 4. Nabídková cena a podpis
-
-Cena bez DPH [doplňte]
-DPH [doplňte režim a výši]
-Celková cena [doplňte v předepsaném formátu]
-Datum, jméno a podpis oprávněné osoby [doplňte]
-
-## 5. Podklady k ověření před podáním
-
-- Zadávací dokumentace a příloha se specifikací předmětu plnění.
-- Závazný návrh smlouvy a příloha ke zpracování osobních údajů.
-- Vysvětlení zadávací dokumentace č. 1.
-- Aktuální lhůta, způsob podání a povinné doklady podle detailu NEN.
-
-Zdroj [detail zakázky v NEN](https://nen.nipez.cz/verejne-zakazky/detail-zakazky/N006-26-V00015697)
-`;

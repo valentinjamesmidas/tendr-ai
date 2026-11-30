@@ -10,6 +10,8 @@
  overflow: auto;
 }
 .customer-dialog-wide { width: min(860px, calc(100% - 24px)); }
+.customer-dialog-sample { width: min(1180px, calc(100% - 24px)); max-height: 91dvh; }
+.customer-dialog-sample > .customer-dialog-head { position: sticky; top: 0; z-index: 2; }
 .customer-dialog::backdrop { background: #0c251f82; backdrop-filter: blur(4px); }
 .customer-dialog-head,.customer-dialog-actions {
  background: #f4f8f2;

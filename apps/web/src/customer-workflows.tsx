@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Check, ClipboardCheck, Coins, Download, FileText, Layers3, X } from 'lucide-react';
 import { analysisCreditPriceMinor, customerAccountSchema, plans, singleOfferPriceMinor, subscriptionReceiptSchema, type CustomerAccount, type NenAnalysis, type PurchaseSelection } from '@tendr/schemas';
+import { SampleOffer } from './sample-offer';
 import './customer-workflows.css';
 
 const customerPrice = new Intl.NumberFormat('cs-CZ',{style:'currency',currency:'CZK',maximumFractionDigits:0});
 const formatPrice = (minor:number) => customerPrice.format(minor/100);
 
-function WorkspaceDialog({ open, onClose, title, children, wide=false }: {
- open:boolean; onClose:()=>void; title:string; children:ReactNode; wide?:boolean;
+function WorkspaceDialog({ open, onClose, title, children, wide=false, sample=false }: {
+ open:boolean; onClose:()=>void; title:string; children:ReactNode; wide?:boolean; sample?:boolean;
 }) {
  const dialog=useRef<HTMLDialogElement>(null);
  const heading=useId();
@@ -16,13 +17,24 @@ function WorkspaceDialog({ open, onClose, title, children, wide=false }: {
   if(open&&!element?.open)element?.showModal();
   if(!open&&element?.open)element.close();
  },[open]);
- return <dialog ref={dialog} className={`customer-dialog${wide?' customer-dialog-wide':''}`} aria-labelledby={heading} onClose={onClose}>
+ return <dialog ref={dialog} className={`customer-dialog${wide?' customer-dialog-wide':''}${sample?' customer-dialog-sample':''}`} aria-labelledby={heading} onClose={onClose}>
   <header className="customer-dialog-head">
    <h2 id={heading}>{title}</h2>
    <button className="customer-dialog-close" type="button" onClick={onClose} aria-label="Zavřít"><X size={22}/></button>
   </header>
   {children}
  </dialog>;
+}
+
+export function SampleOfferDialog({ onClose, onStart }: {onClose:()=>void; onStart:()=>void}) {
+ return <WorkspaceDialog open wide sample title="Ukázková nabídka" onClose={onClose}>
+  <SampleOffer onStart={onStart} onDownload={()=>{
+   const link=document.createElement('a');
+   link.href='/nabidka-N006-26-V00015697.pdf';
+   link.download='nabidka-N006-26-V00015697.pdf';
+   link.click();
+  }}/>
+ </WorkspaceDialog>;
 }
 
 function makeBidDraft(report:NenAnalysis) {
@@ -45,10 +57,10 @@ function makeBidDraft(report:NenAnalysis) {
  ].join('\n\n');
 }
 
-export function LiveOfferDialog({ report, open, onClose, exampleDraft, onOrder }: {
- report:NenAnalysis; open:boolean; onClose:()=>void; exampleDraft?:string; onOrder:()=>void;
+export function LiveOfferDialog({ report, open, onClose, onOrder }: {
+ report:NenAnalysis; open:boolean; onClose:()=>void; onOrder:()=>void;
 }) {
- const [draft,setDraft]=useState(()=>exampleDraft??makeBidDraft(report));
+ const [draft,setDraft]=useState(()=>makeBidDraft(report));
  const [view,setView]=useState<'draft'|'checklist'>('draft');
  const [completed,setCompleted]=useState<string[]>([]);
  const items=[
@@ -65,10 +77,10 @@ export function LiveOfferDialog({ report, open, onClose, exampleDraft, onOrder }
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- return <WorkspaceDialog open={open} onClose={onClose} title={exampleDraft?'Ukázková nabídka':'Pracovní nabídka'} wide>
+ return <WorkspaceDialog open={open} onClose={onClose} title="Pracovní nabídka" wide>
   <div className="customer-dialog-body">
    <div className="customer-offer-title"><span className="customer-dialog-icon"><FileText size={23}/></span><div><h3>{report.title}</h3><a href={`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${report.reference.replaceAll('/','-')}`} target="_blank" rel="noreferrer">{report.reference} v NEN <ArrowUpRight size={14}/></a></div></div>
-   {exampleDraft ? <p className="customer-sample-note">Pracovní ukázka na základě skutečné zakázky. Údaje dodavatele, cena a lhůty jsou k doplnění.</p> : <p className="customer-intro">Doplňte údaje firmy a cenu plnění. Před podáním ověřte požadavky a použijte formuláře zadavatele.</p>}
+   <p className="customer-intro">Doplňte údaje firmy a cenu plnění. Před podáním ověřte požadavky a použijte formuláře zadavatele.</p>
    <div className="customer-view-buttons" role="group" aria-label="Zobrazení nabídky">
     <button type="button" aria-pressed={view==='draft'} onClick={()=>setView('draft')}><FileText size={16}/> Návrh nabídky</button>
     <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ClipboardCheck size={16}/> Kontrolní seznam <span>{completed.length}/{items.length}</span></button>
@@ -82,8 +94,8 @@ export function LiveOfferDialog({ report, open, onClose, exampleDraft, onOrder }
    </section>}
   </div>
   <footer className="customer-dialog-actions">
-   <button type="button" className={exampleDraft?'primary':'secondary'} onClick={downloadDraft} disabled={!draft.trim()}><Download size={17}/> Stáhnout návrh</button>
-   {!exampleDraft&&<button type="button" className="primary" onClick={onOrder}>Objednat přípravu <ArrowRight size={17}/></button>}
+   <button type="button" className="secondary" onClick={downloadDraft} disabled={!draft.trim()}><Download size={17}/> Stáhnout návrh</button>
+   <button type="button" className="primary" onClick={onOrder}>Objednat přípravu <ArrowRight size={17}/></button>
   </footer>
  </WorkspaceDialog>;
 }

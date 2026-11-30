@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, ArrowRight, FileText, ShieldCheck, Building2, Check, CheckCircle2, ChevronRight, Download, X, CircleAlert, Layers3, Calculator, LayoutDashboard, ListChecks, MessageSquareText, FolderOpen, ExternalLink, LoaderCircle, Copy, Printer, Coins } from 'lucide-react';
 import { fixtures, normalizeReference, formatMoney, runAudit, calculateExposure } from '@tendr/domain';
@@ -8,8 +8,8 @@ import { customerAccountSchema, singleOfferPriceMinor, type CustomerAccount, typ
 import { createOfferDraft, getOfferRequirements } from './offer-draft';
 import { OfferPackage } from './offer-package';
 import { Landing } from './landing';
-import { AccountDialog, LiveOfferDialog, SubscriptionDialog } from './customer-workflows';
-import { exampleOfferDraft, exampleTender } from './real-offer-example';
+import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SubscriptionDialog } from './customer-workflows';
+import { SampleOffer } from './sample-offer';
 import '@fontsource-variable/inter-tight';
 import './styles.css';
 
@@ -39,7 +39,8 @@ function App(){
  const [accountOpen,setAccountOpen]=useState(false);
  const [purchase,setPurchase]=useState<PurchaseSelection|null>(null);
  const [pendingPurchase,setPendingPurchase]=useState<PurchaseSelection|null>(null);
- const [liveOffer,setLiveOffer]=useState<{report:NenAnalysis;example:boolean}|null>(null);
+ const [liveOffer,setLiveOffer]=useState<NenAnalysis|null>(null);
+ const [sampleOpen,setSampleOpen]=useState(false);
  const [offerOpen,setOfferOpen]=useState(false);
  const ref=new URLSearchParams(location.search).get('reference');const tender=fixtures.find((t:Tender)=>t.reference===ref);
  const [tab,setTab]=useState('offer');const [filter,setFilter]=useState('all');const [paywall,setPaywall]=useState(false);const [source,setSource]=useState<SourceDocument|null>(null);const [days,setDays]=useState(30);const [checked,setChecked]=useState<string[]>([]);const [draft,setDraft]=useState('');const [copied,setCopied]=useState(false);
@@ -61,8 +62,8 @@ function App(){
  const offer=editedOffer??result?.offer??'';
  const checklist=tender&&result?checklistItems(tender,result.requirements):[];
 
- function showOffer(report:NenAnalysis,example=false){
-  setLiveOffer({report,example});setOfferOpen(true);
+ function showOffer(report:NenAnalysis){
+  setLiveOffer(report);setOfferOpen(true);
  }
  function startPurchase(selection:PurchaseSelection){
   setOfferOpen(false);
@@ -119,7 +120,7 @@ function App(){
   onOpenTender={openTender}
   onCreateOffer={showOffer}
   onSelectPlan={startPurchase}
-  onOpenExample={()=>showOffer(exampleTender,true)}
+  onOpenExample={()=>setSampleOpen(true)}
   onOpenAccount={()=>setAccountOpen(true)}
   onBuyCredit={buyCredit}
   onAnalysisFinished={()=>void queryClient.invalidateQueries({queryKey:accountQueryKey})}
@@ -149,9 +150,11 @@ function App(){
   <p>Příprava nabídek pro veřejné zakázky</p>
   <Link to="/#faq">O demo prostředí</Link>
  </footer>
- {liveOffer&&<LiveOfferDialog key={`${liveOffer.report.reference}/${liveOffer.report.checkedAt}/${liveOffer.example}`}
-  report={liveOffer.report} open={offerOpen} exampleDraft={liveOffer.example?exampleOfferDraft:undefined}
-  onClose={()=>setOfferOpen(false)} onOrder={()=>startPurchase({plan:'offer',billing:'once',reference:liveOffer.report.reference})}/>}
+ {sampleOpen&&<SampleOfferDialog onClose={()=>setSampleOpen(false)} onStart={()=>{
+  setSampleOpen(false);navigate('/#analyza');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
+ }}/>}
+ {liveOffer&&<LiveOfferDialog key={`${liveOffer.reference}/${liveOffer.checkedAt}`} report={liveOffer} open={offerOpen}
+  onClose={()=>setOfferOpen(false)} onOrder={()=>startPurchase({plan:'offer',billing:'once',reference:liveOffer.reference})}/>}
  {accountOpen&&<AccountDialog customer={customer} onAccountChange={changeAccount} onBuyCredit={buyCredit} onClose={()=>{setAccountOpen(false);setPendingPurchase(null);}}/>}
  {purchase&&<SubscriptionDialog selection={purchase} customer={customer} onClose={()=>setPurchase(null)}/>}
  {paywall&&tender&&<div className="modal-backdrop" onClick={()=>!audit.isPending&&setPaywall(false)}>
@@ -171,4 +174,7 @@ function App(){
  </>;
 }
 const queryClient=new QueryClient({defaultOptions:{queries:{retry:false}}});
-createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><App/></BrowserRouter></QueryClientProvider></React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Routes>
+ <Route path="/ukazka-nabidky/tisk" element={<SampleOffer exportView onStart={()=>{}} onDownload={()=>{}}/>}/>
+ <Route path="*" element={<App/>}/>
+</Routes></BrowserRouter></QueryClientProvider></React.StrictMode>);

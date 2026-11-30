@@ -122,7 +122,12 @@ test('the public bid sample and annual plan lead to the expected actions',async(
  await page.goto('/');
  await page.getByRole('button',{name:'Otevřít ukázkovou nabídku',exact:true}).click();
  const example=page.getByRole('dialog',{name:'Ukázková nabídka'});
- await expect(example.getByRole('textbox',{name:'Upravit návrh nabídky'})).toHaveValue(/N006\/26\/V00015697/);
+ await expect(example).toContainText('N006/26/V00015697');
+ await example.getByRole('tab',{name:'Nabídková cena'}).click();
+ await expect(example.getByRole('table')).toContainText(/421\s080\sKč/);
+ const sampleDownload=page.waitForEvent('download');
+ await example.getByRole('button',{name:'Stáhnout PDF'}).click();
+ expect((await sampleDownload).suggestedFilename()).toBe('nabidka-N006-26-V00015697.pdf');
  await example.getByRole('button',{name:'Zavřít',exact:true}).click();
  await page.getByRole('button',{name:'Ročně',exact:true}).click();
  await expect(page.getByRole('article',{name:'Business'})).toContainText(/200\s000\sKč/);
