@@ -314,10 +314,14 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
  if (parts.length && !completedBatches) gaps.push('Nepodařilo se získat zjištění z modelu.');
  if (!modelFindings && findings.length) gaps.push('Analýza obsahuje údaje nalezené přímo v dokumentech. Související a méně jednoznačné podmínky ověřte ručně.');
  if (rejectedFindings) gaps.push(`Bez ověřitelného podkladu bylo vyřazeno ${rejectedFindings} zjištění.`);
+ const officialProfile = config.providerUrl?undefined:manifest.profile;
  for (const [category,name] of Object.entries(sections)) {
-  if (category!=='conflict' && !findings.some(f=>f.category===category)) gaps.push(`V analýze chybí ověřené zjištění pro oblast ${name}.`);
+  if(category==='conflict'||findings.some(f=>f.category===category))continue;
+  gaps.push(category==='submission'&&officialProfile?.deadline
+   ?'Lhůta je uvedena v profilu NEN. Způsob podání ověřte v zadávací dokumentaci.'
+   :`V analýze chybí ověřené zjištění pro oblast ${name}.`);
  }
  const cited = new Set(findings.flatMap(f=>f.evidence.map(e=>e.documentId)));
  const bibliography = parts.filter(part=>cited.has(part.id)).map(({id,fileId,name,version,locator})=>({id,fileId,name,version,locator}));
- return {reference,title:manifest.title,authority:manifest.authority??null,profile:config.providerUrl?undefined:manifest.profile,checkedAt:new Date().toISOString(),files,bibliography,findings:findings.sort((a,b)=>severityOrder[a.severity]-severityOrder[b.severity]),gaps,rejectedFindings};
+ return {reference,title:manifest.title,authority:manifest.authority??null,profile:officialProfile,checkedAt:new Date().toISOString(),files,bibliography,findings:findings.sort((a,b)=>severityOrder[a.severity]-severityOrder[b.severity]),gaps,rejectedFindings};
 }

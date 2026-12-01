@@ -2,6 +2,10 @@
   "reference": "N006/26/V00015697",
   "title": "Externí evaluace pro projekt Obec pro všechny",
   "authority": "Ministerstvo pro místní rozvoj",
+  "profile": {
+    "deadline": "2026-08-24T10:00:00",
+    "procedureStatus": "dokončen"
+  },
   "checkedAt": "2026-11-30T10:00:19.989Z",
   "files": [
     {

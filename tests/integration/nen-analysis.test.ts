@@ -78,6 +78,16 @@ describe('NEN ingestion',()=>{
   expect(remote).toHaveBeenCalledTimes(2);
  });
 
+ it('distinguishes the official deadline from a missing submission procedure in the attachments',async()=>{
+  vi.stubGlobal('fetch',vi.fn(async (url:URL)=>url.pathname.endsWith('/XMLdataVZ')
+   ?new Response(profileXml,{headers:{'Content-Type':'application/xml'}})
+   :new Response('Dokument k zakázce.')));
+  const report=await analyzeNen(reference,{profiles:['mmr']},async()=>({findings:[]}),async()=>{},new AbortController().signal);
+  expect(report.profile?.deadline).toBe('2026-12-18T09:00:00');
+  expect(report.gaps).toContain('Lhůta je uvedena v profilu NEN. Způsob podání ověřte v zadávací dokumentaci.');
+  expect(report.gaps).not.toContain('V analýze chybí ověřené zjištění pro oblast lhůta a způsob podání.');
+ });
+
  it('finds a manifest by number, opens ZIP, extracts DOCX and XLSX, and rejects ungrounded findings',async()=>{
   const word=await zip({'word/document.xml':'<w:document xmlns:w="urn:word"><w:body><w:p><w:r><w:t>Doložte dvě reference stavebních prací.</w:t></w:r></w:p></w:body></w:document>'});
   const workbook=await zip({'xl/worksheets/sheet1.xml':'<worksheet><sheetData><row r="3"><c r="A3" t="inlineStr"><is><t>Výkop ve skalním podloží</t></is></c></row></sheetData></worksheet>'});

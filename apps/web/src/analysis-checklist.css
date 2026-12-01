@@ -4,6 +4,15 @@
  min-width: 0;
 }
 
+.analysis-checklist-profile-link {
+ justify-self: start;
+ color: #295e47;
+ text-underline-offset: 3px;
+ margin-inline-start: 38px;
+ font-size: .86rem;
+ font-weight: 650;
+}
+
 .analysis-checklist-overview {
  display: grid;
  grid-template-columns: minmax(0,1fr) minmax(200px,.43fr);

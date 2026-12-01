@@ -164,6 +164,7 @@ test('a real public report opens without a credit and tracks its checklist',asyn
  await page.getByRole('button',{name:/Externí evaluace pro projekt Obec pro všechny.*Otevřít uloženou analýzu/}).click();
  const report=page.locator('.nen-report');
  await expect(report.getByText('Uložená analýza',{exact:true})).toBeVisible();
+ await expect(report.getByLabel('Údaje z profilu NEN')).toContainText('24. 8. 2026');
  await report.getByRole('button',{name:'Checklist před podáním'}).click();
  await report.getByRole('checkbox',{name:/Lhůta pro podání nabídek/}).check();
  await expect(report.getByRole('progressbar',{name:'Postup checklistu'})).toHaveAttribute('value','1');

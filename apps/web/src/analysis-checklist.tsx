@@ -8,9 +8,11 @@ interface ChecklistItem {
  title:string;
  action?:string;
  evidence?:NenFinding['evidence'];
+ sourceUrl?:string;
 }
 
 const sorting = {critical:0,high:1,medium:2,low:3};
+const profileDateFormat = new Intl.DateTimeFormat('cs-CZ',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
 const groups = [
  {id:'critical',title:'Kritické požadavky',icon:ShieldAlert},
  {id:'requirements',title:'Další požadavky',icon:ClipboardList},
@@ -25,6 +27,12 @@ const filters = [
 
 function checklistItems(report:NenAnalysis) {
  const result:Record<typeof groups[number]['id'],ChecklistItem[]> = {critical:[],requirements:[],review:[]};
+ if(report.profile?.deadline&&!report.findings.some(finding=>finding.category==='submission')){
+  const deadline=profileDateFormat.format(new Date(`${report.profile.deadline}Z`));
+  result.critical.push({id:'profile-deadline',title:`Ověřit lhůtu podání ${deadline}`,
+   action:'Porovnejte lhůtu v NEN s aktuální dokumentací a ověřte způsob podání.',
+   sourceUrl:`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${report.reference.replaceAll('/','-')}`});
+ }
  [...report.findings].sort((a,b)=>sorting[a.severity]-sorting[b.severity]).forEach((finding,index)=>{
   const group = finding.severity==='critical'?'critical':'requirements';
   result[group].push({id:`finding-${index}`,title:finding.title,action:finding.action,evidence:finding.evidence});
@@ -51,6 +59,7 @@ function exportChecklist(report:NenAnalysis, items:ReturnType<typeof checklistIt
   for(const item of items[group.id]){
    lines.push(`- [${completed.has(item.id)?'x':' '}] ${markdownText(item.title)}`);
    if(item.action)lines.push(`  ${markdownText(item.action)}`);
+   if(item.sourceUrl)lines.push(`  - [Detail v NEN](${item.sourceUrl})`);
    for(const evidence of item.evidence??[]){
     const source = sources.get(evidence.documentId);
     if(source)lines.push(`  - ${markdownText(source)} · ${markdownText(evidence.locator)}`);
@@ -124,6 +133,7 @@ export function AnalysisChecklist({report,active=true}:{report:NenAnalysis;activ
        <span className="analysis-checklist-toggle"><input type="checkbox" checked={completed.has(item.id)} onChange={event=>update(item.id,event.target.checked)}/><Check size={15} aria-hidden="true"/></span>
        <span><strong>{item.title}</strong>{item.action&&<span>{item.action}</span>}</span>
       </label>
+      {item.sourceUrl&&<a className="analysis-checklist-profile-link" href={item.sourceUrl} target="_blank" rel="noreferrer">Detail v NEN</a>}
       {item.evidence&&<details className="analysis-checklist-evidence">
        <summary><FileText size={15}/> Dokumentace <ChevronDown size={15}/></summary>
        {item.evidence.map((evidence,index)=><div key={index}>
