@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {
- ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, Download, FileCheck2,
+ ArrowRight, ArrowUpRight, CalendarClock, Check, ChevronDown, CircleAlert, Download, FileCheck2,
  FilePenLine, FileSearch, FileText, ListChecks, LoaderCircle, Search, ShieldAlert, TriangleAlert, X,
 } from 'lucide-react';
 import { nenAnalysisEventSchema, referenceSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding } from '@tendr/schemas';
@@ -20,6 +20,7 @@ const severity = {critical:'Kritické',high:'Vysoká priorita',medium:'Střední
 const fileStatus = {read:'Zpracováno',partial:'Částečně',unreadable:'Nezpracováno'};
 const genericError = 'Služba analýzy je dočasně nedostupná.';
 const checkedAtFormat = new Intl.DateTimeFormat('cs-CZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Prague'});
+const profileDateFormat = new Intl.DateTimeFormat('cs-CZ',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
 const monthFormat = new Intl.DateTimeFormat('cs-CZ',{month:'long',year:'numeric',timeZone:'Europe/Prague'});
 type AnalysisProgress = Extract<NenAnalysisEvent,{type:'progress'}>;
 type CreateOffer = (report:NenAnalysis)=>void;
@@ -174,6 +175,10 @@ export function NenReport({report,onCreateOffer,sample=false,saved=false,onClose
      {report.authority&&<span>{report.authority}</span>}
      <span>Zpracováno <time dateTime={report.checkedAt}>{checkedAtFormat.format(new Date(report.checkedAt))}</time></span>
     </div>
+    {report.profile&&(report.profile.deadline||report.profile.procedureStatus)&&<div className="nen-profile-facts" aria-label="Údaje z profilu NEN">
+     {report.profile.deadline&&<span><CalendarClock size={16}/> <span>Lhůta podle NEN <strong><time dateTime={report.profile.deadline}>{profileDateFormat.format(new Date(`${report.profile.deadline}Z`))}</time></strong></span></span>}
+     {report.profile.procedureStatus&&<span>Stav řízení <strong>{report.profile.procedureStatus}</strong></span>}
+    </div>}
    </div>
    <div className="nen-report-actions">
     <button type="button" className="primary nen-create-offer" onClick={()=>onCreateOffer(report)}><FilePenLine size={18}/> Vytvořit nabídku <ArrowRight size={17}/></button>
@@ -219,7 +224,7 @@ export function NenReport({report,onCreateOffer,sample=false,saved=false,onClose
        <p>{hasFilters?'Zkuste jiné hledání nebo upravte výběr.':'V přehledu souborů zjistíte, které podklady je potřeba ověřit ručně.'}</p></div>
      </div>}
      {filtered.map(finding=><section key={finding.id} className={`nen-finding nen-${finding.severity}`}>
-      <p className="nen-finding-meta"><strong>{severity[finding.severity]}</strong><span>{categories[finding.category]}</span></p>
+      <p className="nen-finding-meta"><strong>{severity[finding.severity]}</strong><span>{categories[finding.category]}</span>{finding.method==='source_rule'&&<span>Přímo z dokumentu</span>}</p>
       <h4>{finding.title}</h4>
       <dl>
        <div><dt>Požadavek</dt><dd>{finding.requirement}</dd></div>

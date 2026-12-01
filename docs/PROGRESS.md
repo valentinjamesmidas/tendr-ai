@@ -1,5 +1,9 @@
 # Implementation status
 
+## Source-backed analysis fallback — 2026-12-01
+
+Live reports add explicit, source-backed submission dates, qualification requirements, price criteria, payment terms and standard required attachments when the model does not cover those areas. Each such finding is marked as extracted from a document and goes through the same quotation verification as model output. A model quote may be located in a different section of the same file when it matches the supplied text verbatim. Reports show the submission deadline and procedure status from the official NEN profile when the export is unambiguous. Different deadlines found in the documents prompt a comparison against the latest official record.
+
 ## Public bid package, real analyses and privacy — 2026-11-30
 
 The public sample for `N006/26/V00015697` is a six-chapter model supplier offer with a filled cover, methodology, schedule, team, itemized price and attachment dossiers. The browser and A4 PDF distinguish the modeled bid price from the service fee. Source dates and evidence are from the official contracting profile and procurement documents.

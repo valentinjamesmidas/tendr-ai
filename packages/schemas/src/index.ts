@@ -16,6 +16,7 @@ export interface AuditAIProvider { analyze(tender:Tender):Promise<Finding[]>; }
 export const nenFindingCategory = z.enum(['submission','qualification','attachments','evaluation','contract','technical','conflict']);
 export const nenFindingSchema = z.object({
  id:z.string(),
+ method:z.enum(['ai','source_rule']).optional(),
  category:nenFindingCategory,
  severity:findingSchema.shape.severity,
  title:z.string().min(1).max(180),
@@ -25,11 +26,16 @@ export const nenFindingSchema = z.object({
  evidence:z.array(evidenceSchema.extend({quote:z.string().min(12).max(450)})).min(1).max(4),
 });
 export type NenFinding = z.infer<typeof nenFindingSchema>;
+export const nenProfileDetailsSchema = z.object({
+ deadline:z.iso.datetime({local:true}).regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/).optional(),
+ procedureStatus:z.string().min(1).max(100).optional(),
+});
 
 export const nenAnalysisSchema = z.object({
  reference:referenceSchema,
  title:z.string(),
  authority:z.string().nullable(),
+ profile:nenProfileDetailsSchema.optional(),
  checkedAt:z.iso.datetime(),
  bibliography:z.array(documentSchema.omit({content:true}).extend({fileId:z.string()})),
  files:z.array(z.object({

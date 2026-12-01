@@ -177,6 +177,25 @@
  overflow-wrap: anywhere;
 }
 
+.nen-profile-facts {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 7px;
+ margin-top: 15px;
+}
+.nen-profile-facts > span {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ padding: 5px 9px;
+ border: 1px solid #a4d1b354;
+ border-radius: 7px;
+ color: #d7eddf;
+ background: #d1f6de0d;
+ font-size: .86rem;
+}
+.nen-profile-facts strong { color: #f0fff4; font-weight: 720; }
+
 .nen-report-actions {
  display: grid;
  gap: 9px;

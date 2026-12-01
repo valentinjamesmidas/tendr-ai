@@ -1,12 +1,14 @@
 import { SaxesParser } from 'saxes';
 import { readBounded } from './nen-files';
+import { nenProfileDetailsSchema } from '../packages/schemas/src/index';
 
 const nenOrigin = 'https://nen.nipez.cz';
 const profileKey = /^[A-Za-z0-9_.-]{1,96}$/;
 const machineNamespace = /^urn:cz:isvz:mmr:schemas:vz-z-profilu-zadavatele:/;
 const day = 86_400_000;
 const dateParts = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'});
-const xmlFields = new Set(['nazev_zadavatele','id_objektu','nazev_vz','url','typ_dokumentu','jiny_dokument_nazev','cas_vlozeni_na_profil']);
+const xmlFields = new Set(['nazev_zadavatele','id_objektu','nazev_vz','url','typ_dokumentu','jiny_dokument_nazev','cas_vlozeni_na_profil','druh_lhuty','datum_konce_lhuty','stav_zadavaciho_postupu']);
+const procedureTags = new Set(['zadavaci_postup','zadavaci_postup_casti']);
 type DocumentKind = 'documentation'|'clarification'|'amendment'|'other';
 interface OfficialDocument {name:string;downloadUrl:string;publishedAt?:string;kind:DocumentKind}
 export interface OfficialManifest {
@@ -15,6 +17,7 @@ export interface OfficialManifest {
  authority:string|null;
  complete:boolean;
  documents:OfficialDocument[];
+ profile?:{deadline?:string;procedureStatus?:string};
 }
 
 export interface ProfileMatch { profile:string; month?:string }
@@ -46,7 +49,8 @@ export function parseNenProfileXml(xml:string, reference:string):OfficialManifes
  const path:string[] = [];
  let field:{key:string;depth:number;text:string}|null = null;
  let document:Record<string,string>|null = null;
- let tender:{reference:string;title:string;documents:OfficialDocument[];seen:Set<string>}|null = null;
+ let tender:{reference:string;title:string;documents:OfficialDocument[];seen:Set<string>;deadlines:Set<string>;statuses:Set<string>}|null = null;
+ let deadline:{kind:string;value:string;depth:number}|null = null;
  let match:OfficialManifest|null = null;
  let authority:string|null = null;
  let records = 0;
@@ -59,17 +63,22 @@ export function parseNenProfileXml(xml:string, reference:string):OfficialManifes
   if(path.length===2&&tag.local==='zakazka'){
    records++;
    if(records>15_000)throw new Error('Profile contains too many records');
-   tender = {reference:'',title:'',documents:[],seen:new Set()};
+   tender = {reference:'',title:'',documents:[],seen:new Set(),deadlines:new Set(),statuses:new Set()};
    limited = false;
   }
   if(tender&&tag.local==='dokument'&&path.at(-2)==='dokumenty'){
    document = {};
    docDepth = path.length;
   }
+  if(tender&&tag.local==='lhuta'&&path.at(-2)==='lhuty_zadavaciho_postupu'&&procedureTags.has(path.at(-3)??'')){
+   deadline={kind:'',value:'',depth:path.length};
+  }
   if(xmlFields.has(tag.local)){
    const profileField=path.length===3&&path[1]==='zadavatel'&&tag.local==='nazev_zadavatele';
    const tenderField=tender&&path.length===3&&path[1]==='zakazka'&&['id_objektu','nazev_vz'].includes(tag.local);
-   if(profileField||tenderField||(document&&path.length===docDepth+1))field={key:tag.local,depth:path.length,text:''};
+   const deadlineField=deadline&&path.length===deadline.depth+1&&['druh_lhuty','datum_konce_lhuty'].includes(tag.local);
+   const statusField=tender&&tag.local==='stav_zadavaciho_postupu'&&procedureTags.has(path.at(-2)??'');
+   if(profileField||tenderField||deadlineField||statusField||(document&&path.length===docDepth+1))field={key:tag.local,depth:path.length,text:''};
   }
  });
  const append=(value:string)=>{if(field)field.text=(field.text+value).slice(0,2400);};
@@ -78,11 +87,20 @@ export function parseNenProfileXml(xml:string, reference:string):OfficialManifes
  parser.on('closetag',tag=>{
   if(field?.depth===path.length){
    const value=field.text.trim();
-   if(document&&field.depth===docDepth+1)document[field.key]=value;
+   if(deadline&&field.key==='druh_lhuty')deadline.kind=value.toLowerCase();
+   else if(deadline&&field.key==='datum_konce_lhuty')deadline.value=value;
+   else if(tender&&field.key==='stav_zadavaciho_postupu'&&value.length<=100&&value)tender.statuses.add(value);
+   else if(document&&field.depth===docDepth+1)document[field.key]=value;
    else if(field.key==='nazev_zadavatele')authority=value.slice(0,400)||null;
    else if(tender&&field.key==='id_objektu')tender.reference=value.toUpperCase().replaceAll('-','/');
    else if(tender&&field.key==='nazev_vz')tender.title=value.slice(0,500);
    field=null;
+  }
+  if(deadline&&tag.local==='lhuta'&&path.length===deadline.depth){
+   if(tender&&/^lhůta (pro )?podání nabíd(?:ky|ek)$/.test(deadline.kind)&&nenProfileDetailsSchema.shape.deadline.safeParse(deadline.value).success){
+    tender.deadlines.add(deadline.value.length===16?`${deadline.value}:00`:deadline.value);
+   }
+   deadline=null;
   }
   if(document&&tag.local==='dokument'&&path.length===docDepth&&tender){
    const type=document.typ_dokumentu||'Příloha';
@@ -103,7 +121,11 @@ export function parseNenProfileXml(xml:string, reference:string):OfficialManifes
   }
   if(tender&&tag.local==='zakazka'&&path.length===2){
    if(tender.reference===reference){
-    match={reference,title:tender.title||reference,authority,complete:!limited,documents:tender.documents};
+    const [submissionDeadline]=tender.deadlines;
+    const [procedureStatus]=tender.statuses;
+    const profile={deadline:tender.deadlines.size===1?submissionDeadline:undefined,procedureStatus:tender.statuses.size===1?procedureStatus:undefined};
+    match={reference,title:tender.title||reference,authority,complete:!limited,documents:tender.documents,
+     ...(profile.deadline||profile.procedureStatus?{profile}:{})};
    }
    tender=null;
   }

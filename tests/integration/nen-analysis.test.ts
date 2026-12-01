@@ -4,6 +4,7 @@ import { analyzeNen } from '../../worker/nen-analysis';
 import { readAttachment } from '../../worker/nen-files';
 import { parseNenProfileXml } from '../../worker/nen-official';
 import { lookupPublicIndex } from '../../worker/nen-public-index';
+import { findSourceFacts } from '../../worker/nen-rules';
 import worker from '../../worker';
 import { nenAnalysisSchema, type NenAnalysisEvent } from '../../packages/schemas/src/index';
 
@@ -23,7 +24,12 @@ const due='Lhůta pro podání nabídek končí 18. 12. 2026 v 9:00.';
 const profileXml=`<profil xmlns="urn:cz:isvz:mmr:schemas:vz-z-profilu-zadavatele:v100">
  <zadavatel><nazev_zadavatele>Ministerstvo</nazev_zadavatele></zadavatel>
  <zakazka><id_objektu>N006/26/V00018666</id_objektu><nazev_vz>Jiná zakázka</nazev_vz><dokumenty><dokument><url>https://nen.nipez.cz/file?id=42&amp;typ=.txt</url></dokument></dokumenty></zakazka>
- <zakazka><id_objektu>${reference}</id_objektu><nazev_vz>Knihovna</nazev_vz><dokumenty>
+ <zakazka><id_objektu>${reference}</id_objektu><nazev_vz>Knihovna</nazev_vz><casti_vz><cast_zakazky><zadavaci_postup_casti>
+ <lhuty_zadavaciho_postupu>
+ <lhuta><druh_lhuty>lhůta podání nabídky</druh_lhuty><datum_konce_lhuty>2026-12-18T09:00:00</datum_konce_lhuty></lhuta>
+ <lhuta><druh_lhuty>lhůta pro vysvětlení</druh_lhuty><datum_konce_lhuty>2026-12-08T09:00:00</datum_konce_lhuty></lhuta>
+ </lhuty_zadavaciho_postupu><stav_zadavaciho_postupu>dokončen</stav_zadavaciho_postupu>
+ </zadavaci_postup_casti></cast_zakazky></casti_vz><dokumenty>
  <dokument><url>https://nen.nipez.cz/file?id=18&amp;amp;typ=.txt</url><typ_dokumentu>zadávací dokumentace</typ_dokumentu><cas_vlozeni_na_profil>2026-11-24T12:30:00</cas_vlozeni_na_profil></dokument>
  <dokument><url>https://outside.example/file?id=19</url><typ_dokumentu>vysvětlení zadávací dokumentace</typ_dokumentu></dokument>
  </dokumenty></zakazka></profil>`;
@@ -41,7 +47,7 @@ afterEach(()=>vi.unstubAllGlobals());
 describe('NEN ingestion',()=>{
  it('uses only URLs belonging to the exact tender in the official XML and reports rejected links',()=>{
   const result=parseNenProfileXml(profileXml,reference);
-  expect(result).toMatchObject({reference,title:'Knihovna',authority:'Ministerstvo',complete:false});
+  expect(result).toMatchObject({reference,title:'Knihovna',authority:'Ministerstvo',complete:false,profile:{deadline:'2026-12-18T09:00:00',procedureStatus:'dokončen'}});
   expect(result?.documents).toEqual([{
    name:'zadávací dokumentace 1.txt',
    downloadUrl:'https://nen.nipez.cz/file?id=18&typ=.txt',
@@ -67,6 +73,7 @@ describe('NEN ingestion',()=>{
   const report=await analyzeNen(reference,{lookupProfile:(ref)=>lookupPublicIndex(assets,'https://tendr.example',ref)},
    model,async()=>{},new AbortController().signal);
   expect(report.files).toEqual([{id:'F1',name:'Výzva.txt',status:'read',notes:[]}]);
+  expect(report.profile?.deadline).toBe('2026-12-18T09:00:00');
   expect(report.findings[0].evidence[0].quote).toBe(due);
   expect(remote).toHaveBeenCalledTimes(2);
  });
@@ -100,6 +107,53 @@ describe('NEN ingestion',()=>{
   expect(report.bibliography[0].version).toMatch(/^[a-f0-9]{64}$/);
   expect(report.files.map(file=>file.status)).toEqual(['read','read','read','unreadable']);
   expect(events.at(-1)).toMatchObject({type:'progress',stage:'verifying'});
+ });
+
+ it('recovers explicit requirements with exact sources when the model yields no valid findings',async()=>{
+  const qualification='Zadavatel požaduje prokázání splnění: základní způsobilosti dle § 74 ZZVZ, profesní způsobilosti dle § 77 ZZVZ a technické kvalifikace dle § 79 ZZVZ.';
+  const evaluation='Nabídky budou hodnoceny podle nejnižší nabídkové ceny.';
+  const text=[due,qualification,evaluation].join(' ');
+  vi.stubGlobal('fetch',vi.fn(async (url:URL)=>url.origin==='https://resolver.example'
+   ?manifest([{name:'Výzva.txt',downloadUrl:'https://nen.nipez.cz/vyzva.txt'}])
+   :new Response(text)));
+  const model=vi.fn(async()=>({findings:[{...aiFinding,evidence:[{documentId:'F1.1',quote:'Vymyšlená lhůta pro podání.'}]}]}));
+  const report=await analyzeNen(reference,{providerUrl:source},model,async()=>{},new AbortController().signal);
+  expect(new Set(report.findings.map(finding=>finding.category))).toEqual(new Set(['submission','qualification','evaluation']));
+  expect(report.findings.every(finding=>finding.method==='source_rule')).toBe(true);
+  for(const finding of report.findings){
+   for(const evidence of finding.evidence){
+    expect(text).toContain(evidence.quote);
+    expect(report.bibliography).toContainEqual(expect.objectContaining({id:evidence.documentId,version:evidence.version,locator:evidence.locator}));
+   }
+  }
+  expect(report.rejectedFindings).toBe(1);
+  expect(report.gaps.some(gap=>gap.includes('přímo v dokumentech'))).toBe(true);
+ });
+
+ it('uses the exact location when a quote lands in another section of the same file',async()=>{
+  const paragraphs=[...Array.from({length:12},(_,i)=>`Pracovní popis činnosti číslo ${i}.`),due];
+  const xml=`<w:document xmlns:w="urn:word"><w:body>${paragraphs.map(p=>`<w:p><w:r><w:t>${p}</w:t></w:r></w:p>`).join('')}</w:body></w:document>`;
+  const word=await zip({'word/document.xml':xml});
+  vi.stubGlobal('fetch',vi.fn(async (url:URL)=>url.origin==='https://resolver.example'
+   ?manifest([{name:'Výzva.docx',downloadUrl:'https://nen.nipez.cz/vyzva.docx'}])
+   :new Response(word.slice().buffer)));
+  const report=await analyzeNen(reference,{providerUrl:source},async()=>({findings:[{...aiFinding,evidence:[{documentId:'F1.1',quote:due}]}]}),async()=>{},new AbortController().signal);
+  expect(report.findings[0]).toMatchObject({method:'ai',evidence:[{documentId:'F1.2',locator:'Text, odstavce 13–13',quote:due}]});
+  expect(report.rejectedFindings).toBe(0);
+ });
+
+ it('cites different document deadlines without claiming which one is final',()=>{
+  const updated='Lhůta pro podání nabídek proto zůstává beze změny, tj. dne 24. 12. 2026 do 10:00 hod';
+  const answers=findSourceFacts([
+   {id:'F1.1',name:'Výzva.pdf',version:'old',locator:'Strana 2',content:due},
+   {id:'F2.1',name:'Vysvětlení.pdf',version:'new',locator:'Strana 1',content:updated},
+  ]);
+  expect(answers).toHaveLength(1);
+  expect(answers[0]).toMatchObject({title:'Různá znění lhůty pro podání nabídek',category:'submission',severity:'critical',evidence:[
+   {documentId:'F1.1',version:'old',locator:'Strana 2'},
+   {documentId:'F2.1',version:'new',locator:'Strana 1',quote:updated},
+  ]});
+  expect(answers[0].action).toContain('aktuální lhůtu v NEN');
  });
 
  it('reports blocked redirects and an incomplete manifest without contacting an unapproved host',async()=>{

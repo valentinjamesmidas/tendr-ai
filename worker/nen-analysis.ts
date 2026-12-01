@@ -1,15 +1,17 @@
 import { z } from 'zod';
 import {
- nenFindingSchema, referenceSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding, type SourceDocument,
+ nenFindingSchema, nenProfileDetailsSchema, referenceSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding, type SourceDocument,
 } from '../packages/schemas/src/index';
 import { verifyEvidence } from '../packages/verification/src/index';
 import { type ReadFile, fileLimit, readAttachment, readBounded } from './nen-files';
 import { findInOfficialProfiles, type FindProfile } from './nen-official';
+import { findSourceFacts } from './nen-rules';
 
 const manifestSchema = z.object({
  reference:referenceSchema,
  title:z.string().trim().min(1).max(500),
  authority:z.string().trim().max(400).nullable().optional(),
+ profile:nenProfileDetailsSchema.optional(),
  complete:z.boolean().default(false),
  documents:z.array(z.object({
   name:z.string().trim().min(1).max(350),
@@ -20,7 +22,7 @@ const manifestSchema = z.object({
 });
 type Attachment = z.infer<typeof manifestSchema>['documents'][number];
 
-const candidateSchema = nenFindingSchema.omit({id:true}).extend({
+const candidateSchema = nenFindingSchema.omit({id:true,method:true}).extend({
  evidence:z.array(z.object({documentId:z.string(),quote:z.string().trim().min(12).max(450)})).min(1).max(4),
 });
 const modelOutput = z.object({findings:z.array(candidateSchema).max(24)});
@@ -216,9 +218,12 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
    if(!parsed.success||parsed.data.title.trim().length<6){rejectedFindings++;continue;}
    const finding=parsed.data;
    const evidence = finding.evidence.flatMap(({documentId,quote})=>{
-    const part = byId.get(documentId);
-    if (!part || !allowed.has(documentId)) return [];
-    const item = {documentId,quote,version:part.version,locator:part.locator};
+    const suggested = byId.get(documentId);
+    if (!suggested || !allowed.has(documentId)) return [];
+    const part=suggested.content.includes(quote)?suggested:parts.find(part=>
+     part.fileId===suggested.fileId&&allowed.has(part.id)&&part.content.includes(quote));
+    if(!part)return [];
+    const item = {documentId:part.id,quote,version:part.version,locator:part.locator};
     return verifyEvidence(item,[part]) ? [item] : [];
    });
    const sourceFiles = new Set(evidence.map(item=>byId.get(item.documentId)?.fileId));
@@ -230,7 +235,7 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
     ...evidence.map(item=>[byId.get(item.documentId)?.fileId,item.quote].join('|')).sort()]);
    if (signatures.has(signature)) continue;
    signatures.add(signature);
-   findings.push({...finding,evidence,id:`R${findings.length+1}`});
+   findings.push({...finding,evidence,method:'ai',id:`R${findings.length+1}`});
   }
  }
 
@@ -294,12 +299,25 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
 
  await update({type:'progress',stage:'verifying',detail:'Ověřujeme přesné citace a úplnost podkladů.'});
  for (const [copy,original] of duplicates) copy.status=original.status;
+ const modelFindings = findings.length;
+ const modelCategories = new Set(findings.map(finding=>finding.category));
+ const ruleFindings = findSourceFacts(parts).filter(finding=>!modelCategories.has(finding.category)
+  || (finding.category==='submission'&&finding.evidence.length>1));
+ for(const finding of ruleFindings.slice(0,20)){
+  const verified = finding.evidence.every(evidence=>{
+   const part=byId.get(evidence.documentId);
+   return !!part&&verifyEvidence(evidence,[part]);
+  });
+  if(!verified)continue;
+  findings.push({...finding,method:'source_rule',id:`R${findings.length+1}`});
+ }
  if (parts.length && !completedBatches) gaps.push('Nepodařilo se získat zjištění z modelu.');
+ if (!modelFindings && findings.length) gaps.push('Analýza obsahuje údaje nalezené přímo v dokumentech. Související a méně jednoznačné podmínky ověřte ručně.');
  if (rejectedFindings) gaps.push(`Bez ověřitelného podkladu bylo vyřazeno ${rejectedFindings} zjištění.`);
  for (const [category,name] of Object.entries(sections)) {
   if (category!=='conflict' && !findings.some(f=>f.category===category)) gaps.push(`V analýze chybí ověřené zjištění pro oblast ${name}.`);
  }
  const cited = new Set(findings.flatMap(f=>f.evidence.map(e=>e.documentId)));
  const bibliography = parts.filter(part=>cited.has(part.id)).map(({id,fileId,name,version,locator})=>({id,fileId,name,version,locator}));
- return {reference,title:manifest.title,authority:manifest.authority??null,checkedAt:new Date().toISOString(),files,bibliography,findings:findings.sort((a,b)=>severityOrder[a.severity]-severityOrder[b.severity]),gaps,rejectedFindings};
+ return {reference,title:manifest.title,authority:manifest.authority??null,profile:config.providerUrl?undefined:manifest.profile,checkedAt:new Date().toISOString(),files,bibliography,findings:findings.sort((a,b)=>severityOrder[a.severity]-severityOrder[b.severity]),gaps,rejectedFindings};
 }
