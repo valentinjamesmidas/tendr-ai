@@ -21,3 +21,8 @@
  .manual-offer-actions .primary { max-width:100%; white-space:normal; text-align:left; }
  .manual-offer-actions .primary svg { flex:none; }
 }
+.manual-offer-portable { margin-top:14px; padding:12px; border:1px solid var(--bid-line); border-radius:9px; }
+.manual-offer-portable > p { margin:5px 0 9px; color:var(--bid-quiet); }
+.manual-offer-portable > p:empty { margin:0; }
+.manual-offer-portable :is(.primary,.secondary) { min-width:0; max-width:100%; white-space:normal; text-align:left; }
+.manual-offer-portable button svg { flex:none; }
