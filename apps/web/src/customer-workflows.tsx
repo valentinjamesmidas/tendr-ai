@@ -279,10 +279,10 @@ export function SubscriptionDialog({ selection, customer, onClose }: {selection:
  </WorkspaceDialog>;
 }
 
-export function AccountDialog({ customer, onAccountChange, onClose, onBuyCredit, onSavedOffers }: {
- customer:CustomerAccount|null; onAccountChange:(customer:CustomerAccount|null)=>void; onClose:()=>void; onBuyCredit:()=>void; onSavedOffers:()=>void;
+export function AccountDialog({ customer, onAccountChange, onClose, onBuyCredit, onSavedOffers, startWithLogin=false }: {
+ customer:CustomerAccount|null; onAccountChange:(customer:CustomerAccount|null)=>void; onClose:()=>void; onBuyCredit:()=>void; onSavedOffers:()=>void; startWithLogin?:boolean;
 }) {
- const [mode,setMode]=useState<'register'|'login'>('register');
+ const [mode,setMode]=useState<'register'|'login'>(startWithLogin?'login':'register');
  const [pending,setPending]=useState(false);
  const [error,setError]=useState('');
  const [deleting,setDeleting]=useState(false);
