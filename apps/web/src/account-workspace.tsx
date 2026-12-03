@@ -5,6 +5,7 @@ import {ArrowDownToLine,ArrowRight,ArrowUpRight,Clock3,Coins,FileText,FolderOpen
 import {savedOfferListSchema,savedOfferSchema,maxSavedOffers,type CustomerAccount,type NenAnalysis,type SavedOffer,type SavedOfferSummary} from '@tendr/schemas';
 import {NenIntake} from './nen-analysis';
 import {ManualOfferEntry} from './manual-offer-draft';
+import {parseNenInput} from './nen-reference';
 import {privacyPath} from './privacy';
 import {publicOfferExamplePath,workspacePaths} from './workspace-route';
 import './account-workspace.css';
@@ -18,6 +19,19 @@ const formatCount = new Intl.NumberFormat('cs-CZ');
 const week = 7 * 24 * 60 * 60 * 1000;
 const navigation=[{view:'overview',label:'Přehled',Icon:LayoutDashboard},{view:'offers',label:'Moje nabídky',Icon:FolderOpen},{view:'newOffer',label:'Nová nabídka',Icon:Plus}] as const;
 const normalize=(value:string)=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('cs');
+
+function offerSearch(value:string){
+ const text=value.trim();
+ const parsed=parseNenInput(text);
+ if(/^(?:https?:|[a-z][a-z\d+.-]*:\/\/|\/\/|(?:www\.|nen\.nipez\.cz\/))/i.test(text)){
+  try{
+   const url=new URL(text);
+   if(/^https:\/\//i.test(text)&&parsed.success&&!url.username&&!url.password)return {reference:parsed.data,terms:[],invalidLink:false};
+  }catch{ /* URL-like input is never opened or treated as a tender ID. */ }
+  return {reference:null,terms:[],invalidLink:true};
+ }
+ return {reference:parsed.success?parsed.data:null,terms:normalize(text).split(/\s+/).filter(Boolean),invalidLink:false};
+}
 
 class WorkspaceRequestError extends Error {
  constructor(readonly status:number){super(String(status));}
@@ -58,6 +72,8 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
  const [openError,setOpenError]=useState<'session'|'offer'|null>(null);
  const pending=useRef<AbortController|null>(null);
  const heading=useRef<HTMLHeadingElement>(null);
+ const searchInput=useRef<HTMLInputElement>(null);
+ const searchHelp='saas-search-help';
  useEffect(()=>{
   heading.current?.focus({preventScroll:true});
   return()=>pending.current?.abort();
@@ -70,10 +86,16 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
  const fresh=visible?.filter(recentlyUpdated).length;
  const sorted=[...(visible??[])].sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
  const next=sorted[0];
- const filtered=view==='overview'?sorted.slice(0,4):sorted.filter(offer=>
-  (period==='all'||recentlyUpdated(offer))&&normalize(`${offer.title} ${offer.reference}`).includes(normalize(query.trim())));
+ const search=offerSearch(query);
+ const filtered=view==='overview'?sorted.slice(0,4):sorted.filter(offer=>{
+  if(search.invalidLink||(period==='week'&&!recentlyUpdated(offer)))return false;
+  if(search.reference)return offer.reference===search.reference;
+  const title=normalize(offer.title);
+  const reference=offer.reference.toLowerCase();
+  return search.terms.every(term=>title.includes(term)||reference.includes(term.replaceAll('-','/')));
+ });
  const status=view==='newOffer'?'Zadejte zakázku z NEN. Až budou podklady připravené, otevře se upravitelný pracovní návrh.'
-  :view==='offers'?'Vyhledejte uloženou verzi podle názvu zakázky nebo čísla NEN.':'Pokračujte v přípravě nabídek pro veřejné zakázky.';
+  :view==='offers'?'Najděte svůj pracovní návrh podle názvu, čísla nebo odkazu z NEN.':'Pokračujte v přípravě nabídek pro veřejné zakázky.';
  const expired=isExpired(list.error)||openError==='session';
  const firstRun=view!=='newOffer'&&visible?.length===0&&!expired;
 
@@ -141,17 +163,21 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
     {!firstRun&&<section className="saas-card saas-list" aria-labelledby="saas-list-title">
      <div className="saas-list-head"><div><h2 id="saas-list-title">{view==='overview'?'Poslední nabídky':'Uložené návrhy'}</h2><p>Pracovní verze, ne podané nabídky.</p></div>
       {view==='overview'&&visible&&visible.length>0&&<Link className="saas-text-link" to={workspacePaths.offers}>Zobrazit všechny <ArrowRight size={16} aria-hidden="true"/></Link>}</div>
-     {view==='offers'&&visible&&visible.length>0&&!expired&&<div className="saas-filters">
-      <label><span>Hledat nabídku</span><span className="saas-search"><Search size={17} aria-hidden="true"/><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Název nebo číslo NEN" maxLength={256}/></span></label>
-      <label><span>Naposledy upraveno</span><select value={period} onChange={event=>setPeriod(event.target.value==='week'?'week':'all')}><option value="all">Kdykoli</option><option value="week">Posledních 7 dní</option></select></label>
-     </div>}
+     {view==='offers'&&visible&&visible.length>0&&!expired&&<>
+      <div className="saas-filters">
+       <label><span>Hledat nabídku</span><span className="saas-search"><Search size={17} aria-hidden="true"/><input ref={searchInput} type="search" value={query} onChange={event=>setQuery(event.target.value)} aria-describedby={searchHelp} maxLength={256}/></span></label>
+       <label><span>Naposledy upraveno</span><select value={period} onChange={event=>setPeriod(event.target.value==='week'?'week':'all')}><option value="all">Kdykoli</option><option value="week">Posledních 7 dní</option></select></label>
+      </div>
+      <p className="saas-search-help" id={searchHelp}>Zadejte část názvu či čísla nebo vložte přímý odkaz na detail v NEN. Odkaz neotevíráme.</p>
+      <p className="saas-search-help" role="status">{search.invalidLink?'Odkaz nerozpoznán. Vložte přímý odkaz na detail v NEN nebo použijte číslo zakázky.':`Zobrazeno ${formatCount.format(filtered.length)} z ${formatCount.format(visible.length)} uložených návrhů.`}</p>
+     </>}
      {list.isPending&&<p role="status" className="saas-list-message">Načítáme vaše uložené návrhy…</p>}
      {expired?<div className="saas-list-message"><p role="alert">Přihlášení vypršelo. Znovu se přihlaste, abyste mohli zobrazit nabídky.</p><button className="primary" onClick={onReauthenticate}>Přihlásit se</button></div>
       :list.isError?<div className="saas-list-message"><p role="alert">Nabídky teď nelze načíst. Žádné uložené údaje jsme nezměnili.</p><button className="secondary" onClick={()=>void list.refetch()}>Načíst znovu</button></div>
       :visible&&<>
        {openError==='offer'&&<p role="alert" className="saas-list-message">Návrh se nepodařilo otevřít. Možná byl mezitím smazán. <button className="saas-text-link" onClick={()=>{setOpenError(null);void list.refetch();}}>Obnovit seznam</button></p>}
        {!filtered.length?
-        <div className="saas-list-message" role="status">Žádná nabídka neodpovídá hledání. <button className="saas-text-link" onClick={()=>{setQuery('');setPeriod('all');}}>Zrušit filtry</button></div>:<ul className="saas-offers">{filtered.map(offer=><li key={offer.id}>
+        <div className="saas-list-message saas-search-empty">Žádný uložený návrh neodpovídá hledání. <button type="button" className="saas-text-link" onClick={()=>{setQuery('');setPeriod('all');searchInput.current?.focus();}}>Zrušit filtry</button></div>:<ul className="saas-offers">{filtered.map(offer=><li key={offer.id}>
          <button type="button" onClick={()=>void open(offer)} aria-label={`Otevřít ${offer.title}`} aria-disabled={Boolean(opening)||undefined}>
           <span className="saas-row-icon"><FileText size={18} aria-hidden="true"/></span><span className="saas-offer-name"><strong>{offer.title}</strong><small>{offer.reference}</small></span>
           <time dateTime={offer.updatedAt}>{offerDate.format(new Date(offer.updatedAt))}</time><ArrowRight size={16} aria-hidden="true"/>

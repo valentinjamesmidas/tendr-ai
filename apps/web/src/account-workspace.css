@@ -46,6 +46,8 @@
 .saas-search,.saas-filters select{border:1px solid var(--saas-line);border-radius:10px;padding:0 10px}
 .saas-search{display:flex;align-items:center;gap:8px}
 .saas-search input{border:0;width:100%}
+.saas-search-help{margin:8px 0 0;color:var(--saas-muted);font-size:.85rem}
+.saas-search-empty button{min-height:44px}
 .saas-offers{list-style:none;padding:0;margin:13px 0 0}
 .saas-offers li+li{border-top:1px solid var(--saas-line)}
 .saas-offers button{display:grid;align-items:center;grid-template-columns:34px minmax(0,1fr) auto 16px;gap:11px;text-align:left;width:100%;border:0;background:transparent;color:var(--saas-ink);padding:10px 5px;min-height:56px;cursor:pointer}
