@@ -182,6 +182,9 @@ test('attachment suggestions reveal exact source evidence but do not become chec
   const response=await route.fetch();
   const report=await response.json();
   report.bibliography.push({id:'B1.1',fileId:'B1',name:'Podmínky.pdf',version:'review-example',locator:'Strana 4'});
+  const contentVersion='a'.repeat(64);
+  report.files.push({id:'B0',name:'Původní oznámení.pdf',status:'read',notes:[],publication:{kind:'clarification',publishedAt:'2026-07-01T15:01:00+02:00',contentVersion}});
+  report.files.push({id:'B1',name:'Podmínky.pdf',status:'read',notes:[],sameContentAs:'B0',publication:{kind:'documentation',publishedAt:'2026-07-01T15:07:00+02:00',contentVersion}});
   report.attachmentCandidates=[{documentId:'B1.1',version:'review-example',locator:'Strana 4',quote,supportingQuote:context,condition:'conditional'}];
   await route.fulfill({response,json:report});
  });
@@ -189,6 +192,9 @@ test('attachment suggestions reveal exact source evidence but do not become chec
  await page.getByRole('button',{name:/Externí evaluace pro projekt Obec pro všechny.*Otevřít uloženou analýzu/}).click();
  const candidates=page.getByRole('region',{name:'Možné přílohy k ověření'});
  await expect(candidates).toContainText('ne o potvrzené povinnosti');
+ const files=page.getByRole('region',{name:'Přehled souborů'});
+ await expect(files.getByText('Typ publikace: Vysvětlení', {exact:false})).toBeVisible();
+ await expect(files.getByText('Typ publikace: Zadávací dokumentace', {exact:false})).toBeVisible();
  const source=candidates.locator('summary');
  await expect(source).toContainText('Podmínky.pdf · Strana 4');
  await source.focus();

@@ -59,3 +59,10 @@ describe('local source context and positive/negative clause boundaries',()=>{
   expect(items[0].version).toBe('sha256-original'); // This is a cited version, not a claim that it is active.
  });
 });
+
+it('does not turn a generic option to replace some evidence into a standalone requirement',()=>{
+ const optional='Dodavatel je oprávněn v nabídce nahradit předložení některých dokladů čestným prohlášením.';
+ const required='Dodavatel je povinen do nabídky předložit písemné čestné prohlášení, že návrh smlouvy plně akceptuje.';
+ expect(findAttachmentCandidates([part(`${optional} ${required}`)]).map(item=>item.quote)).toEqual([required]);
+ expect(findAttachmentCandidates([part('V nabídce lze nahradit některé doklady čestným prohlášením.')])).toEqual([]);
+});

@@ -52,6 +52,12 @@ export const nenAnalysisSchema = z.object({
   name:z.string(),
   status:z.enum(['read','partial','unreadable']),
   notes:z.array(z.string()),
+  publication:z.object({
+   kind:z.enum(['documentation','clarification','amendment','other']),
+   publishedAt:z.iso.datetime({offset:true,local:true}).optional(),
+   contentVersion:z.string().regex(/^[a-f0-9]{64}$/),
+  }).optional(),
+  sameContentAs:z.string().optional(),
  })),
  findings:z.array(nenFindingSchema),
  attachmentCandidates:z.array(nenAttachmentCandidateSchema).max(nenAttachmentCandidateLimit).optional(),

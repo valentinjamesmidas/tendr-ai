@@ -19,6 +19,7 @@ const categories: Record<NenFinding['category'],string> = {
 };
 const severity = {critical:'Kritické',high:'Vysoká priorita',medium:'Střední priorita',low:'Nízká priorita'};
 const fileStatus = {read:'Zpracováno',partial:'Částečně',unreadable:'Nezpracováno'};
+const publicationKind={documentation:'Zadávací dokumentace',clarification:'Vysvětlení',amendment:'Změna',other:'Jiná publikace'};
 const genericError = 'Služba analýzy je dočasně nedostupná.';
 const checkedAtFormat = new Intl.DateTimeFormat('cs-CZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Prague'});
 const profileDateFormat = new Intl.DateTimeFormat('cs-CZ',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
@@ -108,6 +109,7 @@ function DocumentPanel({id,report,unreadOnly,onChange}:{id:string;report:NenAnal
      <div>
       <strong>{file.name}</strong>
       <span className={`nen-file-status is-${file.status}`}>{fileStatus[file.status]}</span>
+      {file.publication&&<p>Typ publikace: {publicationKind[file.publication.kind]}{file.publication.publishedAt&&<> · <time dateTime={file.publication.publishedAt}>{file.publication.publishedAt.replace('T',' ')}</time></>}</p>}
       {file.notes.length>0&&<p>{file.notes.join(' ')}</p>}
      </div>
     </li>)}

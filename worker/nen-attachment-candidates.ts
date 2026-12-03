@@ -8,6 +8,8 @@ const submission=/(?<!\p{L})(?:v(?:e své)? nabídce|do(?: své)? nabídky|souč
 const action=/(?<!\p{L})(?:obsahuje|předlož|předklád|přilož|přiklád|dolož|doklád|musí|uvede|zařadí|vypln|dopln|vloží|součástí nabídky)/iu;
 const directArtifact=/(?<!\p{L})(?:příloh|formulář|krycí list|čestné prohlášení|doklad|kopi[ei]|výpis|certifikát|(?:návrh|vzor) smlouvy|položkov[ýé] rozpočet)/iu;
 const reject=/(?<!\p{L})(?:není|nemusí|nevyžaduje|nepředklád|nepřiklád|nedoklád|nepředlož|nepožaduje|nepřilož|nedolož|nikoli|nejsou|nepovinn|(?:až|teprve|pouze) po\s|po (?:výběru|uzavření|podpisu|rozhodnutí|výzvě)|před (?:uzavřením|podpisem) smlouvy|vybran[ýé][^\s.,;]*\s+(?:dodavatel|účastník|uchazeč)|na (?:písemnou )?výzvu|může (?:v průběhu .{1,100} )?vyžádat|(?:může|lze)\s+(?:předlož|přilož|dolož))/iu;
+const optionalReplacement=/(?<!\p{L})(?:je oprávněn[aio]?|jsou oprávněni|může|mohou|lze)[^.!?]{0,90}nahradit[^.!?]{0,110}(?:doklad|prohlášen)/iu;
+const bindingAction=/(?<!\p{L})(?:povinen|povinni|požaduje|musí)(?!\p{L})/iu;
 const conditional=/(?<!\p{L})(?:pokud|v případě|případn[ýé]|poddodavatel|společn[áéou]+ nabíd|jin(?:ou|é) osobou|jiné osoby|alternativn|nebo)/iu;
 const registryCondition=/pokud (?:jiný )?právní předpis (?:zápis|evidenci)/iu;
 const qualification=/(?<!\p{L})(?:prokáže|prokazuje)\s+(?:splnění )?(?:základní způsobilosti|profesní způsobilosti|technickou kvalifikaci)\s+(?:předložením|doložením)/iu;
@@ -69,6 +71,8 @@ export function findAttachmentCandidates(parts:readonly CandidateSource[]):NenAt
    if(raw.length<20||raw.length>620)continue;
    const lookup=raw.replace(signatureWaiver,'');
    if(reject.test(lookup))continue;
+   const substitution=optionalReplacement.exec(lookup);
+   if(substitution&&!bindingAction.test(lookup.slice(0,substitution.index)))continue;
    const qualified=qualification.test(lookup);
    const scoped=contextBefore(part.content,index);
    const name=names.find(([,pattern])=>pattern.test(lookup))?.[0];

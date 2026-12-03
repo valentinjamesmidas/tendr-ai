@@ -18,8 +18,8 @@ const manifestSchema = z.object({
   name:z.string().trim().min(1).max(350),
   downloadUrl:z.url().max(2000),
   publishedAt:z.iso.datetime({offset:true,local:true}).optional(),
-  kind:z.enum(['documentation','clarification','amendment','other']).default('documentation'),
- })).max(200),
+  kind:z.enum(['documentation','clarification','amendment','other']).optional(),
+ }).transform(({kind,...publication})=>({...publication,kind:kind??'documentation' as const,explicitKind:kind!==undefined}))).max(200),
 });
 type Attachment = z.infer<typeof manifestSchema>['documents'][number];
 
@@ -33,6 +33,11 @@ const modelBatchLimit = 9;
 const modelConcurrency = 3;
 const severityOrder = {critical:0,high:1,medium:2,low:3};
 const documentPriority = {amendment:0,clarification:0,documentation:1,other:2};
+const publicationRecord=(attachment:Attachment,contentVersion:string)=>({
+ kind:attachment.explicitKind?attachment.kind:'other' as const,
+ publishedAt:attachment.publishedAt,
+ contentVersion,
+});
 const sections = {
  submission:'lhůta a způsob podání',
  qualification:'kvalifikace a doklady',
@@ -143,9 +148,12 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
  const files: NenAnalysis['files'] = [];
  const parts: AnalyzedPart[] = [];
  const gaps: string[] = [];
- const processedDownloads = new Map<string,NenAnalysis['files']>();
- const documents = [...manifest.documents].sort((a,b)=>documentPriority[a.kind]-documentPriority[b.kind]
-  || (b.publishedAt??'').localeCompare(a.publishedAt??''));
+ type FileRow=NenAnalysis['files'][number];
+ const processedDownloads = new Map<string,{file:FileRow;publication:Attachment;downloadName:string}>();
+ const candidateAliases = new Map<string,{file:FileRow;position:number;name:string}>();
+ const documents = manifest.documents.map((attachment,position)=>({attachment,position}))
+  .sort((a,b)=>documentPriority[a.attachment.kind]-documentPriority[b.attachment.kind]
+   || (b.attachment.publishedAt??'').localeCompare(a.attachment.publishedAt??''));
  let bytesRemaining = 24 * 1024 * 1024;
  let textRemaining = 140_000;
  if (!manifest.complete) gaps.push('Zdroj nepotvrdil úplnost seznamu příloh a vysvětlení.');
@@ -166,7 +174,7 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
  }
 
  const duplicates = new Map<NenAnalysis['files'][number],NenAnalysis['files'][number]>();
- for (const [index,attachment] of documents.entries()) {
+ for (const [index,{attachment,position}] of documents.entries()) {
   signal.throwIfAborted();
   try {
    if (index >= 15 || bytesRemaining <= 0 || textRemaining <= 0 || files.length >= 200) throw new NenSourceError('Příloha přesáhla rozsah jedné analýzy.');
@@ -178,14 +186,30 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
    const version = Array.from(new Uint8Array(digest), byte=>byte.toString(16).padStart(2,'0')).join('');
    const previous=processedDownloads.get(version);
    if(previous){
-    const original=previous[0];
-    const copy={id:`F${files.length+1}`,name,status:original.status,notes:[`Shodný obsah jako ${original.name}. Citace používají první kopii.`]};
-    files.push(copy);duplicates.set(copy,original);continue;
+    const original=previous.file;
+    original.publication=publicationRecord(previous.publication,version);
+    const copy:FileRow={id:`F${files.length+1}`,name,status:original.status,
+     notes:[`Shodné bajty se souborem ${original.name}. Jde o samostatnou publikaci téhož obsahu, ne o novou verzi.`],
+     publication:publicationRecord(attachment,version),sameContentAs:original.id};
+    files.push(copy);
+    duplicates.set(copy,original);
+    // Keep the existing source ordering for AI/rule findings. For attachment candidates
+    // only, recover an explicitly documented role using identical bytes. Dates and
+    // filenames never confer this role; use manifest order for equivalent candidates.
+    if(attachment.explicitKind&&attachment.kind==='documentation'&&
+       (previous.publication.kind==='clarification'||previous.publication.kind==='amendment')){
+     const selected=candidateAliases.get(original.id);
+     if(!selected||position<selected.position){
+      const suffix=original.name.startsWith(previous.downloadName+' / ')?original.name.slice(previous.downloadName.length):'';
+      candidateAliases.set(original.id,{file:copy,position,name:copy.name+suffix});
+     }
+    }
+    continue;
    }
    const from=files.length;
    for (const file of await readAttachment(name,bytes)) register(file,attachment,version);
    const current=files.slice(from);
-   if(current.length===1&&current[0].status!=='unreadable')processedDownloads.set(version,current);
+   if(current.length===1&&current[0].status!=='unreadable')processedDownloads.set(version,{file:current[0],publication:attachment,downloadName:name});
   } catch (error) {
    signal.throwIfAborted();
    register({name:attachment.name,parts:[],notes:[error instanceof NenSourceError ? error.message : 'Soubor se nepodařilo načíst v dostupném rozsahu.']},attachment,'');
@@ -322,8 +346,14 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
    ?'Lhůta je uvedena v profilu NEN. Způsob podání ověřte v zadávací dokumentaci.'
    :`V analýze chybí ověřené zjištění pro oblast ${name}.`);
  }
- const attachmentCandidates = findAttachmentCandidates(parts);
+ const candidateParts=parts.map(part=>{
+  const alias=candidateAliases.get(part.fileId);
+  return alias ? {...part,id:alias.file.id+part.id.slice(part.fileId.length),fileId:alias.file.id,
+   name:alias.name,kind:'documentation' as const,publishedAt:alias.file.publication?.publishedAt} : part;
+ });
+ const attachmentCandidates = findAttachmentCandidates(candidateParts);
  const cited = new Set([...findings.flatMap(f=>f.evidence.map(e=>e.documentId)),...attachmentCandidates.map(item=>item.documentId)]);
- const bibliography = parts.filter(part=>cited.has(part.id)).map(({id,fileId,name,version,locator})=>({id,fileId,name,version,locator}));
+ const provenance=new Map([...parts,...candidateParts].map(part=>[part.id,part]));
+ const bibliography = [...provenance.values()].filter(part=>cited.has(part.id)).map(({id,fileId,name,version,locator})=>({id,fileId,name,version,locator}));
  return {reference,title:manifest.title,authority:manifest.authority??null,profile:officialProfile,checkedAt:new Date().toISOString(),files,bibliography,attachmentCandidates,findings:findings.sort((a,b)=>severityOrder[a.severity]-severityOrder[b.severity]),gaps,rejectedFindings};
 }
