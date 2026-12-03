@@ -125,6 +125,8 @@ for(const width of [320,1440])test(`saved-offer search matches Czech terms, NEN 
  await page.waitForLoadState('networkidle');
  const storage=()=>page.evaluate(()=>({local:Object.entries(localStorage),session:Object.entries(sessionStorage)}));
  const stored=await storage();
+ const initialListReads=listReads; // React development remount can make more than one initial read.
+ expect(initialListReads).toBeGreaterThan(0);
  page.on('request',request=>enquiries.push(request.method()+' '+request.url()));
  for(const value of [
   'STANICE   zeleznicni', 'v00015697 zeleznicni', '26-v00015',
@@ -164,7 +166,7 @@ for(const width of [320,1440])test(`saved-offer search matches Czech terms, NEN 
  await expect(betaRow).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  expect(await storage()).toEqual(stored);
- expect(listReads).toBe(1);
+ expect(listReads).toBe(initialListReads);
  expect(enquiries).toEqual([]);
  await expect(page).toHaveURL(/\/app\/nabidky$/);
 });
