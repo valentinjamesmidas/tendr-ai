@@ -94,3 +94,93 @@ test('a manual non-NEN offer has no API or storage side effects and exports an a
  expect(await stored()).toEqual(baseline);
  expect(calls.filter(call=>!call.startsWith('GET '))).toEqual([]);
 });
+
+for(const width of [320,1440])test(`local JSON round trip, rejection and explicit replacement at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:780});
+ await page.route('**/api/account',route=>route.fulfill({json:{customer}}));
+ await page.route('**/api/nen/analysis',route=>route.fulfill({json:{available:true}}));
+ await page.goto('/app/nova');
+ await page.waitForLoadState('networkidle');
+ const allWrites:string[]=[];
+ const unexpectedLoads:string[]=[];
+ page.on('request',request=>{
+  if(!['GET','HEAD'].includes(request.method()))allWrites.push(request.url());
+  if(new URL(request.url()).pathname==='/not-an-image')unexpectedLoads.push(request.url());
+ });
+ const storage=()=>page.evaluate(()=>({local:Object.entries(localStorage),session:Object.entries(sessionStorage)}));
+ const baseline=await storage();
+ const start=page.getByRole('button',{name:'Začít ruční nabídku',exact:true});
+ await start.click();
+ const editor=page.getByRole('dialog',{name:'Ruční pracovní nabídka'});
+ const title=editor.getByRole('textbox',{name:'Název zakázky',exact:true});
+ const reference=editor.getByRole('textbox',{name:'Označení zakázky (volitelné)'});
+ const authority=editor.getByRole('textbox',{name:'Zadavatel (volitelné)'});
+ const body=editor.getByRole('textbox',{name:'Text nabídky',exact:true});
+ const backup=editor.getByRole('button',{name:'Stáhnout zálohu JSON'});
+ const load=editor.getByRole('button',{name:'Vybrat zálohu JSON'});
+ const confirm=editor.getByRole('region',{name:'Potvrzení načtení zálohy'});
+ const fields={title:'Nabídka „Školní jídelna“',reference:'E-ZAK 026/7',authority:'Příspěvková organizace',
+  body:'Příloha: <img src="/not-an-image">\nPodmínky & cena v Kč.'};
+ await expect(editor).toContainText('nešifrovaný text');
+ await expect(backup).toBeDisabled();
+ await title.fill(fields.title);
+ await reference.fill(fields.reference);
+ await authority.fill(fields.authority);
+ await body.fill(fields.body);
+ const downloadable=page.waitForEvent('download');
+ await backup.click();
+ const exported=await downloadable;
+ expect(exported.suggestedFilename()).toBe('rucni-pracovni-nabidka.json');
+ const bytes=await readFile(await exported.path());
+ expect(JSON.parse(bytes.toString('utf8'))).toEqual({format:'tendr-manual-offer',version:1,draft:fields});
+
+ async function choose(buffer:Buffer){
+  const next=page.waitForEvent('filechooser');
+  await load.click();
+  await (await next).setFiles({name:'zkusebni-zaloha.json',mimeType:'application/json',buffer});
+ }
+ await editor.getByRole('button',{name:'Zavřít ruční nabídku'}).click();
+ await editor.getByRole('button',{name:'Zavřít a zahodit text'}).click();
+ await start.click();
+ await expect(title).toHaveValue('');
+ await expect(body).toHaveValue('');
+ await choose(bytes);
+ await expect(title).toHaveValue('');
+ await expect(confirm.getByRole('button',{name:'Zrušit načtení'})).toBeFocused();
+ await confirm.getByRole('button',{name:'Otevřít návrh ze souboru'}).click();
+ await expect(load).toBeFocused();
+ await expect(title).toHaveValue(fields.title);
+ await expect(reference).toHaveValue(fields.reference);
+ await expect(authority).toHaveValue(fields.authority);
+ await expect(body).toHaveValue(fields.body);
+
+ const drafts=[
+  {file:Buffer.from('not JSON'),text:'Soubor není platná záloha'},
+  {file:Buffer.from(JSON.stringify({...JSON.parse(bytes.toString()),version:2})),text:'Tuto verzi zálohy Tendr neumí otevřít'},
+  {file:Buffer.alloc(320*1024+1,0x78),text:'Soubor je příliš velký'},
+ ];
+ await body.fill('Rozpracovaná nová verze.');
+ for(const item of drafts){
+  await choose(item.file);
+  await expect(editor.getByRole('alert')).toContainText(item.text);
+  await expect(body).toHaveValue('Rozpracovaná nová verze.');
+  await expect(confirm).toHaveCount(0);
+ }
+ await choose(bytes);
+ await expect(confirm).toContainText('přepíšete všechna pole');
+ await expect(body).toHaveValue('Rozpracovaná nová verze.');
+ await page.keyboard.press('Escape');
+ await expect(confirm).toHaveCount(0);
+ await expect(load).toBeFocused();
+ await expect(body).toHaveValue('Rozpracovaná nová verze.');
+ await choose(bytes);
+ await confirm.getByRole('button',{name:'Nahradit návrh ze souboru'}).click();
+ await expect(body).toHaveValue(fields.body);
+ await expect(editor.locator('img[src="/not-an-image"]')).toHaveCount(0);
+ await expect(editor.getByText('Návrh ze souboru je otevřený jen na této stránce.')).toBeVisible();
+ expect(await editor.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ expect(await storage()).toEqual(baseline);
+ expect(allWrites).toEqual([]);
+ expect(unexpectedLoads).toEqual([]);
+});

@@ -1,15 +1,25 @@
 import {useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
-import {Download, FileText, ShieldCheck, X} from 'lucide-react';
+import {Download, FileText, FolderOpen, ShieldCheck, X} from 'lucide-react';
+import {manualOfferFieldLimits,maxManualOfferFileBytes,parseManualOfferFile,serializeManualOffer,type ManualOfferData} from './manual-offer-file';
 import './manual-offer-draft.css';
 
-const empty={title:'',reference:'',authority:'',body:''};
+const empty:ManualOfferData={title:'',reference:'',authority:'',body:''};
 const filename='rucni-pracovni-nabidka.docx';
+const portableFilename='rucni-pracovni-nabidka.json';
 
 function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  const [data,setData]=useState(empty);
  const [prepared,setPrepared]=useState<string|null>(null);
  const [status,setStatus]=useState<'ready'|'busy'|'error'>('ready');
  const [confirmClose,setConfirmClose]=useState(false);
+ const [picked,setPicked]=useState<ManualOfferData|null>(null);
+ const [reading,setReading]=useState(false);
+ const [fileError,setFileError]=useState('');
+ const [fileNotice,setFileNotice]=useState('');
+ const picker=useRef<HTMLInputElement>(null);
+ const openPicker=useRef<HTMLButtonElement>(null);
+ const cancelImport=useRef<HTMLButtonElement>(null);
+ const restorePicker=useRef(false);
  const dialog=useRef<HTMLDialogElement>(null);
  const title=useRef<HTMLHeadingElement>(null);
  const resume=useRef<HTMLButtonElement>(null);
@@ -19,7 +29,7 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  const noteId=useId();
  const hasDraft=Object.values(data).some(value=>value.trim());
  const valid=Boolean(data.title.trim()&&data.body.trim());
- const busy=status==='busy';
+ const busy=status==='busy'||reading;
 
  useLayoutEffect(()=>{
   const element=dialog.current;
@@ -57,8 +67,19 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
   }
  },[confirmClose]);
 
+ useLayoutEffect(()=>{
+  if(picked)cancelImport.current?.focus();
+  else if(restorePicker.current){restorePicker.current=false;openPicker.current?.focus();}
+ },[picked]);
+
+ function dismissImport(){
+  restorePicker.current=true;
+  setPicked(null);
+ }
+
  function close() {
   if(busy)return;
+  if(picked){dismissImport();return;}
   if(hasDraft){
    if(confirmClose){setConfirmClose(false);return;}
    beforeConfirm.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
@@ -66,6 +87,47 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
    return;
   }
   onClose();
+ }
+
+ function downloadPortable(){
+  if(!hasDraft||busy)return;
+  setFileNotice('');setFileError('');
+  try{
+   const url=URL.createObjectURL(new Blob([serializeManualOffer(data)],{type:'application/json;charset=utf-8'}));
+   const link=document.createElement('a');
+   link.href=url;
+   link.download=portableFilename;
+   setTimeout(()=>URL.revokeObjectURL(url),1200);
+   link.click();
+   setFileNotice('Zálohu najdete ve Stažených souborech, pokud ji prohlížeč uložil.');
+  }catch{setFileError('Zálohu se nepodařilo připravit. Zkontrolujte délku polí a zkuste to znovu.');}
+ }
+
+ async function pickPortable(file:File){
+  if(busy)return;
+  setPicked(null);setFileError('');setFileNotice('');
+  if(file.size>maxManualOfferFileBytes){
+   setFileError('Soubor je příliš velký. Limit zálohy JSON je 320 KiB.');return;
+  }
+  setReading(true);
+  try{
+   const result=parseManualOfferFile(new Uint8Array(await file.arrayBuffer()));
+   if(result.ok)setPicked(result.data);
+   else if(result.reason==='unsupported-version')setFileError('Tuto verzi zálohy Tendr neumí otevřít.');
+   else if(result.reason==='too-large')setFileError('Soubor je příliš velký. Limit zálohy JSON je 320 KiB.');
+   else setFileError('Soubor není platná záloha ručního návrhu nebo překračuje limity polí.');
+  }catch{setFileError('Soubor se nepodařilo přečíst. Vyberte vlastní zálohu JSON znovu.');}
+  finally{setReading(false);}
+ }
+
+ function applyPortable(){
+  if(!picked||busy)return;
+  setData(picked);
+  setPrepared(null);
+  setStatus('ready');
+  restorePicker.current=true;
+  setPicked(null);
+  setFileNotice('Návrh ze souboru je otevřený jen na této stránce.');
  }
 
  async function exportDraft(event:FormEvent<HTMLFormElement>) {
@@ -93,24 +155,44 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  return <dialog ref={dialog} className="customer-dialog customer-dialog-wide manual-offer-dialog" aria-labelledby={titleId} aria-describedby={noteId} onCancel={event=>{event.preventDefault();close();}}>
   <header className="customer-dialog-head"><h2 ref={title} id={titleId} tabIndex={-1}>Ruční pracovní nabídka</h2><button className="customer-dialog-close" type="button" aria-label="Zavřít ruční nabídku" onClick={close} disabled={busy}><X size={21} aria-hidden="true"/></button></header>
   <div className="customer-dialog-body">
-   <p className="manual-offer-note" id={noteId}><ShieldCheck size={18} aria-hidden="true"/><span><strong>Jen v této otevřené stránce.</strong> Text se neposílá na server, neukládá se do účtu ani trvale v prohlížeči a nečerpá kredit. Po zavření nebo obnovení stránky se rozpracovaná verze ztratí. Pokud si ji chcete ponechat, stáhněte Word.</span></p>
+   <p className="manual-offer-note" id={noteId}><ShieldCheck size={18} aria-hidden="true"/><span><strong>Jen v této otevřené stránce.</strong> Text se neposílá na server, neukládá se do účtu ani trvale v prohlížeči a nečerpá kredit. Po zavření nebo obnovení stránky se rozpracovaná verze ztratí. Pro pozdější úpravy si stáhněte zálohu JSON. Hotový pracovní dokument můžete stáhnout ve Wordu.</span></p>
    {confirmClose&&<section className="manual-offer-confirm" aria-label="Potvrzení zavření">
-    <strong>Zavřít ruční nabídku?</strong><p>Údaje z otevřeného návrhu se ztratí. Pokud si je chcete ponechat, ověřte, že jste aktuální Word našli ve Stažených souborech.</p>
+    <strong>Zavřít ruční nabídku?</strong><p>Údaje z otevřeného návrhu se ztratí. Pokud si je chcete ponechat pro další úpravy, zkontrolujte staženou zálohu JSON. Pokud jste stáhli Word, ověřte, že jste aktuální Word našli ve Stažených souborech.</p>
     <div><button ref={resume} className="primary" type="button" onClick={()=>setConfirmClose(false)}>Pokračovat v úpravách</button><button className="secondary" type="button" onClick={onClose}>Zavřít a zahodit text</button></div>
    </section>}
-   <form className="manual-offer-form" autoComplete="off" onSubmit={event=>void exportDraft(event)}>
-    <label>Název zakázky<input value={data.title} required maxLength={200} disabled={busy} onChange={event=>update('title',event.target.value)}/></label>
-    <div className="manual-offer-pair">
-     <label>Označení zakázky (volitelné)<input value={data.reference} maxLength={100} disabled={busy} onChange={event=>update('reference',event.target.value)}/></label>
-     <label>Zadavatel (volitelné)<input value={data.authority} maxLength={200} disabled={busy} onChange={event=>update('authority',event.target.value)}/></label>
+   <section className="manual-offer-portable" aria-label="Místní záloha návrhu">
+    <strong>Místní záloha návrhu</strong>
+    <p>JSON obsahuje nešifrovaný text všech vyplněných polí. Uchovejte ho na bezpečném místě. Tendr soubor nikam neodesílá.</p>
+    <div className="manual-offer-actions">
+     <button className="secondary" type="button" disabled={!hasDraft||busy} onClick={downloadPortable}><Download size={17} aria-hidden="true"/> Stáhnout zálohu JSON</button>
+     <button ref={openPicker} className="secondary" type="button" disabled={busy||!!picked||confirmClose} onClick={()=>picker.current?.click()}><FolderOpen size={17} aria-hidden="true"/> {reading?'Čtu zálohu…':'Vybrat zálohu JSON'}</button>
+     <input ref={picker} type="file" accept=".json,application/json" hidden onChange={event=>{
+      const file=event.target.files?.[0];
+      event.target.value='';
+      if(file)void pickPortable(file);
+     }}/>
     </div>
-    <label>Text nabídky<textarea value={data.body} required rows={8} maxLength={50000} disabled={busy}
+    <p aria-live="polite">{fileNotice}</p>
+    {fileError&&<p role="alert" className="error">{fileError} Obsah editoru zůstal beze změny.</p>}
+    {picked&&<section className="manual-offer-confirm" aria-label="Potvrzení načtení zálohy">
+     <strong>{hasDraft?'Nahradit obsah otevřeného návrhu?':'Načíst vybraný návrh?'}</strong>
+     <p>{hasDraft?'Načtením přepíšete všechna pole editoru. Stávající text si předem můžete stáhnout jako zálohu JSON.':'Zkontrolujte, že otevíráte správný soubor. Text zůstane jen v této otevřené stránce.'}</p>
+     <div><button ref={cancelImport} className="secondary" type="button" onClick={dismissImport}>Zrušit načtení</button><button className="primary" type="button" onClick={applyPortable}>{hasDraft?'Nahradit návrh ze souboru':'Otevřít návrh ze souboru'}</button></div>
+    </section>}
+   </section>
+   <form className="manual-offer-form" autoComplete="off" onSubmit={event=>void exportDraft(event)}>
+    <label>Název zakázky<input value={data.title} required maxLength={manualOfferFieldLimits.title} disabled={busy} onChange={event=>update('title',event.target.value)}/></label>
+    <div className="manual-offer-pair">
+     <label>Označení zakázky (volitelné)<input value={data.reference} maxLength={manualOfferFieldLimits.reference} disabled={busy} onChange={event=>update('reference',event.target.value)}/></label>
+     <label>Zadavatel (volitelné)<input value={data.authority} maxLength={manualOfferFieldLimits.authority} disabled={busy} onChange={event=>update('authority',event.target.value)}/></label>
+    </div>
+    <label>Text nabídky<textarea value={data.body} required rows={8} maxLength={manualOfferFieldLimits.body} disabled={busy}
      placeholder="Popište nabízené plnění, cenu nebo další body podle aktuálního zadání."
      onChange={event=>update('body',event.target.value)}/></label>
     <div className="manual-offer-actions">
      {prepared
       ? <a ref={download} className="primary" href={prepared} download={filename}><Download size={17} aria-hidden="true"/> Stáhnout pracovní návrh ve Wordu</a>
-      : <button className="primary" type="submit" disabled={!valid||busy}><Download size={17} aria-hidden="true"/> {busy?'Připravuji Word…':'Připravit Word ke stažení'}</button>}
+      : <button className="primary" type="submit" disabled={!valid||busy}><Download size={17} aria-hidden="true"/> {status==='busy'?'Připravuji Word…':'Připravit Word ke stažení'}</button>}
      <p role="status">{prepared?'Word je připravený. Po stažení ověřte soubor ve Stažených souborech.':hasDraft?'Pracovní text v této stránce není uložený.':''}</p>
     </div>
     {status==='error'&&<p role="alert" className="error">Word se nepodařilo vytvořit. Zkuste to znovu.</p>}
@@ -124,7 +206,7 @@ export function ManualOfferEntry() {
  const heading=useId();
  return <section className="saas-card saas-manual-entry" aria-labelledby={heading}>
   <h2 id={heading}>Máte zakázku mimo NEN?</h2>
-  <p>Pro E-ZAK a jiné profily můžete sepsat vlastní návrh bez analýzy a bez kreditu. Návrh můžete stáhnout ve Wordu; do účtu se neukládá.</p>
+  <p>Pro E-ZAK a jiné profily můžete sepsat vlastní návrh bez analýzy a bez kreditu. Návrh můžete stáhnout ve Wordu nebo uložit do souboru JSON pro pozdější úpravy. Do účtu se neukládá.</p>
   <button className="secondary" type="button" onClick={()=>setOpen(true)}><FileText size={17} aria-hidden="true"/> Začít ruční nabídku</button>
   {open&&<ManualOfferDraft onClose={()=>setOpen(false)}/>}
  </section>;
