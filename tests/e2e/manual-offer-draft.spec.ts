@@ -78,7 +78,7 @@ test('a manual non-NEN offer has no API or storage side effects and exports an a
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
  await expect(downloadLink).toBeVisible(); // A second click can download again.
- await page.keyboard.press('Escape');
+ await editor.getByRole('button',{name:'Zavřít ruční nabídku',exact:true}).click();
  await expect(editor.getByRole('region',{name:'Potvrzení zavření'})).toBeVisible();
  await editor.getByRole('button',{name:'Pokračovat v úpravách'}).click();
  await body.fill('Nová neexportovaná změna.');
