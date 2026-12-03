@@ -50,3 +50,5 @@
  .example-edit-actions :is(.primary,.secondary) { width:100%; }
  .example-source-list { display:grid; }
 }
+
+.example-handoff { padding:clamp(16px,3vw,30px); border:1px solid var(--bid-line); border-radius:12px; background:var(--bid-soft); }

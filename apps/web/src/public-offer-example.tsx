@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Download, FileText } 
 import { Link } from 'react-router-dom';
 import { makeOfferDocx } from './offer-docx';
 import { toolsPath } from './tools-route';
+import { workspacePaths } from './workspace-route';
 import { publicOfferDraft, publicOfferReference, publicOfferRequirements, publicOfferSources } from './public-offer-example-content';
 import './public-offer-example.css';
 
@@ -55,7 +56,7 @@ export default function PublicOfferExamplePage() {
  return <div className="public-offer-example">
   <header className="example-nav"><nav aria-label="Navigace ukázky" className="example-width">
    <Link to={toolsPath}><ArrowLeft size={17} aria-hidden="true"/> Pracovní nástroje</Link>
-   <Link to="/#nabidka">Připravit vlastní nabídku <ArrowRight size={17} aria-hidden="true"/></Link>
+   <Link to={workspacePaths.newOffer}>Připravit vlastní nabídku <ArrowRight size={17} aria-hidden="true"/></Link>
   </nav></header>
   <main className="example-width">
    <header className="example-hero">
@@ -115,8 +116,13 @@ export default function PublicOfferExamplePage() {
     <h2 id="sample-sources-title">Původní zdroje</h2>
     <ul className="example-source-list">{publicOfferSources.map(source=><li key={source.id}><a href={source.href} className="example-text-link">{source.label} <ArrowUpRight size={16} aria-hidden="true"/></a></li>)}</ul>
     <p>Jde o výukovou ukázku, ne o rekonstrukci celé historie změn ani potvrzení souladu. Před podáním vlastní nabídky zkontrolujte aktuální dokumenty, originální formuláře, cenu a podpis.</p>
+   </section>
+
+   <section className="example-section example-handoff" aria-labelledby="sample-next-title">
+    <h2 id="sample-next-title">Máte vlastní zakázku z NEN?</h2>
+    <p>V soukromém pracovním prostoru začnete s prázdným zadáním. Historická zakázka ani vaše úpravy ukázky se do účtu nepřenesou. Chcete-li si úpravy ponechat, stáhněte si nejdřív Word.</p>
     <div className="example-actions">
-     <Link className="primary" to="/#nabidka">Začít přípravu vlastní nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
+     <Link className="primary" to={workspacePaths.newOffer}>Začít přípravu vlastní nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
      <Link className="example-text-link" to="/#ukazky">Prohlédnout archivní analýzy NEN <ArrowRight size={17} aria-hidden="true"/></Link>
     </div>
    </section>
