@@ -50,6 +50,7 @@ export default function OfferToolsPage(){
     <p>NÁSTROJE PRO DODAVATELE</p>
     <h1>Pracovní nástroje</h1>
     <p>Začněte tam, kde jste se v přípravě zastavili. Každý nástroj řeší jiný krok, od porovnání zadání po stažení pracovního návrhu.</p>
+    <Link className="secondary" style={{marginTop:16,textDecoration:'none'}} to="/ukazka-nabidky">Prohlédnout ukázkovou pracovní nabídku <ArrowRight size={17} aria-hidden="true"/></Link>
    </header>
    <ol className="offer-tools-grid" aria-label="Kroky při přípravě nabídky">
     {steps.map(({title,text,meta,path,action,icon:Icon},index)=><li className="offer-tools-card" key={path}>
