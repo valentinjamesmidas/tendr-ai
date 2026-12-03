@@ -100,6 +100,20 @@ describe('NEN ingestion',()=>{
   expect(report.files.filter(file=>file.sameContentAs==='F1').map(file=>file.publication?.kind)).toEqual(['other','other']);
  });
 
+ it('returns terse items and their exact mandatory list anchor from normalized source, not cover-sheet fields',async()=>{
+  const header='Povinné součásti nabídky:';
+  const fields='Dodavatel musí v nabídce uvést cenu a kontakt v krycím listu.';
+  const text=`${fields} ${header} 1. Krycí list; 2. Návrh smlouvy.`;
+  vi.stubGlobal('fetch',vi.fn(async (url:URL)=>url.hostname==='resolver.example'
+   ?manifest([{name:'Výzva.txt',downloadUrl:'https://nen.nipez.cz/file?id=321&typ=.txt',kind:'documentation'}])
+   :new Response(text)));
+  const report=nenAnalysisSchema.parse(await analyzeNen(reference,{providerUrl:source},async()=>({findings:[]}),async()=>{},new AbortController().signal));
+  expect(report.attachmentCandidates).toEqual(['1. Krycí list;','2. Návrh smlouvy.'].map(quote=>expect.objectContaining({quote,supportingQuote:header,locator:'Obsah souboru'})));
+  expect(report.bibliography).toContainEqual(expect.objectContaining({id:report.attachmentCandidates![0].documentId,version:report.attachmentCandidates![0].version}));
+  // A short quote is intentionally invalid without the exact contextual anchor.
+  expect(nenAnalysisSchema.safeParse({...report,attachmentCandidates:[{...report.attachmentCandidates![0],supportingQuote:undefined}]}).success).toBe(false);
+ });
+
  it('uses only URLs belonging to the exact tender in the official XML and reports rejected links',()=>{
   const result=parseNenProfileXml(profileXml,reference);
   expect(result).toMatchObject({reference,title:'Knihovna',authority:'Ministerstvo',complete:false,profile:{deadline:'2026-12-18T09:00:00',procedureStatus:'dokončen'}});

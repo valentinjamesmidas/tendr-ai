@@ -31,9 +31,9 @@ describe('attachment review candidates',()=>{
 
 describe('local source context and positive/negative clause boundaries',()=>{
  it('inherits a named list context only inside the same section and page',()=>{
-  const header='Účastník zachová pořadí dokumentů uvedené v těchto pokynech pro zpracování nabídky:';
+  const header='Nabídka musí obsahovat následující přílohy:';
   const page=part(`${header} 1. Vyplněný krycí list dle přílohy č. 1. 2. PODMÍNKY PO VÝBĚRU Dodavatel doplní návrh smlouvy před jejím podpisem.`);
-  expect(findAttachmentCandidates([page])).toEqual([expect.objectContaining({quote:expect.stringContaining('přílohy č. 1'),supportingQuote:expect.stringContaining('pro zpracování nabídky:')})]);
+  expect(findAttachmentCandidates([page])).toEqual([expect.objectContaining({quote:expect.stringContaining('přílohy č. 1'),supportingQuote:header})]);
   expect(findAttachmentCandidates([part(header),part('Vyplněný krycí list dle přílohy č. 1.','Strana 5','F1.2')])).toEqual([]);
  });
 
@@ -65,4 +65,57 @@ it('does not turn a generic option to replace some evidence into a standalone re
  const required='Dodavatel je povinen do nabídky předložit písemné čestné prohlášení, že návrh smlouvy plně akceptuje.';
  expect(findAttachmentCandidates([part(`${optional} ${required}`)]).map(item=>item.quote)).toEqual([required]);
  expect(findAttachmentCandidates([part('V nabídce lze nahradit některé doklady čestným prohlášením.')])).toEqual([]);
+});
+
+describe('synthetic offer sections and cover-sheet roles',()=>{
+ it('requires explicit proof of the cover itself, not its price or contact fields',()=>{
+  const direct='Nabídka musí obsahovat vyplněný krycí list.';
+  const inside='Dodavatel uvede v krycím listu nabídky celkovou cenu a kontakt.';
+  const price='Dodavatel musí v nabídce uvést cenu v krycím listu nabídky.';
+  const membership='Krycí list je povinnou součástí nabídky.';
+  expect(findAttachmentCandidates([part(inside+' '+price)])).toEqual([]);
+  expect(findAttachmentCandidates([part(inside+' '+direct)]).map(item=>item.quote)).toEqual([direct]);
+  expect(findAttachmentCandidates([part(membership)]).map(item=>item.quote)).toEqual([membership]);
+ });
+
+ it('finds two terse named items only with the explicit mandatory same-page heading',()=>{
+  const heading='Povinné součásti nabídky:';
+  const ask=part(heading+' 1. Krycí list; 2. Návrh smlouvy.');
+  const result=findAttachmentCandidates([ask]);
+  expect(result).toHaveLength(2);
+  expect(result.map(item=>item.quote)).toEqual(['1. Krycí list;','2. Návrh smlouvy.']);
+  expect(result.every(item=>item.supportingQuote===heading&&ask.content.includes(item.quote))).toBe(true);
+ });
+
+ it('does not promote bare attachment names in optional lists, examples or unmarked prose',()=>{
+  for(const sentence of [
+   'Doporučené přílohy: 1. Krycí list; 2. Návrh smlouvy.',
+   'Příklady: Nabídka musí obsahovat: 1. Krycí list; 2. Návrh smlouvy.',
+   'Příklad: Nabídka musí obsahovat vyplněný krycí list.',
+   'Ukázka nabídky – Nabídka musí obsahovat vyplněný krycí list.',
+   'Nabídka může být řazena v souladu s následujícím členěním: 1. Krycí list; 2. Návrh smlouvy.',
+   'Povinné součásti nabídky: Krycí list a návrh smlouvy.',
+   'Povinné součásti nabídky: 1. Ukázkový vzor smlouvy.',
+   'Povinné součásti nabídky: 1. Jméno a telefon v krycím listu nabídky.',
+  ])expect(findAttachmentCandidates([part(sentence)]),sentence).toEqual([]);
+ });
+
+ it('stops scope at a different stage, optional subsection, or proxy qualification branch',()=>{
+  const heading='Povinné přílohy nabídky: 1. Krycí list;';
+  for(const next of [
+   'Volitelné vzory: 2. Návrh smlouvy.',
+   'Doklady po výběru: 2. Návrh smlouvy.',
+   'Prokazování kvalifikace prostřednictvím jiné osoby: 2. Návrh smlouvy.',
+   '2. Návrh smlouvy pouze při zastoupení.',
+  ])expect(findAttachmentCandidates([part(heading+' '+next)]).map(item=>item.quote),next).toEqual(['1. Krycí list;']);
+ });
+
+ it('suppresses an explicitly withdrawn neighboring item but does not infer a cross-document change',()=>{
+  const heading='Nabídka musí obsahovat tyto přílohy:';
+  const list=heading+' • Krycí list; • Návrh smlouvy.';
+  const withdrawal='Požadavek na návrh smlouvy se tímto ruší.';
+  expect(findAttachmentCandidates([part(list+' '+withdrawal)]).map(item=>item.quote)).toEqual(['• Krycí list;']);
+  const amendment={...part(withdrawal,'Strana 1','F2.1','new'),kind:'clarification' as const};
+  expect(findAttachmentCandidates([part(list),amendment]).map(item=>item.quote)).toEqual(['• Krycí list;','• Návrh smlouvy.']);
+ });
 });

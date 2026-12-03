@@ -33,11 +33,11 @@ export const nenProfileDetailsSchema = z.object({
 
 export const nenAttachmentCandidateLimit = 16;
 export const nenAttachmentCandidateSchema = evidenceSchema.extend({
- quote:z.string().min(20).max(330),
+ quote:z.string().min(8).max(330),
  supportingQuote:z.string().min(8).max(330).optional(),
  kind:z.literal('content').optional(),
  condition:z.literal('conditional').optional(),
-});
+}).refine(value=>value.quote.length>=20||Boolean(value.supportingQuote),{message:'A short attachment item requires a supporting source passage.'});
 export type NenAttachmentCandidate = z.infer<typeof nenAttachmentCandidateSchema>;
 
 export const nenAnalysisSchema = z.object({
