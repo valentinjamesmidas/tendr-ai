@@ -86,3 +86,7 @@
  .customer-dialog-actions .primary,.customer-dialog-actions .secondary { padding-inline: 10px; font-size: 13px; }
  .customer-dialog { border-radius: 16px; }
 }
+
+.customer-dialog-actions:has(.offer-docx-download) { flex-wrap: wrap; }
+.offer-docx-download { max-width: 100%; }
+.offer-docx-download p { margin-top: 5px; }
