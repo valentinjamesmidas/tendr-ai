@@ -6,9 +6,9 @@ export function DnsFileHelp(){
   <details name="dns-file-format" open>
    <summary><FolderOpen size={19} aria-hidden="true"/><span><strong>Pokračovat v ručním editoru</strong><small>Lokální záloha JSON</small></span><ChevronDown size={17} aria-hidden="true"/></summary>
    <ol>
-    <li>V otevřené ruční nabídce stiskněte <strong>Stáhnout zálohu JSON</strong> a ověřte stažení. Záloha uchovává čtyři pole: název, označení zakázky, zadavatele a text nabídky.</li>
+    <li>Než ruční nabídku zavřete nebo obnovíte stránku, stiskněte <strong>Stáhnout zálohu JSON</strong> a ověřte stažení. Záloha uchovává čtyři pole: název, označení zakázky, zadavatele a text nabídky.</li>
     <li>Příště otevřete <strong>Nová nabídka → Začít ruční nabídku → Vybrat zálohu JSON</strong>. Vyberte vlastní soubor. Do prázdného editoru ho načtete tlačítkem <strong>Otevřít návrh ze souboru</strong>.</li>
-    <li>Pokud je editor rozepsaný, načtení <strong>nahradí všechna čtyři pole</strong>, nesloučí je. Nejdříve stáhněte zálohu stávajícího textu. Pokud si nejste jistí, zvolte <strong>Zrušit načtení</strong>.</li>
+    <li>Pokud už máte něco rozepsáno, tlačítko <strong>Nahradit návrh ze souboru</strong> <strong>nahradí všechna čtyři pole</strong>, nesloučí je. Nejdříve stáhněte zálohu stávajícího textu. Pokud si nejste jistí, zvolte <strong>Zrušit načtení</strong>.</li>
    </ol>
    <p><strong>Záloha není šifrovaná.</strong> Obsahuje čitelný text. Chraňte ji stejně jako původní dokument. Tendr ji při obnově neodesílá na server. Pokud soubor nejde otevřít, ověřte, že jde o vlastní nepozměněnou zálohu JSON z Tendru (limit 320 KiB), ne přejmenovaný Word.</p>
   </details>

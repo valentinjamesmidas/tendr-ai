@@ -13,6 +13,8 @@ test('public manual backup help separates the four destinations on mobile',async
  const help=page.locator('.dns-file-help');
  await expect(help.getByText('Záloha není šifrovaná.',{exact:true})).toBeVisible();
  await expect(help.getByText('nahradí všechna čtyři pole',{exact:true})).toBeVisible();
+ await expect(help.getByText('Nahradit návrh ze souboru',{exact:true})).toBeVisible();
+ await expect(help.getByText('Otevřít návrh ze souboru',{exact:true})).toBeVisible();
  await expect(help.getByText('Vybrat zálohu JSON',{exact:false})).toBeVisible();
  const reveal=async(label:string)=>{
   await help.locator('summary').filter({hasText:label}).focus();
