@@ -7,6 +7,7 @@ test('archived amendment picks only the correct official XLSX and result cell',a
  await page.getByRole('link',{name:'Cvičení: změna v cenovém listu ÚZSVM'}).click();
  const card=page.getByRole('region',{name:'Cvičení: změna v cenovém listu ÚZSVM'});
  await expect(card).toContainText('N006/26/V00017454');
+ await expect(card).toContainText('Nahraďte celý původní soubor nově vydanou přílohou');
  await expect(card.getByText('1 100 h · chyba původní přílohy')).toBeVisible();
  await expect(card.getByText('1 600 h · model hodnocení')).toBeVisible();
  await expect(card.getByText('Přibližně 1 100 h · dřívější čerpání')).toBeVisible();
@@ -20,6 +21,7 @@ test('archived amendment picks only the correct official XLSX and result cell',a
  await page.keyboard.press('Space');
  await expect(payer).toBeChecked();
  await expect(result).toContainText('3a · buňka D9');
+ await expect(result).toContainText('V tomto historickém případě se vybírala jen jedna varianta.');
  await expect(card.getByRole('link',{name:/Originál XLSX 3a/})).toHaveAttribute('href','https://nen.nipez.cz/file?id=4530579391');
  await page.keyboard.press('ArrowRight');
  await expect(nonpayer).toBeFocused();
