@@ -7,7 +7,7 @@ const sessionCookie = '__Host-tendr_session';
 const sessionLifetime = 7 * 86_400;
 const holdLifetime = 12 * 60;
 const dummySalt = '0'.repeat(32);
-const privacyNoticeVersion = '2026-11-30';
+const privacyNoticeVersion = '2026-12-03';
 // OWASP's scrypt work factor with a 16 MiB memory budget for the Worker.
 const scryptOptions = { N:2**14, r:8, p:5, maxmem:32 * 1024 * 1024 };
 const passwordSchema = z.string().min(12).max(128);
@@ -189,7 +189,7 @@ interface PrivacyRecord {
  privacyAcknowledgedAt:string|null;
 }
 
-export async function handleCustomerPrivacy(request:Request,db:D1Database,rateLimit:RateLimit):Promise<Response> {
+export async function handleCustomerPrivacy(request:Request,db:D1Database,rateLimit:RateLimit,exportOffers:(db:D1Database,accountId:string)=>Promise<unknown>):Promise<Response> {
  try {
   const method = request.method;
   if (method!=='GET'&&method!=='DELETE') return json({message:'Použijte nastavení ochrany osobních údajů.'},405);
@@ -203,7 +203,7 @@ export async function handleCustomerPrivacy(request:Request,db:D1Database,rateLi
    const after = url.searchParams.get('after');
    if (after!==null&&!z.uuid().safeParse(after).success) return json({message:'Odkaz na další část exportu není platný.'},400);
    const pageSize = 500;
-   const [record,requests,creditReservations] = await Promise.all([
+   const [record,requests,creditReservations,savedOffers] = await Promise.all([
     db.prepare(`SELECT strftime('%Y-%m-%dT%H:%M:%SZ', a.created_at, 'unixepoch') AS createdAt,
      strftime('%Y-%m-%dT%H:%M:%SZ', a.email_verified_at, 'unixepoch') AS emailVerifiedAt,
      p.name, p.ico, p.phone, p.privacy_version AS privacyVersion,
@@ -216,6 +216,7 @@ export async function handleCustomerPrivacy(request:Request,db:D1Database,rateLi
      .bind(customer.id,after??'',pageSize+1).all<{id:string}>(),
     db.prepare(`SELECT id, status, strftime('%Y-%m-%dT%H:%M:%SZ', expires_at, 'unixepoch') AS expiresAt
      FROM customer_credit_reservations WHERE account_id = ?1 ORDER BY expires_at, id`).bind(customer.id).all(),
+    after===null ? exportOffers(db,customer.id) : Promise.resolve(undefined),
    ]);
    if (!record) return json({message:'Přihlaste se ke svému účtu.'},401);
    const purchaseRequests = requests.results.slice(0,pageSize);
@@ -226,6 +227,7 @@ export async function handleCustomerPrivacy(request:Request,db:D1Database,rateLi
      privacyVersion:record.privacyVersion,privacyAcknowledgedAt:record.privacyAcknowledgedAt,
     },
     purchaseRequests,
+    savedOffers,
     creditReservations:creditReservations.results,
     nextCursor:requests.results.length>pageSize ? purchaseRequests.at(-1)?.id : null,
    });

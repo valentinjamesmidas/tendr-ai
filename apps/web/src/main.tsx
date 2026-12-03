@@ -4,11 +4,11 @@ import { BrowserRouter, Link, Route, Routes, useNavigate, useLocation } from 're
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, ArrowRight, FileText, ShieldCheck, Building2, Check, CheckCircle2, ChevronRight, Download, X, CircleAlert, Layers3, Calculator, LayoutDashboard, ListChecks, MessageSquareText, FolderOpen, ExternalLink, LoaderCircle, Copy, Printer, Coins } from 'lucide-react';
 import { fixtures, formatMoney, runAudit, calculateExposure } from '@tendr/domain';
-import { customerAccountSchema, nenAnalysisSchema, singleOfferPriceMinor, type CustomerAccount, type NenAnalysis, type PurchaseSelection, type Tender, type SourceDocument } from '@tendr/schemas';
+import { customerAccountSchema, nenAnalysisSchema, singleOfferPriceMinor, type CustomerAccount, type NenAnalysis, type PurchaseSelection, type SavedOffer, type Tender, type SourceDocument } from '@tendr/schemas';
 import { createOfferDraft, getOfferRequirements } from './offer-draft';
 import { OfferPackage } from './offer-package';
 import { Landing } from './landing';
-import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SubscriptionDialog } from './customer-workflows';
+import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SavedOffersDialog, SubscriptionDialog } from './customer-workflows';
 import { SampleOffer } from './sample-offer';
 import { BillingDetails, PrivacyNotice, privacyPath } from './privacy';
 import '@fontsource-variable/geist';
@@ -42,6 +42,9 @@ function App(){
  const [purchase,setPurchase]=useState<PurchaseSelection|null>(null);
  const [pendingPurchase,setPendingPurchase]=useState<PurchaseSelection|null>(null);
  const [liveOffer,setLiveOffer]=useState<NenAnalysis|null>(null);
+ const [savedOffer,setSavedOffer]=useState<{offer:SavedOffer;owner:string}|null>(null);
+ const [offerEpoch,setOfferEpoch]=useState(0);
+ const [savedOffersOpen,setSavedOffersOpen]=useState(false);
  const [sampleOpen,setSampleOpen]=useState(false);
  const [exampleReport,setExampleReport]=useState<NenAnalysis|null>(null);
  const [exampleError,setExampleError]=useState('');
@@ -68,7 +71,8 @@ function App(){
  const checklist=tender&&result?checklistItems(tender,result.requirements):[];
 
  function showOffer(report:NenAnalysis){
-  setLiveOffer(report);setOfferOpen(true);
+  if(report.reference===liveOffer?.reference&&report.checkedAt===liveOffer.checkedAt&&!savedOffer){ setOfferOpen(true);return; }
+  setSavedOffer(null);setLiveOffer(report);setOfferEpoch(previous=>previous+1);setOfferOpen(true);
  }
  function startPurchase(selection:PurchaseSelection){
   setOfferOpen(false);
@@ -77,7 +81,15 @@ function App(){
   }
   setAccountOpen(false);setPurchase(selection);
  }
+ function openSavedOffer(offer:SavedOffer){
+  if(!customer)return;
+  setSavedOffersOpen(false);setSavedOffer({offer,owner:customer.id});setLiveOffer(offer.report);
+  setOfferEpoch(previous=>previous+1);setOfferOpen(true);
+ }
  function changeAccount(value:CustomerAccount|null){
+  if(!value||value.id!==customer?.id){
+   setOfferOpen(false);setLiveOffer(null);setSavedOffer(null);setSavedOffersOpen(false);
+  }
   void queryClient.cancelQueries({queryKey:accountQueryKey});
   queryClient.setQueryData(accountQueryKey,value);
   if(value&&pendingPurchase){setPurchase(pendingPurchase);setPendingPurchase(null);setAccountOpen(false);}
@@ -188,9 +200,10 @@ function App(){
  {sampleOpen&&<SampleOfferDialog onClose={()=>setSampleOpen(false)} onStart={()=>{
   setSampleOpen(false);navigate('/#nabidka');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
  }}/>}
- {liveOffer&&<LiveOfferDialog key={`${liveOffer.reference}/${liveOffer.checkedAt}`} report={liveOffer} open={offerOpen}
+ {customer&&savedOffersOpen&&<SavedOffersDialog key={customer.id} onClose={()=>setSavedOffersOpen(false)} onOpen={openSavedOffer}/>}
+ {liveOffer&&(!savedOffer||savedOffer.owner===customer?.id)&&<LiveOfferDialog key={`${customer?.id??'guest'}/${offerEpoch}`} report={liveOffer} open={offerOpen} signedIn={!!customer} saved={savedOffer?.offer}
   onClose={()=>setOfferOpen(false)} onOrder={()=>startPurchase({plan:'offer',billing:'once',reference:liveOffer.reference})}/>}
- {accountOpen&&<AccountDialog customer={customer} onAccountChange={changeAccount} onBuyCredit={buyCredit} onClose={()=>{setAccountOpen(false);setPendingPurchase(null);}}/>}
+ {accountOpen&&<AccountDialog customer={customer} onAccountChange={changeAccount} onBuyCredit={buyCredit} onSavedOffers={()=>{setAccountOpen(false);setSavedOffersOpen(true);}} onClose={()=>{setAccountOpen(false);setPendingPurchase(null);}}/>}
  {purchase&&<SubscriptionDialog selection={purchase} customer={customer} onClose={()=>setPurchase(null)}/>}
  {paywall&&tender&&<div className="modal-backdrop" onClick={()=>!audit.isPending&&setPaywall(false)}>
   <section className="modal payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-title" onClick={e=>e.stopPropagation()}>

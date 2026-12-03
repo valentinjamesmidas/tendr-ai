@@ -45,3 +45,23 @@ The app requests delegated send permission. Gmail also requests email identity t
 ## Public sample and archived analyses
 
 The sample viewer and PDF use the model bid data in `apps/web/src/real-offer-example.ts`. Generate the A4 PDF from `/ukazka-nabidky/tisk` after changing the contents or typography. The public archived reports under `apps/web/public/nen-examples/` contain reviewed findings with quotations and original source locators. Preserve the checked-at date and show scope limits when updating them.
+
+## Saved offers workspace (migration required)
+
+Run the SQL in `db/customer-offers.sql` **before** deploying this feature's Worker.
+On an isolated local Wrangler instance, apply it using
+`pnpm dlx wrangler d1 execute tendr-ai-customers --local --file=db/customer-offers.sql`
+after the four base customer SQL files. Do not run that command against a customer
+database during QA. The migration is additive and idempotent. Verify the table and
+index before switching traffic; the account export now includes saved offers and
+depends on this table as well. If the feature Worker is rolled back, keep the table;
+do not drop saved customer data as part of a rollback.
+
+The workspace saves an explicit snapshot of the draft, original NEN report and
+checklist under the authenticated account, up to 12 cases. Reopening does not refresh
+the original NEN report. Concurrent edits are protected by a monotonic revision;
+if a save conflicts, download local edits and reopen the saved version. There is
+no file storage, automatic save, paid entitlement or durable analysis job in this slice.
+Customer export includes saved cases on its first page; deleting an account
+cascades to its saved cases. A dedicated browser test covers save/reopen/delete and
+a local SQLite integration test executes Worker SQL and ownership/privacy checks.

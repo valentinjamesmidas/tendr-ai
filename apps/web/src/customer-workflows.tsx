@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, Check, ClipboardCheck, Coins, Download, FileText, Layers3, Mail, X } from 'lucide-react';
-import { analysisCreditPriceMinor, customerAccountSchema, plans, singleOfferPriceMinor, subscriptionReceiptSchema, type CustomerAccount, type NenAnalysis, type PurchaseSelection } from '@tendr/schemas';
+import { ArrowRight, ArrowUpRight, Check, ClipboardCheck, Coins, Download, FileText, Layers3, Mail, Save, X } from 'lucide-react';
+import { analysisCreditPriceMinor, customerAccountSchema, maxSavedOfferDraftLength, maxSavedOffers, plans, savedOfferListSchema, savedOfferSchema, singleOfferPriceMinor, subscriptionReceiptSchema, type CustomerAccount, type NenAnalysis, type PurchaseSelection, type SavedOffer, type SavedOfferSummary } from '@tendr/schemas';
 import { SampleOffer } from './sample-offer';
 import { privacyPath, privacyVersion } from './privacy';
 import { OfferMail } from './offer-mail';
 import './customer-workflows.css';
+import './saved-offers.css';
 
 const customerPrice = new Intl.NumberFormat('cs-CZ',{style:'currency',currency:'CZK',maximumFractionDigits:0});
 const formatPrice = (minor:number) => customerPrice.format(minor/100);
@@ -59,12 +60,123 @@ function makeBidDraft(report:NenAnalysis) {
  ].join('\n\n');
 }
 
-export function LiveOfferDialog({ report, open, onClose, onOrder }: {
- report:NenAnalysis; open:boolean; onClose:()=>void; onOrder:()=>void;
+const offersPath='/api/customer-offers';
+
+async function offerRequest(path:string, options?:RequestInit) {
+ const response=await fetch(path,{...options,cache:'no-store'});
+ if(response.status===401) throw new Error('Relace skončila. Přihlaste se ke svému účtu a zkuste to znovu.');
+ const data:unknown=await response.json();
+ if(!response.ok){
+  if(data&&typeof data==='object'&&'message' in data&&typeof data.message==='string')throw new Error(data.message);
+  throw new Error('Pracovní nabídky teď nejsou dostupné. Zkuste to za chvíli.');
+ }
+ return data;
+}
+
+const offerDate = new Intl.DateTimeFormat('cs-CZ',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Prague'});
+
+export function SavedOffersDialog({ onClose,onOpen }: {onClose:()=>void;onOpen:(offer:SavedOffer)=>void}) {
+ const [offers,setOffers]=useState<SavedOfferSummary[]|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [progress,setProgress]=useState('');
+ const [refresh,setRefresh]=useState(0);
+ const [confirm,setConfirm]=useState<SavedOfferSummary|null>(null);
+ const action=useRef<AbortController|null>(null);
+ useEffect(()=>{
+  const controller=new AbortController();
+  offerRequest(offersPath,{signal:controller.signal}).then(value=>{
+   setOffers(savedOfferListSchema.parse(value).offers);
+  }).catch((failure:unknown)=>{
+   if(!controller.signal.aborted)setError(failure instanceof Error&&failure.message.startsWith('Relace')?failure.message:'Seznam se nepodařilo načíst. Zkuste to znovu.');
+  });
+  return()=>controller.abort();
+ },[refresh]);
+ useEffect(()=>()=>action.current?.abort(),[]);
+
+ async function act(offer:SavedOfferSummary,remove=false) {
+  if(busy)return;
+  const controller=new AbortController();
+  action.current=controller;
+  setBusy(true);setError('');setProgress('');
+  const path=offersPath+'/'+offer.id;
+  try {
+   if(remove){
+    const value=await offerRequest(path+'?revision='+offer.revision,{method:'DELETE',signal:controller.signal});
+    if(!value||typeof value!=='object'||!('deleted' in value)||value.deleted!==true)throw new Error('Smazání se nepodařilo ověřit.');
+    setOffers(previous=>previous?.filter(item=>item.id!==offer.id)??null);
+    setConfirm(null);setProgress('Pracovní nabídka byla smazána.');
+   } else {
+    const saved=savedOfferSchema.parse(await offerRequest(path,{signal:controller.signal}));
+    if(saved.id!==offer.id)throw new Error('Nabídka se nepodařila načíst.');
+    onOpen(saved);
+   }
+  } catch (failure) {
+   if(!controller.signal.aborted)setError(failure instanceof Error&&failure.name==='Error'?failure.message:'Akci se nepodařilo dokončit. Zkuste to znovu.');
+  } finally { if(!controller.signal.aborted)setBusy(false); }
+ }
+ function reload() { setError('');setConfirm(null);setOffers(null);setRefresh(previous=>previous+1); }
+
+ return <WorkspaceDialog open title="Moje nabídky" wide onClose={onClose}>
+  <div className="customer-dialog-body">
+   <p className="customer-intro">Uložené pracovní verze návrhů. Před podáním znovu ověřte aktuální podklady v NEN.</p>
+   <div role="status">{progress || (offers===null&&!error?'Načítám uložené nabídky…':'')}</div>
+   {offers?.length===0&&<p>Zatím nemáte žádné uložené nabídky. Návrh můžete uložit z analýzy nebo z veřejné ukázky.</p>}
+   {offers&&offers.length>0&&<ul className="saved-offer-cases">
+    {offers.map(offer=><li key={offer.id}>
+     <div><strong>{offer.title}</strong><p><span className="mono">{offer.reference}</span> · {offerDate.format(new Date(offer.updatedAt))}</p></div>
+     <div className="customer-rights">
+      <button type="button" className="secondary" disabled={busy||!!confirm} aria-label={'Otevřít '+offer.title} onClick={()=>void act(offer)}>Otevřít</button>
+      <button type="button" className="secondary" disabled={busy||!!confirm} aria-label={'Smazat '+offer.title} onClick={()=>{setConfirm(offer);setError('');}}>Smazat</button>
+     </div>
+    </li>)}
+   </ul>}
+   {confirm&&<section className="saved-offer-confirm" aria-label="Potvrzení smazání">
+    <p>Trvale smazat pracovní návrh „{confirm.title}“ a jeho kontrolní seznam?</p>
+    <div className="customer-rights">
+     <button type="button" className="secondary" disabled={busy} onClick={()=>{setConfirm(null);setError('');}}>Zrušit</button>
+     <button type="button" className="customer-remove" disabled={busy} onClick={()=>void act(confirm,true)}>Trvale smazat</button>
+    </div>
+   </section>}
+   {(offers?.length??0)>=maxSavedOffers&&<p className="customer-privacy">Dosáhli jste limitu {maxSavedOffers} uložených nabídek.</p>}
+   {error&&<div className="saved-offer-feedback"><p role="alert" className="error">{error}</p><button className="secondary" onClick={reload}>Obnovit seznam</button></div>}
+  </div>
+ </WorkspaceDialog>;
+}
+
+export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, saved }: {
+ report:NenAnalysis; open:boolean; onClose:()=>void; onOrder:()=>void; signedIn:boolean; saved?:SavedOffer;
 }) {
- const [draft,setDraft]=useState(()=>makeBidDraft(report));
+ const [draft,setDraft]=useState(()=>saved?.draft??makeBidDraft(report));
  const [view,setView]=useState<'draft'|'checklist'|'mail'>('draft');
- const [completed,setCompleted]=useState<string[]>([]);
+ const [completed,setCompleted]=useState<string[]>(()=>saved?.completed??[]);
+ const [caseId]=useState(()=>saved?.id??crypto.randomUUID());
+ const [savedVersion,setSavedVersion]=useState(saved);
+ const [saving,setSaving]=useState(false);
+ const [saveError,setSaveError]=useState('');
+ const request=useRef<AbortController|null>(null);
+ useEffect(()=>()=>request.current?.abort(),[]);
+ const savedCurrent=savedVersion?.draft===draft&&JSON.stringify(savedVersion?.completed)===JSON.stringify(completed);
+
+ async function saveOffer() {
+  if(!signedIn||saving||savedCurrent)return;
+  const controller=new AbortController();
+  request.current=controller;
+  setSaving(true);setSaveError('');
+  const working={draft,completed};
+  try {
+   const result=savedOfferSchema.parse(await offerRequest(savedVersion?offersPath+'/'+caseId:offersPath,{
+    method:savedVersion?'PATCH':'POST',
+    headers:{'Content-Type':'application/json'},
+    signal:controller.signal,
+    body:JSON.stringify(savedVersion?{...working,revision:savedVersion.revision}:{...working,id:caseId,report}),
+   }));
+   if(result.id!==caseId)throw new Error('Uloženou verzi se nepodařilo ověřit.');
+   if(!controller.signal.aborted)setSavedVersion(result);
+  } catch (failure) {
+   if(!controller.signal.aborted)setSaveError(failure instanceof Error&&failure.name==='Error'?failure.message:'Návrh se nepodařilo uložit. Zkuste to znovu.');
+  } finally { if(!controller.signal.aborted)setSaving(false); }
+ }
  const items=[
   ...report.findings.map(finding=>({id:finding.id,title:finding.title,task:finding.action})),
   {id:'review-documents',title:'Prověřit úplnost podkladů',task:'Projít aktuální dokumentaci, vysvětlení a soubory k ruční kontrole.'},
@@ -88,19 +200,25 @@ export function LiveOfferDialog({ report, open, onClose, onOrder }: {
     <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ClipboardCheck size={16}/> Kontrolní seznam <span>{completed.length}/{items.length}</span></button>
     <button type="button" aria-pressed={view==='mail'} onClick={()=>setView('mail')}><Mail size={16}/> E-mail s přílohami</button>
    </div>
-   {view==='draft' && <label className="customer-field">Upravit návrh nabídky<textarea rows={13} value={draft} onChange={event=>setDraft(event.target.value)}/></label>}
+   {view==='draft' && <label className="customer-field">Upravit návrh nabídky<textarea rows={13} maxLength={maxSavedOfferDraftLength} disabled={saving} value={draft} onChange={event=>setDraft(event.target.value)}/></label>}
    {view==='checklist' && <section className="customer-checklist" aria-label="Kontrolní seznam nabídky">
     <progress max={items.length} value={completed.length} aria-label="Splněné kroky"/>
-    {items.map(item=><label key={item.id}><input type="checkbox" checked={completed.includes(item.id)} onChange={event=>{
+    {items.map(item=><label key={item.id}><input type="checkbox" disabled={saving} checked={completed.includes(item.id)} onChange={event=>{
      const checked=event.target.checked;
      setCompleted(previous=>checked?[...previous,item.id]:previous.filter(id=>id!==item.id));
     }}/><span><strong>{item.title}</strong>{item.task}</span></label>)}
    </section>}
    {view==='mail'&&<OfferMail report={report} draft={draft}/>}
+   <div className="saved-offer-feedback">
+    {!signedIn ? <p className="customer-privacy">Pro uložení v účtu se přihlaste. Návrh můžete stáhnout i bez přihlášení.</p>
+     : <p className="customer-privacy" role="status">{saving?'Ukládám pracovní nabídku…':savedCurrent&&savedVersion?`Uloženo · ${offerDate.format(new Date(savedVersion.updatedAt))}`:'Pracovní verze se neukládá automaticky.'}</p>}
+    {saveError&&<p className="error" role="alert">{saveError}</p>}
+   </div>
   </div>
   <footer className="customer-dialog-actions">
    <button type="button" className="secondary" onClick={downloadDraft} disabled={!draft.trim()}><Download size={17}/> Stáhnout návrh</button>
-   <button type="button" className="primary" onClick={onOrder}>Objednat přípravu <ArrowRight size={17}/></button>
+   {signedIn&&<button type="button" className="secondary" onClick={()=>void saveOffer()} disabled={saving||savedCurrent}><Save size={17}/> Uložit nabídku</button>}
+   <button type="button" className="primary" onClick={onOrder}>Poptat přípravu <ArrowRight size={17}/></button>
   </footer>
  </WorkspaceDialog>;
 }
@@ -161,8 +279,8 @@ export function SubscriptionDialog({ selection, customer, onClose }: {selection:
  </WorkspaceDialog>;
 }
 
-export function AccountDialog({ customer, onAccountChange, onClose, onBuyCredit }: {
- customer:CustomerAccount|null; onAccountChange:(customer:CustomerAccount|null)=>void; onClose:()=>void; onBuyCredit:()=>void;
+export function AccountDialog({ customer, onAccountChange, onClose, onBuyCredit, onSavedOffers }: {
+ customer:CustomerAccount|null; onAccountChange:(customer:CustomerAccount|null)=>void; onClose:()=>void; onBuyCredit:()=>void; onSavedOffers:()=>void;
 }) {
  const [mode,setMode]=useState<'register'|'login'>('register');
  const [pending,setPending]=useState(false);
@@ -193,10 +311,10 @@ export function AccountDialog({ customer, onAccountChange, onClose, onBuyCredit 
     <div className="customer-credit-total"><span className="customer-dialog-icon"><Coins size={23}/></span><div><strong>{credited(customer.credits)}</strong><p>{customer.email}</p></div></div>
     <p className="customer-intro">Jedna dokončená analýza stojí jeden kredit.</p>
     {deleting ? <form className="customer-form" onSubmit={event=>{event.preventDefault();void accountAction({password:new FormData(event.currentTarget).get('password')},true);}}>
-     <p>Smazáním ztratíte přístup, zbývající kredity a propojené poptávky.</p>
+     <p>Smazáním ztratíte přístup, zbývající kredity, propojené poptávky a uložené nabídky.</p>
      <label className="customer-field">Potvrďte heslo<input name="password" type="password" required autoComplete="current-password" disabled={pending}/></label>
      <div className="customer-rights"><button type="button" className="secondary" disabled={pending} onClick={()=>{setDeleting(false);setError('');}}>Zrušit</button><button type="submit" className="customer-remove" disabled={pending}>Smazat účet</button></div>
-    </form> : <div className="customer-rights"><a href="/api/account/privacy" download className="secondary"><Download size={15}/> Export osobních údajů</a><button type="button" className="secondary" onClick={()=>setDeleting(true)}>Smazat účet</button></div>}
+    </form> : <div className="customer-rights"><button type="button" className="secondary" onClick={onSavedOffers}><Layers3 size={15}/> Moje nabídky</button><a href="/api/account/privacy" download className="secondary"><Download size={15}/> Export osobních údajů</a><button type="button" className="secondary" onClick={()=>setDeleting(true)}>Smazat účet</button></div>}
    </> : <>
     <p className="customer-intro">Po registraci získáte 1 kredit na první analýzu zdarma.</p>
     <div className="customer-view-buttons" role="group" aria-label="Přihlášení a registrace">
