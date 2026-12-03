@@ -7,7 +7,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { analysisCreditPriceMinor, type NenAnalysis } from '@tendr/schemas';
 import { NenIntake } from './nen-analysis';
 import { parseNenInput } from './nen-reference';
-import { guidesPath } from './guides-content';
+import { guidesPath } from './guides-route';
 import './landing.css';
 
 interface LandingProps {

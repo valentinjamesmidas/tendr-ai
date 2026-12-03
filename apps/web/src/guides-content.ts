@@ -1,4 +1,4 @@
-export const guidesPath = '/pruvodce';
+import metadata from './guides-meta.json';
 
 const nenSubmission = 'https://podpora.nipez.cz/cs/dodavatel/latest/podani-nabidky-predbezne-nabidky-zadosti-o-ucast';
 const nenFaq = 'https://podpora.nipez.cz/cs/faq/latest/dodavatel';
@@ -29,8 +29,8 @@ export const guides:Guide[] = [
  {
   slug:'jak-pripravit-nabidku-v-nen',
   shortTitle:'Příprava nabídky v NEN',
-  title:'Jak připravit nabídku do veřejné zakázky v NEN',
-  summary:'Od dohledání podkladů přes sestavení nabídky až po kontrolu elektronického podání. Praktický postup pro dodavatele, kteří se chtějí vyhnout práci na poslední chvíli.',
+  title:metadata.pages['/pruvodce/jak-pripravit-nabidku-v-nen'].title,
+  summary:metadata.pages['/pruvodce/jak-pripravit-nabidku-v-nen'].description,
   category:'Postup přípravy',
   duration:'5 minut',
   sections:[
@@ -82,8 +82,8 @@ export const guides:Guide[] = [
  {
   slug:'kontrolni-seznam-pred-podanim',
   shortTitle:'Kontrolní seznam před podáním',
-  title:'Kontrolní seznam nabídky: co zkontrolovat před podáním',
-  summary:'Naučte se spojit zadávací požadavek s konkrétním dokumentem a osobou odpovědnou za jeho kontrolu. Součástí je kopírovatelná šablona i příklad ze skutečné zakázky.',
+  title:metadata.pages['/pruvodce/kontrolni-seznam-pred-podanim'].title,
+  summary:metadata.pages['/pruvodce/kontrolni-seznam-pred-podanim'].description,
   category:'Checklist a šablona',
   duration:'5 minut',
   sections:[

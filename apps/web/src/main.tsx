@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,13 +8,14 @@ import { customerAccountSchema, nenAnalysisSchema, singleOfferPriceMinor, type C
 import { createOfferDraft, getOfferRequirements } from './offer-draft';
 import { OfferPackage } from './offer-package';
 import { Landing } from './landing';
-import { GuidesPage } from './guides-page';
-import { guidesPath } from './guides-content';
+import { guidesPath } from './guides-route';
 import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SubscriptionDialog } from './customer-workflows';
 import { SampleOffer } from './sample-offer';
 import { BillingDetails, PrivacyNotice, privacyPath } from './privacy';
 import '@fontsource-variable/geist';
 import './styles.css';
+
+const GuidesPage = lazy(() => import('./guides-page'));
 
 const offerPrice = new Intl.NumberFormat('cs-CZ', {
  style: 'currency',
@@ -150,7 +151,7 @@ function App(){
   </div>
  </header>
  {tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
- {isGuide?<GuidesPage/>:!tender?<Landing
+ {isGuide?<Suspense fallback={<main className="workspace" id="obsah"><p role="status">Načítáme průvodce…</p></main>}><GuidesPage/></Suspense>:!tender?<Landing
   price={offerPrice}
   onOpenAnalysisExample={openAnalysisExample}
   exampleReport={exampleReport}

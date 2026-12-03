@@ -1,0 +1,20 @@
+{
+  "home": {
+    "title": "tendr.ai | AI příprava nabídek do veřejných zakázek",
+    "description": "AI příprava nabídek do českých veřejných zakázek. Z podkladů v NEN připravte upravitelný návrh, seznam dokladů a ověřitelné citace."
+  },
+  "pages": {
+    "/pruvodce": {
+      "title": "Průvodce přípravou nabídek",
+      "description": "Praktické návody pro české dodavatele: příprava nabídky ve veřejných zakázkách, podání v NEN, checklist a ukázka na skutečné zakázce."
+    },
+    "/pruvodce/jak-pripravit-nabidku-v-nen": {
+      "title": "Jak připravit nabídku do veřejné zakázky v NEN",
+      "description": "Od dohledání podkladů přes sestavení nabídky až po kontrolu elektronického podání. Praktický postup pro dodavatele, kteří se chtějí vyhnout práci na poslední chvíli."
+    },
+    "/pruvodce/kontrolni-seznam-pred-podanim": {
+      "title": "Kontrolní seznam nabídky: co zkontrolovat před podáním",
+      "description": "Naučte se spojit zadávací požadavek s konkrétním dokumentem a osobou odpovědnou za jeho kontrolu. Součástí je kopírovatelná šablona i příklad ze skutečné zakázky."
+    }
+  }
+}

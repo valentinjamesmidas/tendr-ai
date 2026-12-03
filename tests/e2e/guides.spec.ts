@@ -24,5 +24,6 @@ test('public guide navigation, official sources, model example, and template on 
  await expect(page).toHaveTitle('Kontrolní seznam nabídky: co zkontrolovat před podáním | tendr.ai');
  await page.getByRole('link',{name:'Ukázková nabídka',exact:true}).filter({visible:true}).click();
  await expect(page).toHaveURL(/#ukazka-nabidky$/);
+ await expect(page).toHaveTitle('tendr.ai | AI příprava nabídek do veřejných zakázek');
  await expect(page.getByRole('button',{name:'Otevřít ukázkovou nabídku',exact:true})).toBeVisible();
 });

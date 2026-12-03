@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ClipboardList, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { guides, guidesPath, sampleNen } from './guides-content';
+import { guides, sampleNen } from './guides-content';
+import { guidesPath } from './guides-route';
+import metadata from './guides-meta.json';
 import './guides.css';
 
 const template = '/pruvodce-materialy/kontrolni-seznam-nabidky.md';
@@ -34,21 +36,19 @@ function EvidenceTable() {
  </div>;
 }
 
-export function GuidesPage() {
+export default function GuidesPage() {
  const { pathname } = useLocation();
  const path = pathname.replace(/\/$/, '');
  const guide = guides.find(entry => path === `${guidesPath}/${entry.slug}`);
  const hub = path === guidesPath;
- const heading = guide?.title ?? (hub ? 'Průvodce přípravou nabídek' : 'Tento návod jsme nenašli');
- const description = guide?.summary ?? 'Praktické návody pro české dodavatele: příprava nabídky ve veřejných zakázkách, podání v NEN, checklist a ukázka na skutečné zakázce.';
+ const heading = guide?.title ?? (hub ? metadata.pages[guidesPath].title : 'Tento návod jsme nenašli');
+ const description = guide?.summary ?? metadata.pages[guidesPath].description;
  useEffect(() => {
-  const titleBefore = document.title;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-  const descriptionBefore = meta?.content ?? '';
   document.title = `${heading} | tendr.ai`;
   if(meta)meta.content = description;
   window.scrollTo(0,0);
-  return () => { document.title = titleBefore; if(meta)meta.content = descriptionBefore; };
+  return () => { document.title = metadata.home.title; if(meta)meta.content = metadata.home.description; };
  }, [heading, description]);
 
  if(!guide && !hub)return <main id="obsah" className="guide-shell guide-empty"><h1>{heading}</h1><p>Všechny dostupné návody najdete v přehledu průvodce.</p><Link className="primary" to={guidesPath}>Zpět k přehledu <ArrowRight size={17} aria-hidden="true"/></Link></main>;
