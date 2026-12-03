@@ -7,6 +7,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { analysisCreditPriceMinor, type NenAnalysis } from '@tendr/schemas';
 import { NenIntake } from './nen-analysis';
 import { parseNenInput } from './nen-reference';
+import { guidesPath } from './guides-content';
 import './landing.css';
 
 interface LandingProps {
@@ -159,6 +160,11 @@ export function Landing({
           </button></li>)}
         </ul>
       </div>
+    </section>
+
+    <section className="home-guide-link site-width" aria-labelledby="home-guide-title">
+      <div><h2 id="home-guide-title">Připravujete nabídku poprvé?</h2><p>Projděte si postup přípravy v NEN a stáhněte si kontrolní seznam pro finální dokumenty.</p></div>
+      <Link to={guidesPath} className="secondary">Otevřít průvodce <ArrowRight size={17} aria-hidden="true"/></Link>
     </section>
 
     <section className="offer-faq site-width" id="faq" aria-labelledby="offer-faq-title">

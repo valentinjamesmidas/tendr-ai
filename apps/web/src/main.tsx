@@ -8,6 +8,8 @@ import { customerAccountSchema, nenAnalysisSchema, singleOfferPriceMinor, type C
 import { createOfferDraft, getOfferRequirements } from './offer-draft';
 import { OfferPackage } from './offer-package';
 import { Landing } from './landing';
+import { GuidesPage } from './guides-page';
+import { guidesPath } from './guides-content';
 import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SubscriptionDialog } from './customer-workflows';
 import { SampleOffer } from './sample-offer';
 import { BillingDetails, PrivacyNotice, privacyPath } from './privacy';
@@ -32,6 +34,7 @@ const date = (s:string) => new Intl.DateTimeFormat('cs-CZ',{dateStyle:'long'}).f
 function download(name:string,content:string,type='text/plain;charset=utf-8'){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function App(){
  const navigate=useNavigate();const location=useLocation();const [error,setError]=useState('');
+ const isGuide=location.pathname===guidesPath||location.pathname.startsWith(`${guidesPath}/`);
  const queryClient=useQueryClient();
  const accountQuery=useQuery({queryKey:accountQueryKey,queryFn:async ({signal})=>{
   const response=await fetch('/api/account',{signal});
@@ -138,6 +141,7 @@ function App(){
     <Link to="/#ukazka-nabidky">Ukázka nabídky</Link>
      <Link to="/#analyza">Analýza</Link>
     <Link to="/#pricing">Ceník</Link>
+     <Link to={guidesPath} aria-current={isGuide?'page':undefined}>Průvodce</Link>
    </nav>
    <div className="customer-account-controls">
     <button className="customer-account-button" type="button" onClick={()=>setAccountOpen(true)}>{customer?<><Coins size={16}/> {customer.credits} {customer.credits===1?'kredit':customer.credits>=2&&customer.credits<=4?'kredity':'kreditů'}</>:'Přihlásit se'}</button>
@@ -146,7 +150,7 @@ function App(){
   </div>
  </header>
  {tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
- {!tender?<Landing
+ {isGuide?<GuidesPage/>:!tender?<Landing
   price={offerPrice}
   onOpenAnalysisExample={openAnalysisExample}
   exampleReport={exampleReport}
@@ -183,7 +187,7 @@ function App(){
   <div className="offer-footer-identity"><button className="brand footer-brand" onClick={home}>tendr<span>.ai</span></button>
   <p>AI příprava nabídek pro veřejné zakázky</p></div>
   <BillingDetails/>
-  <div className="footer-links"><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
+  <div className="footer-links"><Link to={guidesPath}>Průvodce</Link><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
  </footer>
  {sampleOpen&&<SampleOfferDialog onClose={()=>setSampleOpen(false)} onStart={()=>{
   setSampleOpen(false);navigate('/#nabidka');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
