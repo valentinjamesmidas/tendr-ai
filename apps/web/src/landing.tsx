@@ -118,6 +118,11 @@ export function Landing({
       </div>
     </div>
 
+    <aside className="offer-compare-link site-width" aria-label="Pracovní pomůcka">
+      <div><strong>Máte dvě verze zadání?</strong><p>Zjistěte, které řádky přibyly nebo zmizely. Bez přihlášení a nahrávání souborů.</p></div>
+      <Link to="/porovnani-zmen" className="secondary">Porovnání změn <ArrowRight size={16} aria-hidden="true"/></Link>
+    </aside>
+
     <section className="offer-sample site-width" id="ukazka-nabidky" aria-labelledby="offer-sample-title">
       <div className="offer-sample-cover" aria-hidden="true">
         <div><FileText size={28}/><span>UKÁZKOVÝ DOKUMENT</span></div>

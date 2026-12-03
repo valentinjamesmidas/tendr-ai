@@ -201,3 +201,8 @@ body .nen-intake .reference-field .primary { min-height:48px; padding-inline:14p
 @media(max-width:410px) {
   body .site-footer { grid-template-columns:minmax(0,1fr); gap:12px; }
 }
+
+.offer-compare-link { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; padding: 15px 18px; margin-block: 0 25px; border: 1px solid #cedccf; border-radius: 12px; background: #f1f5ec; }
+.offer-compare-link strong { font-size: 1.05rem; }
+.offer-compare-link p { font-size: .88rem; color: #4a6355; }
+.offer-compare-link a { text-decoration: none; min-height: 40px; }

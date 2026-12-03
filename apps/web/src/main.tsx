@@ -208,9 +208,11 @@ function App(){
  {source&&<div className="modal-backdrop" onClick={()=>setSource(null)}><section className="modal source-modal" role="dialog" aria-modal="true" aria-labelledby="source-title" onClick={e=>e.stopPropagation()}><button className="close" aria-label="Zavřít zdroj" onClick={()=>setSource(null)}><X size={21}/></button><div className="eyebrow">INSPEKTOR ZDROJE · SYNTETICKÝ DOKUMENT</div><h2 id="source-title">{source.name}</h2><p className="subtle">Verze {source.version} · {source.locator}</p><pre>{source.content}</pre><button className="secondary" onClick={()=>download(`${source.id}.md`,source.content,'text/markdown;charset=utf-8')}><Download size={16}/> Stáhnout text zdroje</button></section></div>}
  </>;
 }
+const TenderChangesPage=React.lazy(()=>import('./tender-changes'));
 const queryClient=new QueryClient({defaultOptions:{queries:{retry:false}}});
 createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Routes>
  <Route path="/ukazka-nabidky/tisk" element={<SampleOffer exportView onStart={()=>{}} onDownload={()=>{}}/>}/>
  <Route path={privacyPath} element={<PrivacyNotice/>}/>
+ <Route path="/porovnani-zmen" element={<React.Suspense fallback={<p role="status">Načítám porovnání…</p>}><TenderChangesPage/></React.Suspense>}/>
  <Route path="*" element={<App/>}/>
 </Routes></BrowserRouter></QueryClientProvider></React.StrictMode>);
