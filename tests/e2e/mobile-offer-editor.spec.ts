@@ -34,6 +34,16 @@ for(const [width,height] of [[320,420],[360,800],[390,844],[1440,900]]){
   await expect(save).toBeDisabled();
   const input=dialog.getByRole('textbox',{name:'Upravit návrh nabídky'});
   await input.fill('Změněná pracovní verze.');
+  if(width===360){
+   await expect(input).toBeFocused();
+   await page.setViewportSize({width,height:380});
+   await expect.poll(()=>input.evaluate(field=>{
+    const clip=field.closest('.customer-editor-scroll')!.getBoundingClientRect();
+    const rect=field.getBoundingClientRect();
+    return Math.min(rect.bottom,clip.bottom)-Math.max(rect.top,clip.top);
+   })).toBeGreaterThanOrEqual(44);
+   await expect(input).toBeFocused();
+  }
   await expect(dialog.getByRole('status')).toContainText('Neuložené změny');
   await expect(save).toBeInViewport();
   await save.focus();

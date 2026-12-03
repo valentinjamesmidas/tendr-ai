@@ -28,12 +28,37 @@ function WorkspaceDialog({ open, onClose, title, children, wide=false, sample=fa
   if(!element)return;
   const trigger=document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const viewport=window.visualViewport;
-  const resize=()=>{if(viewport)element.style.setProperty('--editor-viewport',viewport.height+'px');};
-  resize();viewport?.addEventListener('resize',resize);
+  let previousHeight=viewport?.height;
+  let viewportFrame=0;
+  if(previousHeight!==undefined)element.style.setProperty('--editor-viewport',previousHeight+'px');
+  const resize=()=>{
+   if(!viewport||viewport.height===previousHeight)return;
+   const height=viewport.height;
+   const shrank=previousHeight!==undefined&&height<previousHeight;
+   previousHeight=height;
+   element.style.setProperty('--editor-viewport',height+'px');
+   cancelAnimationFrame(viewportFrame);
+   if(!shrank)return;
+   const focused=document.activeElement;
+   if(!(focused instanceof HTMLElement)||!focused.matches('textarea,input,select,[contenteditable="true"]'))return;
+   const scroll=element.querySelector<HTMLElement>('.customer-editor-scroll');
+   if(!scroll?.contains(focused))return;
+   viewportFrame=requestAnimationFrame(()=>{
+    if(document.activeElement!==focused||!element.open)return;
+    const field=focused.getBoundingClientRect();
+    const clip=scroll.getBoundingClientRect();
+    const visible=Math.min(field.bottom,clip.bottom)-Math.max(field.top,clip.top);
+    if(visible<Math.min(44,field.height,clip.height)){
+     scroll.scrollTop+=field.top-clip.top-12;
+    }
+   });
+  };
+  viewport?.addEventListener('resize',resize);
   element.showModal();
   element.querySelector<HTMLElement>('h2')?.focus({preventScroll:true});
   return()=>{
    viewport?.removeEventListener('resize',resize);
+   cancelAnimationFrame(viewportFrame);
    if(element.open)element.close();
    requestAnimationFrame(()=>{
     if(document.querySelector('dialog[open]'))return;
