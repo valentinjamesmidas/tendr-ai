@@ -129,17 +129,19 @@ function App(){
  const calculation=tender?calculateExposure({valueMinor:tender.valueMinor,penaltyBps:tender.penaltyBps,retentionBps:tender.retentionBps,days}):null;
  function generateDraft(){if(!tender||!report)return;setDraft(`Věc: Žádost o vysvětlení zadávací dokumentace – ${tender.reference}\n\nVážení,\n\nv souvislosti se zakázkou „${tender.title}“ si dovolujeme požádat o vysvětlení následujících bodů zadávací dokumentace:\n\n${report.findings.map((f,i)=>`${i+1}. ${f.title}\n${f.action}\nPodklad: ${f.evidence.map(e=>`${tender.documents.find(d=>d.id===e.documentId)?.name ?? e.documentId}, ${e.locator}: „${e.quote}“`).join('; ')}`).join('\n\n')}\n\nDěkujeme za upřesnění.\n\n[Jméno a společnost]\n\nPRACOVNÍ NÁVRH – syntetická demo data. Před odesláním ověřte věcnou správnost, právní základ a lhůtu. Tento návrh nebyl odeslán.`);setTab('clarification');}
  return <>
+ <a className="offer-skip" href="#obsah">Přeskočit na obsah</a>
  <header className="topbar">
   <div className="topbar-inner">
    <button className="brand" onClick={home} aria-label="tendr.ai úvod"><span className="brand-mark"><Layers3 size={20}/></span>tendr<span>.ai</span></button>
    <nav aria-label="Hlavní navigace">
     <Link to="/#postup">Jak to funguje</Link>
-    <Link to="/#ukazky">Ukázkové zakázky</Link>
+    <Link to="/#ukazka-nabidky">Ukázka nabídky</Link>
+     <Link to="/#analyza">Analýza</Link>
     <Link to="/#pricing">Ceník</Link>
    </nav>
    <div className="customer-account-controls">
     <button className="customer-account-button" type="button" onClick={()=>setAccountOpen(true)}>{customer?<><Coins size={16}/> {customer.credits} {customer.credits===1?'kredit':customer.credits>=2&&customer.credits<=4?'kredity':'kreditů'}</>:'Přihlásit se'}</button>
-    <Link className="primary header-cta" to="/#analyza">Zadat číslo NEN <ArrowUpRight size={16}/></Link>
+    <Link className="primary header-cta" to="/#nabidka">Připravit nabídku <ArrowUpRight size={16}/></Link>
    </div>
   </div>
  </header>
@@ -151,12 +153,12 @@ function App(){
   exampleError={exampleError}
   onCloseExample={()=>setExampleReport(null)}
   onCreateOffer={showOffer}
-  onSelectPlan={startPurchase}
+  onSelectOffer={()=>startPurchase({plan:'offer',billing:'once'})}
   onOpenExample={()=>setSampleOpen(true)}
   onOpenAccount={()=>setAccountOpen(true)}
   onBuyCredit={buyCredit}
   onAnalysisFinished={()=>void queryClient.invalidateQueries({queryKey:accountQueryKey})}
- />:<main className={report&&tab==='offer'&&reviewed?'workspace offer-print-view':'workspace'}><div className="breadcrumb"><button onClick={home}>Zakázky</button><ChevronRight size={13}/><span>{tender.reference}</span><span className="tag demo-tag">Syntetická ukázka</span></div><section className="tender-heading"><div><div className="eyebrow">{tender.sector==='construction'?'STAVEBNÍ PRÁCE':'IT A TECHNOLOGIE'}</div><h1>{tender.title}</h1><p><Building2 size={15}/>{tender.authority}<span className="dot">·</span><span className="mono">{tender.reference}</span></p></div><div className="heading-actions">{report?<><button className="secondary" onClick={()=>download(`audit-${tender.reference.replaceAll('/','-')}.json`,JSON.stringify({tender,report},null,2),'application/json')}><Download size={16}/> Export JSON</button>{(tab!=='offer'||reviewed)&&<button className="primary" onClick={()=>window.print()}><Printer size={16}/> Tisk sekce / PDF</button>}</>:<button className="primary" onClick={()=>setPaywall(true)}>Připravit ukázkovou nabídku <ArrowRight size={17}/></button>}</div></section>
+ />:<main id="obsah" className={report&&tab==='offer'&&reviewed?'workspace offer-print-view':'workspace'}><div className="breadcrumb"><button onClick={home}>Zakázky</button><ChevronRight size={13}/><span>{tender.reference}</span><span className="tag demo-tag">Syntetická ukázka</span></div><section className="tender-heading"><div><div className="eyebrow">{tender.sector==='construction'?'STAVEBNÍ PRÁCE':'IT A TECHNOLOGIE'}</div><h1>{tender.title}</h1><p><Building2 size={15}/>{tender.authority}<span className="dot">·</span><span className="mono">{tender.reference}</span></p></div><div className="heading-actions">{report?<><button className="secondary" onClick={()=>download(`audit-${tender.reference.replaceAll('/','-')}.json`,JSON.stringify({tender,report},null,2),'application/json')}><Download size={16}/> Export JSON</button>{(tab!=='offer'||reviewed)&&<button className="primary" onClick={()=>window.print()}><Printer size={16}/> Tisk sekce / PDF</button>}</>:<button className="primary" onClick={()=>setPaywall(true)}>Připravit ukázkovou nabídku <ArrowRight size={17}/></button>}</div></section>
  {error&&<p role="alert" className="error">{error}</p>}
  <div className="summary-grid"><div className="metric"><span>Předpokládaná hodnota</span><strong>{formatMoney(tender.valueMinor)}</strong><small>Bez DPH · syntetický údaj</small></div><div className="metric"><span>Lhůta pro podání nabídky</span><strong>{deadlineFormat.format(new Date(tender.deadline))}</strong><small>Ukázkový termín</small></div><div className="metric"><span>Zadávací dokumentace</span><strong>{tender.documents.length} dokumenty</strong><small><CheckCircle2 size={12}/> Připravené demo podklady</small></div><div className="metric"><span>{report?'Ověření citovaných pasáží':'Stav nabídky'}</span><strong className={report?'green':''}>{report?`${report.verification.passed} / ${report.verification.total}`:'Připraveno ke zpracování'}</strong><small>{report?'Nedokládá správnost právního výkladu':'Návrh ještě nebyl vytvořen'}</small></div></div>
  {!report?<section className="preview-layout"><div className="panel"><div className="panel-title"><FolderOpen size={19}/><h2>Dostupná dokumentace</h2><span className="count">{tender.documents.length}</span></div><p className="panel-copy">Z těchto podkladů vychází návrh nabídky i přehled požadavků.</p>{tender.documents.map(d=><button className="document-row" key={d.id} onClick={()=>setSource(d)}><span className="file-icon"><FileText size={19}/></span><span><strong>{d.name}</strong><small>Verze {d.version} · syntetický zdroj</small></span><ExternalLink size={16}/></button>)}</div><aside className="panel audit-promo"><span className="sector-icon"><ShieldCheck size={25}/></span><h2>Co získáte k nabídce</h2>{['Matice požadavků s citacemi','Pracovní formuláře a kontrolní seznam','Podklady k vyjasnění se zadavatelem','Ukázka kontroly a předání balíčku'].map(x=><div className="check-line" key={x}><Check size={16}/>{x}</div>)}<button className="primary full" onClick={()=>setPaywall(true)}>Spustit ukázku <ArrowRight size={16}/></button><small>{offerPrice} za nabídku · ukázka zdarma</small></aside></section>:<><div className="tabs" role="tablist" aria-label="Sekce přípravy nabídky">{tabs.map(t=><button key={t.id} role="tab" aria-selected={tab===t.id} onClick={()=>setTab(t.id)} className={tab===t.id?'active':''}><t.icon size={16}/>{t.label}</button>)}</div>
@@ -179,12 +181,12 @@ function App(){
  </main>}
  <footer className="site-footer">
   <button className="brand footer-brand" onClick={home}>tendr<span>.ai</span></button>
-  <p>Příprava nabídek pro veřejné zakázky</p>
+  <p>AI příprava nabídek pro veřejné zakázky</p>
   <BillingDetails/>
   <div className="footer-links"><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
  </footer>
  {sampleOpen&&<SampleOfferDialog onClose={()=>setSampleOpen(false)} onStart={()=>{
-  setSampleOpen(false);navigate('/#analyza');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
+  setSampleOpen(false);navigate('/#nabidka');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
  }}/>}
  {liveOffer&&<LiveOfferDialog key={`${liveOffer.reference}/${liveOffer.checkedAt}`} report={liveOffer} open={offerOpen}
   onClose={()=>setOfferOpen(false)} onOrder={()=>startPurchase({plan:'offer',billing:'once',reference:liveOffer.reference})}/>}

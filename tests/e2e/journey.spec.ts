@@ -50,12 +50,12 @@ test('construction journey: bid editing and export with supporting analysis',asy
 });
 test('validation and IT fixture on mobile',async({page})=>{
  await page.setViewportSize({width:1024,height:900});await page.goto('/');
- await expect(page.getByRole('heading',{name:/Nabídka na klíč/})).toBeVisible();
+ await expect(page.getByRole('heading',{name:/Nabídky do veřejných zakázek s pomocí AI/})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.setViewportSize({width:390,height:844});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.getByLabel('Číslo veřejné zakázky').fill('not-a-reference');
- await page.getByRole('button',{name:'Zanalyzovat zakázku',exact:true}).click();
+ await page.getByRole('button',{name:'Zpracovat podklady k nabídce',exact:true}).click();
  await expect(page.getByRole('alert')).toBeVisible();
  await page.goto('/?reference=N006%2F26%2FV00020420');
  await page.getByRole('button',{name:'Připravit ukázkovou nabídku',exact:true}).click();
@@ -90,15 +90,18 @@ test('NEN intake sends just the reference and shows the sourced result',async({p
    ].map(event=>JSON.stringify(event)).join('\n')+'\n',
   });
  });
- await page.goto('/');
- await page.getByRole('textbox',{name:'Číslo veřejné zakázky'}).fill('n006-26-v00018665');
+ await page.goto('/#analyza');
+ await page.getByRole('textbox',{name:/Číslo veřejné zakázky/}).fill('n006-26-v00018665');
  await page.getByRole('button',{name:'Zanalyzovat zakázku'}).click();
  await expect(page.getByRole('heading',{name:'Testovací zakázka'})).toBeVisible();
  await expect(page.getByText('Naplánujte podání s předstihem.')).toBeVisible();
  await page.getByText('Výzva.pdf · Strana 2').click();
  await expect(page.locator('blockquote')).toHaveText(quote);
  await expect(page.getByText('Strana 4 vyžaduje OCR.')).toBeVisible();
- await page.locator('.nen-report').getByRole('button',{name:'Vytvořit nabídku',exact:true}).first().click();
+ await expect(page.getByRole('dialog',{name:'Pracovní nabídka'})).toHaveCount(0);
+ await page.getByRole('link',{name:'Příprava nabídky',exact:true}).click();
+ await page.getByRole('textbox',{name:/Číslo veřejné zakázky/}).fill('https://nen.nipez.cz/verejne-zakazky/detail-zakazky/N006-26-V00018665');
+ await page.getByRole('button',{name:'Zpracovat podklady k nabídce',exact:true}).click();
  const offer=page.getByRole('dialog',{name:'Pracovní nabídka'});
  await expect(offer.getByRole('textbox',{name:'Upravit návrh nabídky'})).toHaveValue(/Strana 2/);
  await offer.getByRole('button',{name:/Kontrolní seznam/}).click();
@@ -112,7 +115,7 @@ test('NEN intake sends just the reference and shows the sourced result',async({p
  expect(await readFile(await email.path(),'utf8')).toContain("filename*=UTF-8''nabidka-N006-26-V00018665.md");
 });
 
-test('the public bid sample and annual plan lead to the expected actions',async({page})=>{
+test('the public bid sample and quote-only pricing lead to the expected actions',async({page})=>{
  const account={id:'d561349b-1243-428b-9e7f-e44c647997fb',email:'tester@example.com',credits:1};
  await page.route('**/api/account',async route=>{
   if(route.request().method()==='GET'){await route.fulfill({json:{customer:null}});return;}
@@ -121,7 +124,7 @@ test('the public bid sample and annual plan lead to the expected actions',async(
  });
  await page.route('**/api/subscription-requests',async route=>{
   const body=route.request().postDataJSON();
-  expect(body).toMatchObject({selection:{plan:'business',billing:'annual'},email:account.email});
+  expect(body).toMatchObject({selection:{plan:'offer',billing:'once'},email:account.email});
   await route.fulfill({status:201,json:{requestId:body.requestId}});
  });
  await page.goto('/');
@@ -134,10 +137,9 @@ test('the public bid sample and annual plan lead to the expected actions',async(
  await example.getByRole('button',{name:'Stáhnout PDF'}).click();
  expect((await sampleDownload).suggestedFilename()).toBe('nabidka-N006-26-V00015697.pdf');
  await example.getByRole('button',{name:'Zavřít',exact:true}).click();
- await page.getByRole('button',{name:'Ročně',exact:true}).click();
- await expect(page.getByRole('article',{name:'Pro',exact:true})).toContainText(/60\s000\sKč/);
- await expect(page.getByRole('article',{name:'Business'})).toContainText(/200\s000\sKč/);
- await page.getByRole('button',{name:'Zvolit Business',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Příprava nabídky s asistencí'})).toContainText(/9\s999\sKč/);
+ await expect(page.getByRole('article',{name:'Business',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Poptat přípravu nabídky',exact:true}).click();
  const register=page.getByRole('dialog',{name:'Vytvořit účet'});
  await register.getByLabel('Jméno a příjmení',{exact:true}).fill('Alex Evaluační');
  await register.getByLabel('IČO',{exact:true}).fill('99112230');
@@ -147,7 +149,7 @@ test('the public bid sample and annual plan lead to the expected actions',async(
  await register.getByRole('checkbox').check();
  await register.getByRole('button',{name:'Vytvořit účet',exact:true}).click();
  const order=page.getByRole('dialog',{name:'Poptávka',exact:true});
- await expect(order).toContainText(/200\s000\sKč ročně/);
+ await expect(order).toContainText(/9\s999\sKč/);
  await order.getByRole('button',{name:'Odeslat poptávku'}).click();
  await expect(page.getByRole('dialog',{name:'Poptávka uložena'})).toBeVisible();
  await page.getByRole('button',{name:'Hotovo',exact:true}).click();
