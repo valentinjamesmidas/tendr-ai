@@ -88,7 +88,7 @@ export default function GuidesPage() {
 
  if(!guide && !hub)return <main id="obsah" className="guide-shell guide-empty"><h1>{heading}</h1><p>Všechny dostupné návody najdete v přehledu průvodce.</p><Link className="primary" to={guidesPath}>Zpět k přehledu <ArrowRight size={17} aria-hidden="true"/></Link></main>;
 
- return <main className="guide-shell" id="obsah">
+ return <main className={isDns?'guide-shell guide-dns':'guide-shell'} id="obsah">
   <nav className="guide-breadcrumb" aria-label="Drobečková navigace">
    <Link to="/"><ArrowLeft size={15} aria-hidden="true"/> Úvod</Link>
    {guide ? <><Link to={guidesPath}>Průvodce</Link><span aria-current="page">{guide.shortTitle}</span></> : <span aria-current="page">Průvodce</span>}
@@ -136,7 +136,7 @@ export default function GuidesPage() {
     {!isAmendments && !isPricing && !isBidDecision && !isDns && <SampleAside/>}
     <div className="guide-actions guide-article-end">
      {isDns ? <>
-      <Link className="primary" to="/app/nova">Otevřít pracovní prostor pro ruční nabídku <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="primary" to="/app/nova">Otevřít ruční nabídku v účtu <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={checklistRoute}>Projít kontrolní seznam před podáním <ArrowRight size={16} aria-hidden="true"/></Link>
      </> : isBidDecision ? <>
       <Link className="primary" to="/#nabidka">Začít přípravu nabídky <ArrowRight size={17} aria-hidden="true"/></Link>

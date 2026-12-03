@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {ArrowDownToLine,ListChecks} from 'lucide-react';
 import {dnsPdf} from './guide-dns-content';
+import './guide-dns.css';
 
 const checks=[
  ['Přístup k nové výzvě','Máme doložené zařazení v relevantní kategorii a přístup ke konkrétní aktuální výzvě?'],
@@ -52,5 +53,5 @@ export function DnsArchive(){
  </table></div>;
 }
 export function DnsWorksheet(){
- return <a className="secondary guide-template-button" href="/pruvodce-materialy/nabidka-software-dns.md" download><ArrowDownToLine size={17} aria-hidden="true"/> Stáhnout pracovní list pro DNS (Markdown)</a>;
+ return <a className="secondary guide-template-button" href="/pruvodce-materialy/nabidka-software-dns.md" download><ArrowDownToLine size={17} aria-hidden="true"/> Stáhnout pracovní list pro DNS</a>;
 }

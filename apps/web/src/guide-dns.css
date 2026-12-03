@@ -1,0 +1,2 @@
+.guide-dns :is(.primary,.secondary,.guide-action-link) { max-width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere; text-align:left; }
+.guide-dns :is(.primary,.secondary,.guide-action-link) > svg { flex:none; }

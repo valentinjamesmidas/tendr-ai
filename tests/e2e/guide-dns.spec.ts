@@ -3,12 +3,14 @@ import {expect,test} from '@playwright/test';
 
 test('DNS guide separates unknown and blocked outcomes and hands off a real worksheet',async({page})=>{
  await page.setViewportSize({width:320,height:800});
+ await page.route('**/api/account',route=>route.fulfill({json:{customer:null}}));
  await page.goto('/pruvodce');
  await page.getByRole('link',{name:'Jak připravit nabídku na software v DNS'}).click();
  await expect(page).toHaveURL(/jak-pripravit-nabidku-na-software-v-dns$/);
  await expect(page).toHaveTitle('Jak připravit nabídku na software v DNS | tendr.ai');
  const gate=page.getByRole('status').filter({hasText:'Pracovní výsledek'});
  const access=page.getByRole('combobox',{name:'Přístup k nové výzvě'});
+ await page.waitForLoadState('networkidle');
  const urls:string[]=[];
  page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))urls.push(r.url());});
  await expect(gate).toContainText('Čeká na ověření');
@@ -31,5 +33,7 @@ test('DNS guide separates unknown and blocked outcomes and hands off a real work
  expect(artifact.suggestedFilename()).toBe('nabidka-software-dns.md');
  expect(await readFile(await artifact.path(),'utf8')).toContain('Oprávněný podpis a forma');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
- await expect(page.getByRole('link',{name:'Otevřít pracovní prostor pro ruční nabídku'})).toHaveAttribute('href','/app/nova');
+ await page.getByRole('link',{name:'Otevřít ruční nabídku v účtu'}).click();
+ await expect(page).toHaveURL(/\/app\/nova$/);
+ await expect(page.getByRole('heading',{name:'Pracovní prostor',exact:true})).toBeVisible();
 });
