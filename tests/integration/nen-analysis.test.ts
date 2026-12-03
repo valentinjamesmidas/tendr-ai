@@ -75,7 +75,8 @@ describe('NEN ingestion',()=>{
   expect(report.files).toEqual([{id:'F1',name:'Výzva.txt',status:'read',notes:[]}]);
   expect(report.profile?.deadline).toBe('2026-12-18T09:00:00');
   expect(report.findings[0].evidence[0].quote).toBe(due);
-  expect(remote).toHaveBeenCalledTimes(2);
+  expect(remote.mock.calls.filter(([url])=>url.pathname==='/file')).toHaveLength(1);
+  expect(remote.mock.calls.some(([url])=>url.pathname==='/profil/mmr/XMLdataVZ')).toBe(true);
  });
 
  it('distinguishes the official deadline from a missing submission procedure in the attachments',async()=>{

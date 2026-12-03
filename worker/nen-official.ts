@@ -6,6 +6,10 @@ const nenOrigin = 'https://nen.nipez.cz';
 const profileKey = /^[A-Za-z0-9_.-]{1,96}$/;
 const machineNamespace = /^urn:cz:isvz:mmr:schemas:vz-z-profilu-zadavatele:/;
 const day = 86_400_000;
+const exportTimeout = 16_000;
+const exportByteLimit = 4 * 1024 * 1024;
+const indexedMonthTimeout = 6_000;
+const indexedMonthByteLimit = 1024 * 1024;
 const dateParts = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'});
 const xmlFields = new Set(['nazev_zadavatele','id_objektu','nazev_vz','url','typ_dokumentu','jiny_dokument_nazev','cas_vlozeni_na_profil','druh_lhuty','datum_konce_lhuty','stav_zadavaciho_postupu']);
 const procedureTags = new Set(['zadavaci_postup','zadavaci_postup_casti']);
@@ -16,6 +20,7 @@ export interface OfficialManifest {
  title:string;
  authority:string|null;
  complete:boolean;
+ indexedFallbackMonth?:string;
  documents:OfficialDocument[];
  profile?:{deadline?:string;procedureStatus?:string};
 }
@@ -147,6 +152,54 @@ function profileUrl(profile:string, start:Date, end:Date) {
  return url;
 }
 
+type ExportResult = {manifest:OfficialManifest|null} | {failure:string};
+interface ExportBudget {remaining:number}
+
+async function readProfileRange(
+ profile:string, start:Date, end:Date, reference:string, signal:AbortSignal, limit:number, budget?:ExportBudget,
+):Promise<ExportResult> {
+ let state='connection';
+ try {
+  signal.throwIfAborted();
+  const url=profileUrl(profile,start,end);
+  const init:RequestInit={redirect:'manual',signal,headers:{Accept:'application/xml,text/xml'}};
+  let response=await fetch(url,init);
+  if([301,302,303,307,308].includes(response.status)){
+   state=`redirect:${response.status}`;
+   const destination=new URL(response.headers.get('location')??'',url);
+   await response.body?.cancel();
+   if(destination.origin!==nenOrigin||destination.username||destination.password||destination.hash
+      ||destination.pathname.toLowerCase().replace(/\/$/,'')!==url.pathname.toLowerCase()
+      ||destination.search!==url.search||destination.href===url.href)throw new Error('Unsupported profile redirect');
+   response=await fetch(destination,init);
+  }
+  state=`http:${response.status}`;
+  if(!response.ok){
+   await response.body?.cancel();
+   throw new Error(`NEN XML returned ${response.status}`);
+  }
+  state='body';
+  if(budget&&Number(response.headers.get('content-length'))>limit){
+   await response.body?.cancel();
+   throw new Error('NEN XML body exceeds range budget');
+  }
+  const body=budget&&response.body ? response.body.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
+   transform(chunk,controller){
+    // Charge both windows for any body bytes read, including a failed earlier window.
+    budget.remaining=Math.max(0,budget.remaining-chunk.byteLength);
+    controller.enqueue(chunk);
+   },
+  })) : response.body;
+  const bytes=await readBounded(body,limit);
+  signal.throwIfAborted();
+  state='xml';
+  return {manifest:parseNenProfileXml(new TextDecoder().decode(bytes),reference)};
+ }catch(error){
+  console.warn('NEN XML fetch failed',{profile,stage:state,errorType:error instanceof Error ? error.name : 'Unknown'});
+  return {failure:state};
+ }
+}
+
 export async function findInOfficialProfiles(reference:string, profiles:string[], lookup:FindProfile|undefined, signal:AbortSignal) {
  const indexed=await lookup?.(reference);
  const candidates=getProfileSettings(indexed ? indexed.profile : profiles.join(','));
@@ -154,42 +207,53 @@ export async function findInOfficialProfiles(reference:string, profiles:string[]
  const now=new Date();
  const oldest=new Date(now.getTime()-365*day);
  const near=new Date(now.getTime()-90*day);
- const archiveMonth=indexed?.month&&/^20\d\d-(0[1-9]|1[0-2])$/.test(indexed.month) ? new Date(`${indexed.month}-01T12:00:00Z`) : null;
+ const indexedMonth=indexed?.month&&/^20\d\d-(0[1-9]|1[0-2])$/.test(indexed.month) ? indexed.month : undefined;
+ const archiveMonth=indexedMonth ? new Date(`${indexedMonth}-01T12:00:00Z`) : null;
  const archiveEnd=archiveMonth&&new Date(Math.min(now.getTime(),archiveMonth.getTime()+120*day));
  const ranges:[Date,Date][] = [[archiveMonth&&archiveMonth>oldest ? archiveMonth : near,now]];
  if(archiveMonth&&archiveMonth<oldest&&archiveEnd&&archiveEnd>=archiveMonth)ranges.push([archiveMonth,archiveEnd]);
  else if(!archiveMonth)ranges.push([oldest,new Date(near.getTime()-day)]);
  let lastFailure:string|undefined;
  let exportsRead=0;
+
  for(const profile of candidates){
-  for(const [start,end] of ranges){
-   let state='connection';
-   try{
-    const url=profileUrl(profile,start,end);
-    const signalForRange=AbortSignal.any([signal,AbortSignal.timeout(16_000)]);
-    let response=await fetch(url,{redirect:'manual',signal:signalForRange,headers:{Accept:'application/xml,text/xml'}});
-    if([301,302,303,307,308].includes(response.status)){
-     state=`redirect:${response.status}`;
-     const destination=new URL(response.headers.get('location')??'',url);
-     await response.body?.cancel();
-     if(destination.origin!==nenOrigin||destination.username||destination.password||destination.hash
-        ||destination.pathname.toLowerCase().replace(/\/$/,'')!==url.pathname.toLowerCase()
-        ||destination.search!==url.search||destination.href===url.href)throw new Error('Unsupported profile redirect');
-     response=await fetch(destination,{redirect:'manual',signal:signalForRange,headers:{Accept:'application/xml,text/xml'}});
-    }
-    state=`http:${response.status}`;
-    if(!response.ok)throw new Error(`NEN XML returned ${response.status}`);
-    state='body';
-    const bytes=await readBounded(response.body,4*1024*1024);
-    state='xml';
-    const manifest=parseNenProfileXml(new TextDecoder().decode(bytes),reference);
-    exportsRead++;
-    if(manifest)return manifest;
-   }catch(error){
+  // When the index points to a recent, already-finished month, try its compact export
+  // before requesting the full history. Do not treat that month as a freshness check.
+  if(indexedMonth&&archiveMonth&&archiveMonth>oldest){
+   const monthEnd=new Date(Date.UTC(archiveMonth.getUTCFullYear(),archiveMonth.getUTCMonth()+1,0,12));
+   if(ddmmyyyy(monthEnd)!==ddmmyyyy(now)&&monthEnd<now){
     signal.throwIfAborted();
-    lastFailure=state;
-    console.warn('NEN XML fetch failed',{profile,stage:state,errorType:error instanceof Error ? error.name : 'Unknown'});
+    const total=AbortSignal.any([signal,AbortSignal.timeout(exportTimeout)]);
+    const budget={remaining:exportByteLimit};
+    const month=await readProfileRange(profile,archiveMonth,monthEnd,reference,AbortSignal.any([total,AbortSignal.timeout(indexedMonthTimeout)]),indexedMonthByteLimit,budget);
+    signal.throwIfAborted();
+    const current=budget.remaining>0&&!total.aborted
+     ?await readProfileRange(profile,archiveMonth,now,reference,total,budget.remaining,budget)
+     :{failure:'budget'};
+    signal.throwIfAborted();
+    if('manifest' in current){
+     exportsRead++;
+     if(current.manifest)return current.manifest;
+     continue;
+    }
+    lastFailure=current.failure;
+    if('manifest' in month&&month.manifest?.documents.length){
+     // The old coverage is useful only as a labelled partial fallback. Do not publish
+     // a potentially superseded deadline or procedure status from it.
+     const {reference,title,authority,documents}=month.manifest;
+     return {reference,title,authority,documents,complete:false,indexedFallbackMonth:indexedMonth};
+    }
+    continue;
    }
+  }
+
+  for(const [start,end] of ranges){
+   signal.throwIfAborted();
+   const result=await readProfileRange(profile,start,end,reference,AbortSignal.any([signal,AbortSignal.timeout(exportTimeout)]),exportByteLimit);
+   signal.throwIfAborted();
+   if('failure' in result){lastFailure=result.failure;continue;}
+   exportsRead++;
+   if(result.manifest)return result.manifest;
   }
  }
  if(!exportsRead&&lastFailure)throw new Error(`NEN XML unavailable (${lastFailure})`);

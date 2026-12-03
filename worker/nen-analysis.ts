@@ -13,6 +13,7 @@ const manifestSchema = z.object({
  authority:z.string().trim().max(400).nullable().optional(),
  profile:nenProfileDetailsSchema.optional(),
  complete:z.boolean().default(false),
+ indexedFallbackMonth:z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/).optional(),
  documents:z.array(z.object({
   name:z.string().trim().min(1).max(350),
   downloadUrl:z.url().max(2000),
@@ -149,6 +150,7 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
  let textRemaining = 140_000;
  if (!manifest.complete) gaps.push('Zdroj nepotvrdil úplnost seznamu příloh a vysvětlení.');
  if (!config.providerUrl) gaps.push('Výsledek vychází z veřejného XML exportu profilu zadavatele. Jmenovitě zpřístupněné dokumenty jsou mimo tento export.');
+ if (!config.providerUrl && manifest.indexedFallbackMonth) gaps.push(`Aktuální přehled dokumentů se nepodařilo načíst. Seznam souborů vychází jen z měsíčního exportu NEN (${manifest.indexedFallbackMonth}); může postrádat pozdější změny a vysvětlení. Lhůtu a stav ověřte přímo v NEN.`);
 
  function register(file:ReadFile, attachment:Attachment, version:string) {
   const id = `F${files.length+1}`;
