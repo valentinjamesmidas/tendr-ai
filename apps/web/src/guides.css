@@ -91,3 +91,15 @@
 
 .guide-amendment-table { min-width:540px; }
 .guide-worksheet { margin-top:14px; padding:0 12px 12px; border:1px solid var(--bid-line); border-radius:9px; background:var(--bid-soft); }
+
+.guide-copy section .guide-dual-cases {
+ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));
+ gap:12px; padding:0; margin-top:17px; list-style:none;
+}
+.guide-copy section .guide-dual-cases > li {
+ min-width:0; margin:0; padding:14px; border:1px solid var(--bid-line); border-radius:9px; background:var(--bid-soft);
+}
+.guide-dual-cases strong { font-variant-numeric:tabular-nums; }
+#dve-nabidky-list .guide-worksheet { padding:14px; }
+#dve-nabidky-list .guide-worksheet .secondary { min-height:44px; max-inline-size:100%; text-align:left; white-space:normal; }
+#dve-nabidky-list .guide-worksheet .secondary svg { flex:none; }

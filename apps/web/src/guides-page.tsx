@@ -1,3 +1,5 @@
+import {DualCaseCards,DualHandoffWorksheet} from './guide-dual';
+import {dualSlug} from './guide-dual-content';
 import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ClipboardList, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -76,6 +78,7 @@ export default function GuidesPage() {
  const guide = guides.find(entry => path === `${guidesPath}/${entry.slug}`);
  const hub = path === guidesPath;
  const isAmendments = guide?.slug === amendmentsSlug;
+ const isDual = guide?.slug === dualSlug;
  const isDevelopment = guide?.slug === developmentSlug;
  const isDns = guide?.slug === dnsSlug;
  const isPricing = guide?.slug === pricingSlug;
@@ -122,6 +125,8 @@ export default function GuidesPage() {
      {item.id==='rozhodnuti-it' && <BidDecisionTool/>}
      {item.id==='tdoc-rozhodnuti' && <BidDecisionEvidence/>}
      {item.id==='rozhodovaci-sablona' && <BidDecisionWorksheet/>}
+     {item.id==='dve-nabidky-archiv' && <DualCaseCards/>}
+     {item.id==='dve-nabidky-list' && <DualHandoffWorksheet/>}
      {item.id==='vyvoj-mesice' && <MonthOverlap/>}
      {item.id==='vyvoj-predani' && <DevelopmentWorksheet/>}
      {item.id==='dns-overeni' && <DnsGate/>}
@@ -140,9 +145,12 @@ export default function GuidesPage() {
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && <SampleAside/>}
+    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     {isDevelopment ? <Link className="primary" to="/app/nova">Do ruční nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isDns ? <>
+     {isDual ? <>
+      <Link className="primary" to={checklistRoute}>Projít kontrolní seznam před podáním <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="guide-action-link" to={`${guidesPath}/${amendmentsSlug}`}>Jak zpracovat změnu zadání <ArrowRight size={16} aria-hidden="true"/></Link>
+     </> : isDevelopment ? <Link className="primary" to="/app/nova">Do ruční nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isDns ? <>
       <Link className="primary" to="/app/nova">Otevřít ruční nabídku v účtu <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={checklistRoute}>Projít kontrolní seznam před podáním <ArrowRight size={16} aria-hidden="true"/></Link>
      </> : isBidDecision ? <>
