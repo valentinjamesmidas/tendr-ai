@@ -1,4 +1,6 @@
+import { log } from 'node:console';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { URL } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const dist = new URL('./dist/', root);
@@ -26,5 +28,5 @@ for (const [route, metadata] of Object.entries(pages)) {
  const entry = new URL('./' + route.slice(1) + '.html', dist);
  await mkdir(new URL('./', entry), { recursive: true });
  await writeFile(entry, shell(metadata.title + ' | tendr.ai', metadata.description));
- console.log('Guide metadata: ' + route);
+ log('Guide metadata: ' + route);
 }
