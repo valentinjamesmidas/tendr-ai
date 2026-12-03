@@ -179,6 +179,13 @@ export const guides:Guide[] = [
     ],
    },
    {
+    id:'revize-cenoveho-listu',
+    title:'Cvičení: změna v cenovém listu ÚZSVM',
+    paragraphs:[
+     'Na ukončené zakázce N006/26/V00017454 si vyzkoušejte výběr správné úřední přílohy. Nové sešity 3a a 3b vydal zadavatel se změnou č. 1; starý list nepoužívejte ani z něj netvořte vlastní kopii. Cvičení nic nevyplňuje ani nepodává.',
+    ],
+   },
+   {
     id:'evidence-zmen',
     title:'Zkopírujte si evidenci změn',
     paragraphs:[
@@ -193,6 +200,7 @@ export const guides:Guide[] = [
    {label:'NEN: vysvětlení č. 12',href:'https://nen.nipez.cz/vestnik/detail-info/4435412734'},
    {label:'NEN: vysvětlení č. 13',href:'https://nen.nipez.cz/vestnik/detail-info/4456337614'},
    {label:'NEN: záznam o aktualizovaných dokumentech',href:'https://nen.nipez.cz/vestnik/detail-info/4456383549'},
+   {label:'NEN: archiv ÚZSVM N006/26/V00017454',href:'https://nen.nipez.cz/verejne-zakazky/detail-zakazky/N006-26-V00017454'},
   ],
  },
  pricingGuide,

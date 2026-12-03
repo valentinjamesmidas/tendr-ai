@@ -1,3 +1,4 @@
+import {AmendmentXlsxCard} from './guide-amendment-xlsx';
 import {DualCaseCards,DualHandoffWorksheet} from './guide-dual';
 import {dualSlug} from './guide-dual-content';
 import {FixedPriceExercise,FixedPriceWorksheet} from './guide-fixed-price';
@@ -143,6 +144,7 @@ export default function GuidesPage() {
      {item.id==='cenova-sablona' && <PricingWorksheet/>}
      {item.id==='priklad' && <EvidenceTable/>}
      {item.id==='historicky-priklad' && <AmendmentExample/>}
+     {item.id==='revize-cenoveho-listu' && <AmendmentXlsxCard/>}
      {item.id==='evidence-zmen' && <><AmendmentWorksheet/><Link className="guide-action-link" to="/porovnani-zmen">Porovnat dvě znění <ArrowRight size={15} aria-hidden="true"/></Link></>}
     </section>)}
     <section className="guide-sources" id="zdroje" aria-labelledby="guide-sources-title">
