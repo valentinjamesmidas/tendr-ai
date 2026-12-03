@@ -4,6 +4,7 @@ import {buildOfferReviewHandoff,maxReviewHandoffBytes,offerReviewItems} from '..
 
 const generatedAt='2026-12-03T22:00:00Z';
 const quote='Předložte průkaz. <img src="/literal">\nPodpis & razítko.';
+const quoted='  | '+quote.replaceAll('\n','\n  | ');
 const finding:NenAnalysis['findings'][number]={
  id:'f1',title:'Podepsat formulář',category:'submission',severity:'high',requirement:'Použijte původní formulář.',
  impact:'Hrozí neúplnost.',action:'Ověřte předepsaný podpis.',
@@ -27,7 +28,7 @@ describe('internal offer review handoff',()=>{
   expect(text).not.toContain('K ověření: Prověřit úplnost podkladů');
   expect(text).toContain('K ověření: Podepsat formulář');
   expect(text).toContain('Analýza z (UTC): 2026-12-01T10:00:00Z');
-  expect(text).toContain('Podklad: Výzva.pdf\nIdentifikátor souboru: original-2\nIdentifikátor dokumentu: zd-1\nVerze v analýze: verze 2\nUmístění: str. 7\nCitace zaznamenaná v analýze:\n'+quote);
+  expect(text).toContain('Podklad: Výzva.pdf\nIdentifikátor souboru: original-2\nIdentifikátor dokumentu: zd-1\nVerze v analýze: verze 2\nUmístění: str. 7\nCitace zaznamenaná v analýze:\n'+quoted);
   expect(text).toContain('Přečteno částečně: Příloha.pdf');
   expect(text).toContain('Mezera uvedená v analýze: Zkontrolujte vysvětlení č. 2.');
   expect(text).toContain('nikoli nabídka k podání');
@@ -37,12 +38,26 @@ describe('internal offer review handoff',()=>{
   const text=downloaded(mismatch);
   expect(text).toContain('Podklad nelze jednoznačně přiřadit');
   expect(text).toContain('Verze v analýze: verze 2');
-  expect(text).toContain(quote);
+  expect(text).toContain(quoted);
   expect(text).not.toContain('Novější.pdf');
   expect(downloaded({...report,bibliography:[...report.bibliography,...report.bibliography]})).toContain('Podklad nelze jednoznačně přiřadit');
   const empty={...report,findings:[],files:[],gaps:[]};
   expect(downloaded(empty,offerReviewItems(empty).map(item=>item.id))).toContain('Nejde o potvrzení připravenosti.');
   expect(downloaded(empty)).toContain('Neznamená to, že dokumentace je úplná');
+ });
+ it('makes all continuation lines visibly literal and refuses an invalid reference before making a URL',()=>{
+  const text=downloaded({...report,title:'Název\nOtevřené kroky: podvržený titulek',
+   findings:[{...finding,action:'Ověřit\r\nOtevřené kroky: podvržený úkol',
+    evidence:[{...finding.evidence[0],quote:'Původní znění.\nOtevřené kroky: podvržená citace.'}]}],
+   gaps:['Ověřit zdroj\u2028Otevřené kroky: podvržená mezera']});
+  expect(text.match(/^Otevřené kroky:/gm)).toEqual(['Otevřené kroky:']);
+  for(const label of ['podvržený titulek','podvržený úkol','podvržená citace.','podvržená mezera']){
+   expect(text).toContain('  | Otevřené kroky: '+label);
+  }
+  expect(text).toContain('  | Původní znění.');
+  const invalid={...report,reference:'N006/26/V00015697?target=other'};
+  expect(buildOfferReviewHandoff(invalid,[],generatedAt)).toEqual({ok:false,reason:'unreliable'});
+  expect(buildOfferReviewHandoff({...report,title:'Název\u202e podvržení'},[],generatedAt)).toEqual({ok:false,reason:'unreliable'});
  });
  it('enforces the full UTF-8 byte budget without truncation and rejects unsafe/ambiguous inputs',()=>{
   const encoder=new TextEncoder();

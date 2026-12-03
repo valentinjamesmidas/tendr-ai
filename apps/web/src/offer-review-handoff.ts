@@ -1,4 +1,4 @@
-import type { NenAnalysis } from '@tendr/schemas';
+import { referenceSchema,type NenAnalysis } from '@tendr/schemas';
 
 export const maxReviewHandoffBytes=256*1024;
 const maxReviewEntries=200;
@@ -16,6 +16,8 @@ export function offerReviewItems(report:NenAnalysis):ReviewItem[]{
 
 export function buildOfferReviewHandoff(report:NenAnalysis,completed:readonly string[],generatedAt:string):
  {ok:true;text:string}|{ok:false;reason:'too-large'|'unreliable'} {
+ const verifiedReference=referenceSchema.safeParse(report.reference);
+ if(!verifiedReference.success||verifiedReference.data.trim()!==verifiedReference.data)return {ok:false,reason:'unreliable'};
  if(report.findings.length+report.files.length+report.gaps.length+report.bibliography.length>maxReviewEntries)return {ok:false,reason:'too-large'};
  const items=offerReviewItems(report);
  if(new Set(items.map(item=>item.id)).size!==items.length)return {ok:false,reason:'unreliable'};
@@ -28,36 +30,52 @@ export function buildOfferReviewHandoff(report:NenAnalysis,completed:readonly st
  function add(...lines:string[]){
   for(const line of lines){
    if(line.length+1>maxReviewHandoffBytes-bytes)throw tooLarge;
-   // Refuse to alter a quotation or emit terminal/control sequences in a plain text file.
+   // Refuse to alter a quotation or emit terminal or bidi control sequences in a plain text file.
    for(let index=0;index<line.length;index++){
     const code=line.charCodeAt(index);
-    if((code<32&&code!==9&&code!==10&&code!==13)||(code>=127&&code<=159))throw unreliable;
+    if((code<32&&code!==9&&code!==10&&code!==13)||(code>=127&&code<=159)||code===0x061c||code===0x200e||code===0x200f
+     ||(code>=0x202a&&code<=0x202e)||(code>=0x2066&&code<=0x2069))throw unreliable;
    }
    bytes+=encoder.encode(line).byteLength+1;
    if(bytes>maxReviewHandoffBytes)throw tooLarge;
    chunks.push(line);
   }
  }
+ function literal(value:string){
+  if(value.length>maxReviewHandoffBytes-bytes)throw tooLarge;
+  // Retain original characters and line endings, adding visible structure only.
+  return value.replace(/\r\n|[\n\r\u2028\u2029]/g,'$&  | ');
+ }
+ const field=(label:string,value:string)=>add(`${label}: ${literal(value)}`);
  try{
-  add('Podklady pro interní kontrolu',report.title,`Zakázka NEN: ${report.reference}`,
-   `Oficiální profil: https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${report.reference.replaceAll('/','-')}`,
-   `Analýza z (UTC): ${report.checkedAt}`,`Přehled vytvořen (UTC): ${generatedAt}`,'',
+  add('Podklady pro interní kontrolu');
+  field('Název zakázky',report.title);
+  add(`Zakázka NEN: ${verifiedReference.data}`,
+   `Oficiální profil: https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${verifiedReference.data.replaceAll('/','-')}`);
+  field('Analýza z (UTC)',report.checkedAt);
+  field('Přehled vytvořen (UTC)',generatedAt);
+  add('',
    'Interní pracovní přehled, nikoli nabídka k podání ani potvrzení úplnosti či aktuálnosti.',
    'Stav vychází z otevřeného kontrolního seznamu a může zahrnovat neuložené změny.',
+   'Citace a pokračování převzatých polí jsou uvedeny znakem |.',
    'Zaškrtnutí není nezávislé ověření. Před podáním zkontrolujte aktuální originály na profilu.',
    'Text nabídky, vložené přílohy ani přístup k účtu nejsou součástí tohoto souboru. Dokument sdílejte pouze s oprávněným příjemcem.','',
    `Označeno v návrhu: ${items.length-open.length} z ${items.length}`,`Otevřené kroky: ${open.length}`,'');
   if(!open.length)add('Žádný nezaškrtnutý krok v tomto seznamu. Nejde o potvrzení připravenosti.');
   for(const item of open){
-   add(`K ověření: ${item.title}`,`Další krok: ${item.task}`);
+   field('K ověření',item.title);
+   field('Další krok',item.task);
    for(const evidence of item.evidence??[]){
     const matches=report.bibliography.filter(source=>source.id===evidence.documentId&&source.version===evidence.version);
     if(matches.length===1){
      const source=matches[0];
-     add(`Podklad: ${source.name}`,`Identifikátor souboru: ${source.fileId}`);
+     field('Podklad',source.name);
+     field('Identifikátor souboru',source.fileId);
     }else add('Podklad nelze jednoznačně přiřadit k záznamu stejné verze v analýze.');
-    add(`Identifikátor dokumentu: ${evidence.documentId}`,`Verze v analýze: ${evidence.version}`,
-     `Umístění: ${evidence.locator}`,'Citace zaznamenaná v analýze:',evidence.quote);
+    field('Identifikátor dokumentu',evidence.documentId);
+    field('Verze v analýze',evidence.version);
+    field('Umístění',evidence.locator);
+    add('Citace zaznamenaná v analýze:',`  | ${literal(evidence.quote)}`);
    }
    add('');
   }
@@ -66,10 +84,11 @@ export function buildOfferReviewHandoff(report:NenAnalysis,completed:readonly st
   if(!report.findings.length)add('Analýza nemá zjištění k zobrazení. Neznamená to, že dokumentace je úplná nebo bez požadavků.');
   if(!incomplete.length&&!report.gaps.length)add('V analýze nejsou uvedeny další mezery nebo nedočtené soubory. Úplnost ověřte v originálu.');
   for(const file of incomplete){
-   add(`${file.status==='partial'?'Přečteno částečně':'Nepodařilo se přečíst'}: ${file.name} (ID: ${file.id})`);
-   for(const note of file.notes)add(note);
+   field(file.status==='partial'?'Přečteno částečně':'Nepodařilo se přečíst',file.name);
+   field('Identifikátor souboru v přehledu',file.id);
+   for(const note of file.notes)field('Poznámka k četbě',note);
   }
-  for(const gap of report.gaps)add(`Mezera uvedená v analýze: ${gap}`);
+  for(const gap of report.gaps)field('Mezera uvedená v analýze',gap);
   return {ok:true,text:chunks.join('\n')+'\n'};
  }catch(reason){
   if(reason===tooLarge)return {ok:false,reason:'too-large'};

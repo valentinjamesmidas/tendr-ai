@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import type {SavedOffer} from '../../packages/schemas/src/index';
 
 const account={id:'d561349b-1243-428b-9e7f-e44c647997fb',email:'qa-not-in-file@example.test',credits:1};
-const quote='Dodavatel předloží podepsaný formulář. <img src="/literal">\nCena & podpis.';
+const quote='Dodavatel předloží podepsaný formulář. <img src="/literal">\nOtevřené kroky: Cena & podpis.';
 const title='Železniční zabezpečení';
 const reference='N006/26/V00015697';
 const offer:SavedOffer={
@@ -52,7 +52,8 @@ for(const width of [320,1440])test(`downloads the current internal review handof
  const text=await exportText();
  expect(text).toContain('Označeno v návrhu: 2 z 4');
  expect(text).toContain('Podklad: Výzva.pdf\nIdentifikátor souboru: original-2\nIdentifikátor dokumentu: zd-1\nVerze v analýze: verze 2\nUmístění: str. 7');
- expect(text).toContain(quote);
+ expect(text).toContain('  | '+quote.replaceAll('\n','\n  | '));
+ expect(text.match(/^Otevřené kroky:/gm)).toEqual(['Otevřené kroky:']);
  expect(text).toContain('Přečteno částečně: Příloha.pdf');
  expect(text).toContain('Mezera uvedená v analýze: Zkontrolujte vysvětlení č. 2.');
  expect(text).not.toContain('K ověření: Prověřit úplnost podkladů');
