@@ -36,9 +36,10 @@
 .change-tool-count dt { font-weight: 680; font-size: .83rem; }
 .change-tool-count dd { margin: 0; font-size: 1.25rem; font-weight: 760; }
 .change-tool-table-wrap { max-height: 42rem; overflow: auto; border: 1px solid #d7dfd7; border-radius: 9px; }
-.change-tool-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; }
+.change-tool-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; min-width: 0; }
 .change-tool-table th { position: sticky; top: 0; z-index: 1; color: #314c3d; text-align: left; background: #edf2eb; font-size: .8rem; }
 .change-tool-table :is(th,td) { padding: 7px 8px; vertical-align: top; border-bottom: 1px solid #dce5db; }
+.change-tool-table td { color: inherit; }
 .change-tool-table tr:last-child td { border-bottom: 0; }
 .change-tool-table :is(th,td):nth-child(1),.change-tool-table :is(th,td):nth-child(2) { width: 47px; font-variant-numeric: tabular-nums; }
 .change-tool-table :is(th,td):nth-child(3) { width: 112px; }

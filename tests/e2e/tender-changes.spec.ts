@@ -34,6 +34,8 @@ test('compares pasted tender versions privately and keeps long inputs within scr
  await page.getByRole('checkbox',{name:'Zobrazit i nezměněné'}).check();
  await expect(changes.locator('tbody tr')).toHaveCount(5);
  expect(await changes.evaluate(table=>table.scrollWidth<=table.clientWidth+1)).toBe(true);
+ const resultRegion=page.getByRole('region',{name:'Přehled řádků'});
+ expect(await resultRegion.evaluate(region=>region.scrollWidth<=region.clientWidth+1)).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 
  await revised.fill('a'.repeat(24_001));
