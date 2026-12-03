@@ -153,3 +153,11 @@ body .offer-skip:focus { transform:none; }
 @media print {
   .proposal-visual,.offer-method,.offer-pricing,.offer-analysis,.offer-faq { display:none; }
 }
+
+.offer-quote-form { display:grid; gap:7px; width:min(100%,360px); margin-top:10px; }
+.offer-quote-form label { color:#e4edfc; font-weight:650; }
+.offer-quote-form input { width:100%; min-height:44px; padding:8px 11px; color:var(--bid-ink); background:var(--bid-white); border:1px solid #aebdd4; border-radius:8px; }
+.offer-quote-form input::placeholder { color:var(--bid-quiet); }
+.offer-quote-form input[aria-invalid] { border-color:#ffd0a7; }
+.offer-led .offer-quote-form p { margin:0; color:#ffe0a6; font-size:.9rem; }
+.offer-led .offer-quote-form .primary { justify-self:start; margin-top:4px; max-width:100%; }

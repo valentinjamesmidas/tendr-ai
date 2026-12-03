@@ -124,7 +124,7 @@ test('the public bid sample and quote-only pricing lead to the expected actions'
  });
  await page.route('**/api/subscription-requests',async route=>{
   const body=route.request().postDataJSON();
-  expect(body).toMatchObject({selection:{plan:'offer',billing:'once'},email:account.email});
+  expect(body).toMatchObject({selection:{plan:'offer',billing:'once',reference:'N006/26/V00015697'},email:account.email});
   await route.fulfill({status:201,json:{requestId:body.requestId}});
  });
  await page.goto('/');
@@ -139,6 +139,7 @@ test('the public bid sample and quote-only pricing lead to the expected actions'
  await example.getByRole('button',{name:'Zavřít',exact:true}).click();
  await expect(page.getByRole('region',{name:'Příprava nabídky s asistencí'})).toContainText(/9\s999\sKč/);
  await expect(page.getByRole('article',{name:'Business',exact:true})).toHaveCount(0);
+ await page.getByRole('textbox',{name:'Číslo NEN nebo odkaz pro poptávku'}).fill('N006/26/V00015697');
  await page.getByRole('button',{name:'Poptat přípravu nabídky',exact:true}).click();
  const register=page.getByRole('dialog',{name:'Vytvořit účet'});
  await register.getByLabel('Jméno a příjmení',{exact:true}).fill('Alex Evaluační');

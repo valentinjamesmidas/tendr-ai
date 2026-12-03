@@ -3,8 +3,9 @@ import {
  ArrowRight, ArrowUpRight, CalendarClock, Check, ChevronDown, CircleAlert, Download, FileCheck2,
  FilePenLine, FileSearch, FileText, ListChecks, LoaderCircle, Search, ShieldAlert, TriangleAlert, X,
 } from 'lucide-react';
-import { nenAnalysisEventSchema, referenceSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding } from '@tendr/schemas';
+import { nenAnalysisEventSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding } from '@tendr/schemas';
 import { AnalysisChecklist } from './analysis-checklist';
+import { parseNenInput } from './nen-reference';
 import './nen-analysis.css';
 
 const categories: Record<NenFinding['category'],string> = {
@@ -246,20 +247,6 @@ export function NenReport({report,onCreateOffer,sample=false,saved=false,onClose
    <DocumentPanel id={`${id}-documents`} report={report} unreadOnly={unreadOnly} onChange={setUnreadOnly}/>
   </div>
  </article>;
-}
-
-function parseNenInput(value:string) {
- const text=value.trim();
- const direct=referenceSchema.safeParse(text.toUpperCase().replaceAll('-','/'));
- if(direct.success)return direct;
- try {
-  const url = new URL(text);
-  if(url.origin==='https://nen.nipez.cz') {
-   const match = /^\/verejne-zakazky\/detail-zakazky\/([A-Z0-9-]+)\/?$/i.exec(url.pathname);
-   if(match)return referenceSchema.safeParse(match[1].toUpperCase().replaceAll('-','/'));
-  }
- } catch { /* An incomplete URL should use the existing field validation message. */ }
- return direct;
 }
 
 interface NenIntakeProps {

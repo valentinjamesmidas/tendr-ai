@@ -153,7 +153,7 @@ function App(){
   exampleError={exampleError}
   onCloseExample={()=>setExampleReport(null)}
   onCreateOffer={showOffer}
-  onSelectOffer={()=>startPurchase({plan:'offer',billing:'once'})}
+  onSelectOffer={reference=>startPurchase({plan:'offer',billing:'once',reference})}
   onOpenExample={()=>setSampleOpen(true)}
   onOpenAccount={()=>setAccountOpen(true)}
   onBuyCredit={buyCredit}

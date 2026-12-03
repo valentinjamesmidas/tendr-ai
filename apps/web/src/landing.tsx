@@ -2,15 +2,17 @@ import {
   ArrowDown, ArrowRight, ArrowUpRight, Check, ClipboardCheck, FilePenLine, FileText,
   HeartPulse, ListChecks, TriangleAlert,
 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { analysisCreditPriceMinor, type NenAnalysis } from '@tendr/schemas';
 import { NenIntake } from './nen-analysis';
+import { parseNenInput } from './nen-reference';
 import './landing.css';
 
 interface LandingProps {
   price: string;
   onCreateOffer: (report: NenAnalysis) => void;
-  onSelectOffer: () => void;
+  onSelectOffer: (reference: string) => void;
   onOpenExample: () => void;
   onOpenAnalysisExample: (reference: string) => void;
   exampleReport?: NenAnalysis | null;
@@ -68,6 +70,15 @@ export function Landing({
   onCloseExample, onOpenExample, onOpenAccount, onBuyCredit, onAnalysisFinished,
 }: LandingProps) {
   const { hash } = useLocation();
+  const [quoteReference, setQuoteReference] = useState('');
+  const [quoteError, setQuoteError] = useState(false);
+  function requestQuote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const parsed = parseNenInput(quoteReference);
+    if (!parsed.success) { setQuoteError(true); return; }
+    setQuoteError(false);
+    onSelectOffer(parsed.data);
+  }
   const offerMode = hash !== '#analyza' && !exampleReport;
   return <main className="landing offer-led" id="obsah">
     <section className="offer-hero site-width" aria-labelledby="offer-hero-title">
@@ -126,7 +137,12 @@ export function Landing({
           <p>Pošlete poptávku. Rozsah a termín přípravy potvrdíme po domluvě. Formulář nezahajuje online platbu.</p>
         </div>
         <div className="price-action"><strong>{price}</strong><span>za nabídku · bez provize z výhry</span>
-          <button type="button" className="primary" onClick={onSelectOffer}>Poptat přípravu nabídky <ArrowRight size={17} aria-hidden="true"/></button>
+          <form onSubmit={requestQuote} className="offer-quote-form" noValidate>
+            <label htmlFor="offer-quote-reference">Číslo NEN nebo odkaz pro poptávku</label>
+            <input id="offer-quote-reference" value={quoteReference} onChange={event => { setQuoteReference(event.target.value); setQuoteError(false); }} placeholder="N006/26/V00015697" required maxLength={256} aria-invalid={quoteError || undefined} aria-describedby={quoteError ? 'offer-quote-error' : undefined}/>
+            {quoteError && <p id="offer-quote-error" role="alert">Zadejte platné číslo zakázky nebo odkaz z NEN.</p>}
+            <button type="submit" className="primary">Poptat přípravu nabídky <ArrowRight size={17} aria-hidden="true"/></button>
+          </form>
         </div>
       </div>
     </section>
