@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ClipboardList, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import {DnsGate,DnsArchive,DnsWorksheet} from './guide-dns';
+import {DnsFileHelp} from './guide-dns-file-help';
 import {dnsSlug} from './guide-dns-content';
 import { PricingCases, PricingScenarios, PricingWorksheet } from './guide-pricing';
 import { pricingSlug } from './guide-pricing-content';
@@ -120,6 +121,7 @@ export default function GuidesPage() {
      {item.id==='rozhodovaci-sablona' && <BidDecisionWorksheet/>}
      {item.id==='dns-overeni' && <DnsGate/>}
      {item.id==='dns-archiv' && <DnsArchive/>}
+     {item.id==='dns-soubory' && <DnsFileHelp/>}
      {item.id==='dns-word' && <DnsWorksheet/>}
      {item.id==='scenare-ceny' && <PricingScenarios/>}
      {item.id==='historicke-ceny-it' && <PricingCases/>}

@@ -26,6 +26,9 @@ export const dnsGuide:Guide={
    'Pokud výzva hodnotí celkovou cenu bez DPH, nepřenášejte do hodnoceného pole roční sazbu. Předpokládaná hodnota je odhad zadavatele; není to vaše cena ani bez kontroly dokumentace závazný cenový strop.',
    'Smyšlený výpočet: 100 000 Kč ročně × 3 plus 15 000 Kč jednorázově = 315 000 Kč bez DPH. Při zvolené modelové sazbě 21 % je DPH 66 150 Kč a celkem 381 150 Kč. Nejde o cenu, množství ani daňový režim skutečné zakázky nebo dodavatele.',
   ]},
+  {id:'dns-soubory',title:'Jak zálohovat ruční nabídku a vrátit se k ní',paragraphs:[
+   'Chcete pokračovat jindy, předat text ke kontrole, nebo připravit podání? Pro každý z těchto kroků použijte jiný typ souboru. Nabídka v ručním režimu se v účtu neukládá.',
+  ]},
   {id:'dns-word',title:'Přeneste jen ověřené údaje do originálu',paragraphs:[
    'V pracovním prostoru otevřete Nová nabídka a zvolte Začít ruční nabídku. Nevkládejte E-ZAK do pole pro NEN. Vepište vlastní podklady a otevřené dotazy, připravte Word a ověřte jeho stažení. Ruční režim nečerpá kredit a neukládá rozpracovaný text do účtu.',
    'Do originálního formuláře přeneste pouze ověřené údaje. Nepřebírejte podpisy, účty ani osobní údaje z archivních dokumentů. Oddělte doklady k podání od kroků pouze pro vybraného dodavatele nebo pro plnění. Podpis a podání zajistíte v předepsaném nástroji sami.',

@@ -1,0 +1,13 @@
+.dns-file-help{margin-top:16px;border:1px solid var(--bid-line);background:var(--bid-white);border-radius:11px;overflow-wrap:anywhere}
+.dns-file-help details+details{border-top:1px solid var(--bid-line)}
+.dns-file-help summary{display:grid;grid-template-columns:20px minmax(0,1fr) 17px;gap:8px;align-items:center;min-height:54px;padding:12px;cursor:pointer;list-style:none;color:var(--bid-ink)}
+.dns-file-help summary::-webkit-details-marker{display:none}
+.dns-file-help summary svg{color:var(--bid-blue-dark)}
+.dns-file-help summary:focus-visible{outline-offset:-3px}
+.dns-file-help details[open] summary{background:var(--bid-soft)}
+.dns-file-help details:first-child summary{border-radius:10px 10px 0 0}
+.dns-file-help details[open] summary svg:last-child{transform:rotate(180deg)}
+.dns-file-help summary small{display:block;color:var(--bid-quiet);margin-top:2px}
+.guide-copy .dns-file-help details>p,.dns-file-help details>ol{margin:0;padding:13px;font-size:.96rem;line-height:1.55}
+.dns-file-help details>ol{padding-left:36px;color:var(--bid-quiet)}
+.dns-file-help details>ol+p{border-top:1px solid var(--bid-line)}
