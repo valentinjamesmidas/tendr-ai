@@ -16,7 +16,7 @@ export const fixedPriceGuide:Guide={
  duration:'6 minut',
  sections:[
   {id:'pevna-cena-archiv',title:'Oddělte pevnou cenu od hodinových sazeb',paragraphs:[
-   'Historický příklad MMR se týkal analytiky, uživatelského výzkumu, návrhů a podkladů pro další fázi. Nezahrnoval programování ani provoz webu. Lhůta 19. června 2026 uplynula; nejde o výzvu k podání ani o závěr o výsledku.',
+   'Historický příklad MMR se týkal analytiky, uživatelského výzkumu, návrhů a podkladů pro další fázi. Nezahrnoval programování ani provoz webu. Lhůta 19. června 2026 uplynula; nejde o výzvu k podání ani o závěr o výsledku. Stav řízení na profilu a uplynulá lhůta nejsou totéž.',
    'Úřední sdělení uvádí pevnou cenu 1 000 000 Kč bez DPH: dodavatel nesoutěžil její snížením. Zadané hodinové sazby přepočítávaly rozpočty rolí na hodiny; skutečná kapacita a vlastní náklady se kontrolují zvlášť. V případu LF MU v jiném návodu se naopak hodnotila nabízená hodinová sazba s cenovým stropem.',
   ]},
   {id:'pevna-cena-prahy',title:'Nejdřív projděte oběma kvalitativními prahy',paragraphs:[
@@ -45,6 +45,7 @@ export const fixedPriceGuide:Guide={
   {label:'Zadávací dokumentace · hodiny, str. 11–12',href:pdf+'#page=11'},
   {label:'Původní cenový list XLSX · rozpočty, sazby a součet hodin',href:'https://nen.nipez.cz/file?id=4459107164'},
   {label:'Vysvětlení č. 2 · rozsah sazeb, str. 2',href:'https://nen.nipez.cz/file?id=4498958558#page=2'},
-  {label:'Úřední sdělení · pevná cena a anonymní údaje, str. 3',href:report+'#page=3'},
+  {label:'Úřední sdělení · anonymní údaje, str. 2',href:report+'#page=2'},
+  {label:'Úřední sdělení · pevná cena, str. 3',href:report+'#page=3'},
  ],
 };
