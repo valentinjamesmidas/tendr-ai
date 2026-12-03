@@ -15,7 +15,7 @@ test('dual handoff guide distinguishes archives, revisions and confirmations on 
  await expect(cards.getByRole('link',{name:'N006/26/V00017454'})).toHaveAttribute('href','https://nen.nipez.cz/verejne-zakazky/detail-zakazky/N006-26-V00017454');
  await expect(cards.getByRole('link',{name:'P26V00000326'})).toHaveAttribute('href','https://zakazky.muni.cz/contract_display_8323.html');
  const model=page.locator('#dve-nabidky-list');
- const control=model.getByRole('button',{name:'Zveřejnit modelovou změnu A'});
+ const control=model.getByRole('button',{name:'Nasimulovat novou revizi A'});
  await control.focus();
  await page.keyboard.press('Enter');
  await expect(model.getByRole('button',{name:'Znovu zkontrolovat revizi A'})).toBeFocused();
@@ -38,4 +38,10 @@ test('dual handoff guide distinguishes archives, revisions and confirmations on 
  expect(worksheet).toContain('Potvrzení podání A:');
  expect(worksheet).toContain('Potvrzení podání B:');
  expect(worksheet).not.toContain('N006/26/V00017454');
+ await page.setViewportSize({width:1440,height:950});
+ const desktopWidths=await page.evaluate(()=>[document.documentElement.scrollWidth,window.innerWidth]);
+ expect(desktopWidths[0]).toBeLessThanOrEqual(desktopWidths[1]);
+ const boxes=await cards.getByRole('listitem').evaluateAll(items=>items.map(item=>item.getBoundingClientRect().top));
+ expect(boxes).toHaveLength(2);
+ expect(boxes[0]).toBe(boxes[1]);
 });

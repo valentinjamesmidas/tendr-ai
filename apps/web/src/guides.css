@@ -101,5 +101,5 @@
 }
 .guide-dual-cases strong { font-variant-numeric:tabular-nums; }
 #dve-nabidky-list .guide-worksheet { padding:14px; }
-#dve-nabidky-list .guide-worksheet .secondary { min-height:44px; text-align:left; }
+#dve-nabidky-list .guide-worksheet .secondary { min-height:44px; max-inline-size:100%; text-align:left; white-space:normal; }
 #dve-nabidky-list .guide-worksheet .secondary svg { flex:none; }

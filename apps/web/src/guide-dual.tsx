@@ -22,7 +22,7 @@ export function DualHandoffWorksheet(){
   <h3>Model: nová příloha pouze u nabídky A</h3>
   <p>Na začátku jsou v tomto smyšleném příkladu interně zkontrolovány revize obou nabídek.</p>
   <div className="guide-actions">
-   <button className="secondary" type="button" onClick={()=>setStep((step+1)%3)}>{rechecked?'Resetovat cvičení':changed?'Znovu zkontrolovat revizi A':'Zveřejnit modelovou změnu A'}</button>
+   <button className="secondary" type="button" onClick={()=>setStep((step+1)%3)}>{rechecked?'Resetovat cvičení':changed?'Znovu zkontrolovat revizi A':'Nasimulovat novou revizi A'}</button>
   </div>
   <div role="status" aria-atomic="true">
    <p><strong>A · NEN:</strong> {changed?(rechecked?'Nová revize interně zkontrolována.':'Ověřit verzi. Původní kontrola se na novou přílohu nepřenáší.'):'Původní revize interně zkontrolována.'}</p>
