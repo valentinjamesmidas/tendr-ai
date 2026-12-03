@@ -26,3 +26,8 @@
 .manual-offer-portable > p:empty { margin:0; }
 .manual-offer-portable :is(.primary,.secondary) { min-width:0; max-width:100%; white-space:normal; text-align:left; }
 .manual-offer-portable button svg { flex:none; }
+
+.manual-offer-copy button { min-width:0; max-width:100%; white-space:normal; text-align:left; }
+.manual-offer-copy button svg { flex:none; }
+.manual-offer-copy p { flex-basis:100%; }
+.manual-offer-copy p:empty { position:absolute; }

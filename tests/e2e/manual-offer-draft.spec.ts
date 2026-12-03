@@ -73,7 +73,7 @@ test('a manual non-NEN offer has no API or storage side effects and exports an a
  expect(xml).toContain('b'.repeat(49700)+' KONEC DLOUHÉHO TEXTU');
  expect(await page.evaluate(text=>new DOMParser().parseFromString(text,'application/xml').querySelector('parsererror')===null,xml)).toBe(true);
  expect(xml).not.toContain('N006/');
- await expect(editor.getByRole('status')).toContainText('Word je připravený');
+ await expect(editor.getByText('Word je připravený.',{exact:false})).toBeVisible();
  expect(calls).toEqual([]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
@@ -183,4 +183,101 @@ for(const width of [320,1440])test(`local JSON round trip, rejection and explici
  expect(await storage()).toEqual(baseline);
  expect(allWrites).toEqual([]);
  expect(unexpectedLoads).toEqual([]);
+});
+
+for(const width of [320,1440])test(`manual draft copies only entered body or offers a keyboard fallback at ${width}px`,async({page,context})=>{
+ await page.setViewportSize({width,height:780});
+ if(width===1440)await context.grantPermissions(['clipboard-read','clipboard-write']);
+ else await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(new DOMException('Denied','NotAllowedError'))}});
+ });
+ await page.route('**/api/account',route=>route.fulfill({json:{customer}}));
+ await page.route('**/api/nen/analysis',route=>route.fulfill({json:{available:true}}));
+ await page.goto('/app/nova');
+ await page.waitForLoadState('networkidle');
+ const requests:string[]=[];
+ page.on('request',r=>requests.push(r.url()));
+ const storage=()=>page.evaluate(()=>({local:Object.entries(localStorage),session:Object.entries(sessionStorage)}));
+ const baseline=await storage();
+ await page.getByRole('button',{name:'Začít ruční nabídku'}).click();
+ const editor=page.getByRole('dialog',{name:'Ruční pracovní nabídka'});
+ const body=editor.getByRole('textbox',{name:'Text nabídky',exact:true});
+ const copy=editor.getByRole('button',{name:'Zkopírovat jen text nabídky'});
+ const text='  Čerstvá pracovní nabídka\nCena: čtyři tisíce Kč. <p>Neformátovat</p>  ';
+ await expect(copy).toBeDisabled();
+ await editor.getByRole('textbox',{name:'Název zakázky',exact:true}).fill('Interní název');
+ await editor.getByRole('textbox',{name:'Zadavatel (volitelné)'}).fill('Interní zadavatel');
+ await expect(copy).toBeDisabled();
+ if(width===1440)await page.evaluate(()=>navigator.clipboard.writeText('Původní obsah schránky'));
+ await body.fill(text);
+ if(width===1440)expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe('Původní obsah schránky');
+ await copy.focus();
+ await page.keyboard.press('Enter');
+ if(width===1440){
+  await expect(editor.getByText('Text nabídky je ve schránce.',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(text);
+ }else{
+  await expect(editor.getByText(/Prohlížeč schránku nezpřístupnil/)).toBeVisible();
+  const fallback=editor.getByRole('button',{name:'Označit text pro ruční kopírování'});
+  await page.keyboard.press('Tab');
+  await expect(fallback).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(body).toBeFocused();
+  expect(await body.evaluate((field:HTMLTextAreaElement)=>field.value.slice(field.selectionStart,field.selectionEnd))).toBe(text);
+  await expect(editor).toContainText('Kopírování nic nepodává.');
+ }
+ await expect(body).toHaveValue(text);
+ await body.fill('Upravený text nabídky');
+ await expect(editor.getByText(/Text nabídky je ve schránce|Prohlížeč schránku nezpřístupnil/)).toHaveCount(0);
+ if(width===1440)expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(text);
+ expect(await editor.evaluate(element=>element.scrollWidth<=element.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ expect(await storage()).toEqual(baseline);
+ expect(requests).toEqual([]);
+});
+
+test('editing a pending clipboard snapshot or importing a JSON backup never reports that the current text was copied',async({page})=>{
+ await page.addInitScript(()=>{
+  let resolveCopy=()=>{};
+  const writes:string[]=[];
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:(text:string)=>{
+   writes.push(text);
+   return new Promise<void>(resolve=>{resolveCopy=resolve;});
+  }}});
+  Object.defineProperty(window,'offerClipboardTest',{value:{writes,complete:()=>resolveCopy()}});
+ });
+ await page.route('**/api/account',route=>route.fulfill({json:{customer}}));
+ await page.route('**/api/nen/analysis',route=>route.fulfill({json:{available:true}}));
+ await page.goto('/app/nova');
+ await page.getByRole('button',{name:'Začít ruční nabídku'}).click();
+ const editor=page.getByRole('dialog',{name:'Ruční pracovní nabídka'});
+ const body=editor.getByRole('textbox',{name:'Text nabídky',exact:true});
+ const copy=editor.getByRole('button',{name:'Zkopírovat jen text nabídky'});
+ const notice=editor.getByText('Text nabídky je ve schránce.',{exact:true});
+ const complete=()=>page.evaluate(()=>{
+  const hooks=Reflect.get(window,'offerClipboardTest') as {writes:string[];complete:()=>void};
+  hooks.complete();
+  return [...hooks.writes];
+ });
+ await body.fill('První text.');
+ await copy.click();
+ await expect(copy).toBeDisabled();
+ await body.fill('Druhá verze.');
+ await expect(copy).toBeDisabled();
+ expect(await complete()).toEqual(['První text.']);
+ await expect(copy).toBeEnabled();
+ await expect(notice).toHaveCount(0);
+ await copy.click();
+ expect(await complete()).toEqual(['První text.','Druhá verze.']);
+ await expect(notice).toBeVisible();
+
+ const picker=page.waitForEvent('filechooser');
+ await editor.getByRole('button',{name:'Vybrat zálohu JSON'}).click();
+ const backup={format:'tendr-manual-offer',version:1,draft:{title:'',reference:'',authority:'',body:'Třetí text ze zálohy.'}};
+ await (await picker).setFiles({name:'zkusebni-zaloha.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await editor.getByRole('button',{name:'Nahradit návrh ze souboru'}).click();
+ await expect(body).toHaveValue(backup.draft.body);
+ await expect(notice).toHaveCount(0);
+ expect(await complete()).toEqual(['První text.','Druhá verze.']);
+ await expect(editor).toContainText('další úpravy ji nemění');
 });
