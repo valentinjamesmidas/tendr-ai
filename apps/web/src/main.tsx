@@ -18,6 +18,7 @@ import './styles.css';
 
 const GuidesPage = lazy(() => import('./guides-page'));
 const OfferToolsPage = lazy(() => import('./offer-tools'));
+const PublicOfferExamplePage = lazy(() => import('./public-offer-example'));
 
 const offerPrice = new Intl.NumberFormat('cs-CZ', {
  style: 'currency',
@@ -222,6 +223,7 @@ const queryClient=new QueryClient({defaultOptions:{queries:{retry:false}}});
 createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Routes>
  <Route path={toolsPath} element={<Suspense fallback={<p role="status">Načítáme nástroje…</p>}><OfferToolsPage/></Suspense>}/>
  <Route path="/mapa-priloh" element={<React.Suspense fallback={<p role="status">Načítám mapu příloh…</p>}><AttachmentMapPage/></React.Suspense>}/>
+ <Route path="/ukazka-nabidky" element={<Suspense fallback={<p role="status">Načítáme ukázku…</p>}><PublicOfferExamplePage/></Suspense>}/>
  <Route path="/ukazka-nabidky/tisk" element={<SampleOffer exportView onStart={()=>{}} onDownload={()=>{}}/>}/>
  <Route path={privacyPath} element={<PrivacyNotice/>}/>
  <Route path="/porovnani-zmen" element={<React.Suspense fallback={<p role="status">Načítám porovnání…</p>}><TenderChangesPage/></React.Suspense>}/>
