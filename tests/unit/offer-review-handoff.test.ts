@@ -31,6 +31,8 @@ describe('internal offer review handoff',()=>{
   expect(text).toContain('Podklad: Výzva.pdf\nIdentifikátor souboru: original-2\nIdentifikátor dokumentu: zd-1\nVerze v analýze: verze 2\nUmístění: str. 7\nCitace zaznamenaná v analýze:\n'+quoted);
   expect(text).toContain('Přečteno částečně: Příloha.pdf');
   expect(text).toContain('Mezera uvedená v analýze: Zkontrolujte vysvětlení č. 2.');
+  expect(text).toContain('Ověřte v originálu stav řízení, platnou lhůtu a předepsaný kanál; tento přehled nic nepodává.');
+  expect(text).not.toContain('podat jej v NEN');
   expect(text).toContain('nikoli nabídka k podání');
  });
  it('does not attach a mismatched or ambiguous source and never infers all clear',()=>{

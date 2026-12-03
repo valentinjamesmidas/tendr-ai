@@ -64,7 +64,7 @@ export function buildOfferReviewHandoff(report:NenAnalysis,completed:readonly st
   if(!open.length)add('Žádný nezaškrtnutý krok v tomto seznamu. Nejde o potvrzení připravenosti.');
   for(const item of open){
    field('K ověření',item.title);
-   field('Další krok',item.task);
+   field('Další krok',item.id==='submit'?'Ověřte v originálu stav řízení, platnou lhůtu a předepsaný kanál; tento přehled nic nepodává.':item.task);
    for(const evidence of item.evidence??[]){
     const matches=report.bibliography.filter(source=>source.id===evidence.documentId&&source.version===evidence.version);
     if(matches.length===1){

@@ -56,6 +56,8 @@ for(const width of [320,1440])test(`downloads the current internal review handof
  expect(text.match(/^Otevřené kroky:/gm)).toEqual(['Otevřené kroky:']);
  expect(text).toContain('Přečteno částečně: Příloha.pdf');
  expect(text).toContain('Mezera uvedená v analýze: Zkontrolujte vysvětlení č. 2.');
+ expect(text).toContain('Ověřte v originálu stav řízení, platnou lhůtu a předepsaný kanál; tento přehled nic nepodává.');
+ expect(text).not.toContain('podat jej v NEN');
  expect(text).not.toContain('K ověření: Prověřit úplnost podkladů');
  expect(text).not.toContain(offer.draft);
  expect(text).not.toContain(account.email);
