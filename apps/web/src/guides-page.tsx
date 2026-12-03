@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ClipboardList, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { PricingCases, PricingScenarios, PricingWorksheet } from './guide-pricing';
+import { pricingSlug } from './guide-pricing-content';
 import { guides, sampleNen } from './guides-content';
 import { guidesPath } from './guides-route';
 import { toolsPath } from './tools-route';
@@ -67,6 +69,7 @@ export default function GuidesPage() {
  const guide = guides.find(entry => path === `${guidesPath}/${entry.slug}`);
  const hub = path === guidesPath;
  const isAmendments = guide?.slug === amendmentsSlug;
+ const isPricing = guide?.slug === pricingSlug;
  const heading = guide?.title ?? (hub ? metadata.pages[guidesPath].title : 'Tento návod jsme nenašli');
  const description = guide?.summary ?? metadata.pages[guidesPath].description;
  useEffect(() => {
@@ -106,6 +109,9 @@ export default function GuidesPage() {
      {item.points && <ul>{item.points.map(point => <li key={point}>{point}</li>)}</ul>}
      {item.id==='tabulka' && <a className="secondary guide-template-button" href={template} download><ArrowDownToLine size={17} aria-hidden="true"/> Stáhnout kontrolní seznam (Markdown)</a>}
      {item.id==='tabulka' && <Link className="guide-action-link" to="/mapa-priloh">Otevřít pracovní mapu příloh <ArrowRight size={15} aria-hidden="true"/></Link>}
+     {item.id==='scenare-ceny' && <PricingScenarios/>}
+     {item.id==='historicke-ceny-it' && <PricingCases/>}
+     {item.id==='cenova-sablona' && <PricingWorksheet/>}
      {item.id==='priklad' && <EvidenceTable/>}
      {item.id==='historicky-priklad' && <AmendmentExample/>}
      {item.id==='evidence-zmen' && <><AmendmentWorksheet/><Link className="guide-action-link" to="/porovnani-zmen">Porovnat dvě znění <ArrowRight size={15} aria-hidden="true"/></Link></>}
@@ -115,9 +121,9 @@ export default function GuidesPage() {
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    {!isAmendments && <SampleAside/>}
+    {!isAmendments && !isPricing && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     {isAmendments ? <Link className="primary" to={checklistRoute}>Projděte kontrolní seznam před podáním <ArrowRight size={17} aria-hidden="true"/></Link> : <>
+     {isPricing ? <Link className="primary" to="/ukazka-nabidky">Otevřít editovatelnou ukázku IT nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isAmendments ? <Link className="primary" to={checklistRoute}>Projděte kontrolní seznam před podáním <ArrowRight size={17} aria-hidden="true"/></Link> : <>
       <Link className="primary" to="/#nabidka">Začít přípravu nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={`${guidesPath}/${guides.find(entry => entry.slug!==guide.slug)?.slug}`}>Další návod <ArrowRight size={16} aria-hidden="true"/></Link>
      </>}
