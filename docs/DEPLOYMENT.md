@@ -45,3 +45,7 @@ The app requests delegated send permission. Gmail also requests email identity t
 ## Public sample and archived analyses
 
 The sample viewer and PDF use the model bid data in `apps/web/src/real-offer-example.ts`. Generate the A4 PDF from `/ukazka-nabidky/tisk` after changing the contents or typography. The public archived reports under `apps/web/public/nen-examples/` contain reviewed findings with quotations and original source locators. Preserve the checked-at date and show scope limits when updating them.
+
+## Public editorial guides
+
+The guide UI and article copy load as a separate JavaScript/CSS chunk. The web build also emits one HTML shell per public guide route with its title and description present in the first HTML response. The article body still renders in the SPA. The Worker’s default Static Assets HTML handling matches the extensionless routes to these HTML files; its SPA fallback still handles other routes. No canonical domain is assumed. When adding another guide, add its unique title and description to `apps/web/src/guides-meta.json` and use those values in the guide content. See [Cloudflare HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/).

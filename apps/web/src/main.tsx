@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,11 +8,16 @@ import { customerAccountSchema, nenAnalysisSchema, singleOfferPriceMinor, type C
 import { createOfferDraft, getOfferRequirements } from './offer-draft';
 import { OfferPackage } from './offer-package';
 import { Landing } from './landing';
+import { guidesPath } from './guides-route';
+import { toolsPath } from './tools-route';
 import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SubscriptionDialog } from './customer-workflows';
 import { SampleOffer } from './sample-offer';
 import { BillingDetails, PrivacyNotice, privacyPath } from './privacy';
 import '@fontsource-variable/geist';
 import './styles.css';
+
+const GuidesPage = lazy(() => import('./guides-page'));
+const OfferToolsPage = lazy(() => import('./offer-tools'));
 
 const offerPrice = new Intl.NumberFormat('cs-CZ', {
  style: 'currency',
@@ -21,6 +26,7 @@ const offerPrice = new Intl.NumberFormat('cs-CZ', {
 }).format(singleOfferPriceMinor / 100);
 const accountQueryKey=['customer-account'] as const;
 const publishedReports=new Map([['N006/26/V00015697','15697'],['N006/26/V00034418','34418']]);
+const AttachmentMapPage=React.lazy(()=>import('./attachment-map'));
 
 const categories: Record<string,string> = {all:'Všechny oblasti',financial:'Finanční',legal:'Smluvní',technical:'Technická',chronological:'Termíny',qualification:'Kvalifikace',conflict:'Rozpory'};
 const severity: Record<string,string> = {critical:'Kritické',high:'Vysoké',medium:'Střední',low:'Nízké'};
@@ -32,6 +38,7 @@ const date = (s:string) => new Intl.DateTimeFormat('cs-CZ',{dateStyle:'long'}).f
 function download(name:string,content:string,type='text/plain;charset=utf-8'){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function App(){
  const navigate=useNavigate();const location=useLocation();const [error,setError]=useState('');
+ const isGuide=location.pathname===guidesPath||location.pathname.startsWith(`${guidesPath}/`);
  const queryClient=useQueryClient();
  const accountQuery=useQuery({queryKey:accountQueryKey,queryFn:async ({signal})=>{
   const response=await fetch('/api/account',{signal});
@@ -138,6 +145,8 @@ function App(){
     <Link to="/#ukazka-nabidky">Ukázka nabídky</Link>
      <Link to="/#analyza">Analýza</Link>
     <Link to="/#pricing">Ceník</Link>
+    <Link to={toolsPath}>Nástroje</Link>
+     <Link to={guidesPath} aria-current={isGuide?'page':undefined}>Průvodce</Link>
    </nav>
    <div className="customer-account-controls">
     <button className="customer-account-button" type="button" onClick={()=>setAccountOpen(true)}>{customer?<><Coins size={16}/> {customer.credits} {customer.credits===1?'kredit':customer.credits>=2&&customer.credits<=4?'kredity':'kreditů'}</>:'Přihlásit se'}</button>
@@ -146,7 +155,7 @@ function App(){
   </div>
  </header>
  {tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
- {!tender?<Landing
+ {isGuide?<Suspense fallback={<main className="workspace" id="obsah"><p role="status">Načítáme průvodce…</p></main>}><GuidesPage/></Suspense>:!tender?<Landing
   price={offerPrice}
   onOpenAnalysisExample={openAnalysisExample}
   exampleReport={exampleReport}
@@ -183,7 +192,7 @@ function App(){
   <div className="offer-footer-identity"><button className="brand footer-brand" onClick={home}>tendr<span>.ai</span></button>
   <p>AI příprava nabídek pro veřejné zakázky</p></div>
   <BillingDetails/>
-  <div className="footer-links"><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
+  <div className="footer-links"><Link to={toolsPath}>Nástroje</Link><Link to={guidesPath}>Průvodce</Link><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
  </footer>
  {sampleOpen&&<SampleOfferDialog onClose={()=>setSampleOpen(false)} onStart={()=>{
   setSampleOpen(false);navigate('/#nabidka');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
@@ -208,9 +217,13 @@ function App(){
  {source&&<div className="modal-backdrop" onClick={()=>setSource(null)}><section className="modal source-modal" role="dialog" aria-modal="true" aria-labelledby="source-title" onClick={e=>e.stopPropagation()}><button className="close" aria-label="Zavřít zdroj" onClick={()=>setSource(null)}><X size={21}/></button><div className="eyebrow">INSPEKTOR ZDROJE · SYNTETICKÝ DOKUMENT</div><h2 id="source-title">{source.name}</h2><p className="subtle">Verze {source.version} · {source.locator}</p><pre>{source.content}</pre><button className="secondary" onClick={()=>download(`${source.id}.md`,source.content,'text/markdown;charset=utf-8')}><Download size={16}/> Stáhnout text zdroje</button></section></div>}
  </>;
 }
+const TenderChangesPage=React.lazy(()=>import('./tender-changes'));
 const queryClient=new QueryClient({defaultOptions:{queries:{retry:false}}});
 createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Routes>
+ <Route path={toolsPath} element={<Suspense fallback={<p role="status">Načítáme nástroje…</p>}><OfferToolsPage/></Suspense>}/>
+ <Route path="/mapa-priloh" element={<React.Suspense fallback={<p role="status">Načítám mapu příloh…</p>}><AttachmentMapPage/></React.Suspense>}/>
  <Route path="/ukazka-nabidky/tisk" element={<SampleOffer exportView onStart={()=>{}} onDownload={()=>{}}/>}/>
  <Route path={privacyPath} element={<PrivacyNotice/>}/>
+ <Route path="/porovnani-zmen" element={<React.Suspense fallback={<p role="status">Načítám porovnání…</p>}><TenderChangesPage/></React.Suspense>}/>
  <Route path="*" element={<App/>}/>
 </Routes></BrowserRouter></QueryClientProvider></React.StrictMode>);

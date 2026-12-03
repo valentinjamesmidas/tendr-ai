@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, Check, ClipboardCheck, Coins, Download, FileT
 import { analysisCreditPriceMinor, customerAccountSchema, plans, singleOfferPriceMinor, subscriptionReceiptSchema, type CustomerAccount, type NenAnalysis, type PurchaseSelection } from '@tendr/schemas';
 import { SampleOffer } from './sample-offer';
 import { privacyPath, privacyVersion } from './privacy';
+import { OfferDocxDownload } from './offer-docx-download';
 import { OfferMail } from './offer-mail';
 import './customer-workflows.css';
 
@@ -99,6 +100,7 @@ export function LiveOfferDialog({ report, open, onClose, onOrder }: {
    {view==='mail'&&<OfferMail report={report} draft={draft}/>}
   </div>
   <footer className="customer-dialog-actions">
+   <OfferDocxDownload draft={draft} reference={report.reference}/>
    <button type="button" className="secondary" onClick={downloadDraft} disabled={!draft.trim()}><Download size={17}/> Stáhnout návrh</button>
    <button type="button" className="primary" onClick={onOrder}>Objednat přípravu <ArrowRight size={17}/></button>
   </footer>

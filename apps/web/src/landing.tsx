@@ -7,6 +7,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { analysisCreditPriceMinor, type NenAnalysis } from '@tendr/schemas';
 import { NenIntake } from './nen-analysis';
 import { parseNenInput } from './nen-reference';
+import { guidesPath } from './guides-route';
 import './landing.css';
 
 interface LandingProps {
@@ -118,6 +119,11 @@ export function Landing({
       </div>
     </div>
 
+    <aside className="offer-compare-link site-width" aria-label="Pracovní pomůcka">
+      <div><strong>Máte dvě verze zadání?</strong><p>Zjistěte, které řádky přibyly nebo zmizely. Bez přihlášení a nahrávání souborů.</p></div>
+      <Link to="/porovnani-zmen" className="secondary">Porovnání změn <ArrowRight size={16} aria-hidden="true"/></Link>
+    </aside>
+
     <section className="offer-sample site-width" id="ukazka-nabidky" aria-labelledby="offer-sample-title">
       <div className="offer-sample-cover" aria-hidden="true">
         <div><FileText size={28}/><span>UKÁZKOVÝ DOKUMENT</span></div>
@@ -128,6 +134,7 @@ export function Landing({
         <h2 id="offer-sample-title">Prohlédněte si celý výstup</h2>
         <p>Na skutečné zakázce Ministerstva pro místní rozvoj uvidíte, jak může vypadat krycí list, harmonogram, cenová tabulka a seznam příloh. Dodavatel i ceny jsou modelové.</p>
         <button className="secondary" type="button" onClick={onOpenExample}>Otevřít ukázkovou nabídku <ArrowUpRight size={17} aria-hidden="true"/></button>
+        <p><Link className="offer-text-action" to="/mapa-priloh">Sestavit vlastní mapu příloh <ArrowRight size={15} aria-hidden="true"/></Link></p>
       </div>
     </section>
 
@@ -159,6 +166,11 @@ export function Landing({
           </button></li>)}
         </ul>
       </div>
+    </section>
+
+    <section className="home-guide-link site-width" aria-labelledby="home-guide-title">
+      <div><h2 id="home-guide-title">Připravujete nabídku poprvé?</h2><p>Projděte si postup přípravy v NEN a stáhněte si kontrolní seznam pro finální dokumenty.</p></div>
+      <Link to={guidesPath} className="secondary">Otevřít průvodce <ArrowRight size={17} aria-hidden="true"/></Link>
     </section>
 
     <section className="offer-faq site-width" id="faq" aria-labelledby="offer-faq-title">

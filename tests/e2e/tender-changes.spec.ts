@@ -1,0 +1,52 @@
+import { expect,test } from '@playwright/test';
+
+test('compares pasted tender versions privately and keeps long inputs within screen width',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ await page.goto('/');
+ await page.getByRole('link',{name:'Porovnání změn'}).click();
+ await expect(page).toHaveURL(/\/porovnani-zmen$/);
+ await expect(page.getByRole('heading',{name:'Porovnání změn'})).toBeVisible();
+ const original=page.getByRole('textbox',{name:'Původní znění'});
+ const revised=page.getByRole('textbox',{name:'Nové znění'});
+ const compare=page.getByRole('button',{name:'Porovnat texty'});
+ const changes=page.getByRole('table',{name:'Porovnání řádků'});
+ const requests:string[]=[];
+ page.on('request',request=>requests.push(request.url()));
+ await expect(compare).toBeDisabled();
+ await page.getByRole('button',{name:'Vyzkoušet ukázku'}).click();
+ await expect(original).toHaveValue(/dvě reference/u);
+ await page.getByRole('button',{name:'Vyčistit texty'}).click();
+ await expect(revised).toHaveValue('');
+
+ await original.fill('Část zadání\nPŮVODNÍ TAJNÝ TEXT\nVšichni podepisují.');
+ const line='Obsah-'+'Ž'.repeat(220);
+ const html='<img src="https://invalid.example/test-compare">\n';
+ await revised.fill('Část zadání\n'+html+line+'\nVšichni podepisují.');
+ await compare.click();
+ await expect(page.getByRole('status')).toHaveText('Přidáno 2, odebráno 1, beze změny 2.');
+ await expect(page.getByRole('heading',{name:'Výsledek porovnání'})).toBeFocused();
+ await expect(changes.locator('tbody tr')).toHaveCount(3);
+ await expect(changes).toContainText('PŮVODNÍ TAJNÝ TEXT');
+ await expect(changes).toContainText('<img src="https://invalid.example/test-compare">');
+ await expect(changes.locator('img')).toHaveCount(0);
+ await expect(changes.getByText('Obsah-', {exact:false})).toBeVisible();
+ await expect(changes.getByText('Všichni podepisují.')).toHaveCount(0);
+ await page.getByRole('checkbox',{name:'Zobrazit i nezměněné'}).check();
+ await expect(changes.locator('tbody tr')).toHaveCount(5);
+ expect(await changes.evaluate(table=>table.scrollWidth<=table.clientWidth+1)).toBe(true);
+ const resultRegion=page.getByRole('region',{name:'Přehled řádků'});
+ expect(await resultRegion.evaluate(region=>region.scrollWidth<=region.clientWidth+1)).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+
+ await revised.fill('a'.repeat(24_001));
+ await expect(page.getByRole('alert')).toContainText('obsah nebyl zkrácen');
+ await expect(revised).toHaveValue(/Obsah-/);
+ await expect(compare).toBeDisabled();
+ await expect(changes).toHaveCount(0);
+ expect(requests).toEqual([]);
+ await page.reload();
+ await expect(original).toHaveValue('');
+ await expect(revised).toHaveValue('');
+ await page.getByRole('link',{name:'Zpět na tendr.ai'}).click();
+ await expect(page).toHaveURL(/\/$/);
+});

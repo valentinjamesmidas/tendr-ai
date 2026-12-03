@@ -201,3 +201,16 @@ body .nen-intake .reference-field .primary { min-height:48px; padding-inline:14p
 @media(max-width:410px) {
   body .site-footer { grid-template-columns:minmax(0,1fr); gap:12px; }
 }
+
+.home-guide-link { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:20px; align-items:center; padding-block:clamp(28px,5vw,58px); border-top:1px solid var(--bid-line); }
+.home-guide-link h2 { font-size:clamp(1.55rem,3.2vw,2.8rem); max-width:24ch; }
+.home-guide-link p { max-width:55ch; margin-top:8px; }
+.home-guide-link .secondary { justify-self:end; }
+@media (max-width:760px) {
+ .home-guide-link { grid-template-columns:minmax(0,1fr); }
+ .home-guide-link .secondary { justify-self:start; }
+}
+.offer-compare-link { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; padding: 15px 18px; margin-block: 0 25px; border: 1px solid #cedccf; border-radius: 12px; background: #f1f5ec; }
+.offer-compare-link strong { font-size: 1.05rem; }
+.offer-compare-link p { font-size: .88rem; color: #4a6355; }
+.offer-compare-link a { text-decoration: none; min-height: 40px; }
