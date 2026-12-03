@@ -3,8 +3,9 @@ import {
  ArrowRight, ArrowUpRight, CalendarClock, Check, ChevronDown, CircleAlert, Download, FileCheck2,
  FilePenLine, FileSearch, FileText, ListChecks, LoaderCircle, Search, ShieldAlert, TriangleAlert, X,
 } from 'lucide-react';
-import { nenAnalysisEventSchema, referenceSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding } from '@tendr/schemas';
+import { nenAnalysisEventSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding } from '@tendr/schemas';
 import { AnalysisChecklist } from './analysis-checklist';
+import { parseNenInput } from './nen-reference';
 import './nen-analysis.css';
 
 const categories: Record<NenFinding['category'],string> = {
@@ -249,6 +250,7 @@ export function NenReport({report,onCreateOffer,sample=false,saved=false,onClose
 }
 
 interface NenIntakeProps {
+ offerMode?:boolean;
  onCreateOffer:CreateOffer;
  onOpenAccount?:()=>void;
  onOpenPricing?:()=>void;
@@ -257,7 +259,7 @@ interface NenIntakeProps {
  onCloseExample?:()=>void;
 }
 
-export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisFinished,exampleReport,onCloseExample}:NenIntakeProps) {
+export function NenIntake({offerMode=false,onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisFinished,exampleReport,onCloseExample}:NenIntakeProps) {
  const [reference,setReference] = useState('');
  const [available,setAvailable] = useState<boolean|null>(null);
  const [indexedThrough,setIndexedThrough] = useState<string|null>(null);
@@ -287,10 +289,10 @@ export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisF
  async function submit(event:FormEvent<HTMLFormElement>) {
   event.preventDefault();
   if (active.current) return;
-  const parsed = referenceSchema.safeParse(reference.trim().toUpperCase().replaceAll('-','/'));
+  const parsed = parseNenInput(reference);
   if (!parsed.success) {
    setReport(null);
-   setError({message:'Zadejte číslo ve formátu N006/26/V00018665.'});
+   setError({message:'Zadejte číslo ve formátu N006/26/V00018665 nebo platný odkaz z NEN.'});
    return;
   }
   const controller = new AbortController();
@@ -300,7 +302,9 @@ export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisF
   setReport(null);
   setProgress({type:'progress',stage:'locating',detail:'Spouštíme analýzu zakázky.'});
   try {
-   setReport(await requestAnalysis(parsed.data,controller.signal,setProgress));
+   const result = await requestAnalysis(parsed.data,controller.signal,setProgress);
+   setReport(result);
+   if(offerMode)onCreateOffer(result);
   } catch (failure) {
    if (!controller.signal.aborted) setError({
     reference:parsed.data,
@@ -318,10 +322,10 @@ export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisF
 
  return <div className="nen-intake">
   <form className="reference-form" onSubmit={submit}>
-   <label htmlFor="reference">Číslo veřejné zakázky</label>
+   <label htmlFor="reference">Číslo veřejné zakázky <span className="bid-noto-select">nebo odkaz z NEN</span></label>
    <div className="reference-field">
-    <div className="reference-input"><Search size={18}/><input id="reference" value={reference} onChange={event=>setReference(event.target.value)} placeholder="N006/26/V00018665" autoComplete="off" maxLength={20} disabled={!!progress}/></div>
-    <button className="primary" type="submit" disabled={!!progress}>Zanalyzovat zakázku <ArrowRight size={17}/></button>
+    <div className="reference-input"><Search size={18}/><input id="reference" value={reference} onChange={event=>setReference(event.target.value)} placeholder="N006/26/V00018665" autoComplete="off" maxLength={256} disabled={!!progress}/></div>
+    <button className="primary" type="submit" disabled={!!progress}>{offerMode?'Zpracovat podklady k nabídce':'Zanalyzovat zakázku'} <ArrowRight size={17}/></button>
    </div>
   </form>
   {available===false&&<p className="nen-availability">Živá analýza čeká na připojení zdroje příloh. <a href="#ukazky">Vyzkoušejte ukázku.</a></p>}
@@ -337,7 +341,7 @@ export function NenIntake({onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisF
   {error&&(error.status===401||error.status===402?<div className="nen-form-message">
    <p role="alert">{error.message}</p>
    {error.status===401&&onOpenAccount&&<button type="button" className="primary" onClick={onOpenAccount}>Přihlásit se <ArrowRight size={17}/></button>}
-   {error.status===402&&(onOpenPricing?<button type="button" className="primary" onClick={onOpenPricing}>Koupit kredit <ArrowRight size={17}/></button>:<a className="primary" href="#pricing">Zobrazit ceník <ArrowRight size={17}/></a>)}
+   {error.status===402&&(onOpenPricing?<button type="button" className="primary" onClick={onOpenPricing}>Poptat kredit <ArrowRight size={17}/></button>:<a className="primary" href="#pricing">Zobrazit ceník <ArrowRight size={17}/></a>)}
   </div>:<div className="error" role="alert">
    {error.message}
    {error.reference&&<a className="nen-portal-link" href={`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${error.reference.replaceAll('/','-')}`} target="_blank" rel="noreferrer">Zobrazit detail v NEN <ArrowUpRight size={15}/></a>}

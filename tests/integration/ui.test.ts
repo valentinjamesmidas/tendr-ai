@@ -11,10 +11,10 @@ beforeAll(async()=>{
 });
 it('prepares a sourced requirements matrix and hands off the bid after simulated review',async()=>{
  const user=userEvent.setup();
- await screen.findByRole('heading',{name:/Nabídka na klíč/});
- expect(screen.getByText(/9\s999\sKč za nabídku/)).toBeTruthy();
- await user.type(screen.getByLabelText('Číslo veřejné zakázky'),'invalid');
- await user.click(screen.getByRole('button',{name:'Zanalyzovat zakázku'}));
+ await screen.findByRole('heading',{name:/Nabídky do veřejných zakázek s pomocí AI/});
+ expect(screen.getByText(/9\s999\sKč/, {exact:true})).toBeTruthy();
+ await user.type(screen.getByLabelText(/Číslo veřejné zakázky/),'invalid');
+ await user.click(screen.getByRole('button',{name:'Zpracovat podklady k nabídce'}));
  expect((await screen.findByRole('alert')).textContent).toContain('N006');
  window.history.pushState(null,'','/?reference=N006%2F26%2FV00018665');
  window.dispatchEvent(new PopStateEvent('popstate'));
