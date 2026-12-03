@@ -8,10 +8,10 @@ import { analysisCreditPriceMinor, type NenAnalysis } from '@tendr/schemas';
 import { NenIntake } from './nen-analysis';
 import { parseNenInput } from './nen-reference';
 import { guidesPath } from './guides-route';
+import { OfferStory } from './offer-story';
 import './landing.css';
 
 interface LandingProps {
-  price: string;
   onCreateOffer: (report: NenAnalysis) => void;
   onSelectOffer: (reference: string) => void;
   onOpenExample: () => void;
@@ -29,11 +29,6 @@ const creditPrice = new Intl.NumberFormat('cs-CZ', {style:'currency',currency:'C
 const examples = [
   { reference: 'N006/26/V00015697', title: 'Externí evaluace pro projekt Obec pro všechny', kind: 'Evaluace projektu', icon: ClipboardCheck },
   { reference: 'N006/26/V00034418', title: 'Očkování proti virové hepatitidě A', kind: 'Zdravotní služby', icon: HeartPulse },
-];
-const steps = [
-  ['Vložte zakázku z NEN', 'Načteme veřejně dostupné podklady. Co chybí nebo je nečitelné, označíme k ověření.'],
-  ['Upravte pracovní nabídku', 'Z požadavků vznikne návrh k úpravě a seznam dokladů. U důležitých bodů vidíte, odkud pocházejí.'],
-  ['Zkontrolujte a stáhněte', 'Doplňte firemní údaje, cenu a formuláře zadavatele. Podpis a podání zůstávají na vás.'],
 ];
 
 function ProposalVisual({ onOpenExample }: { onOpenExample: () => void }) {
@@ -67,7 +62,7 @@ function ProposalVisual({ onOpenExample }: { onOpenExample: () => void }) {
 }
 
 export function Landing({
-  price, onCreateOffer, onSelectOffer, onOpenAnalysisExample, exampleReport, exampleError,
+  onCreateOffer, onSelectOffer, onOpenAnalysisExample, exampleReport, exampleError,
   onCloseExample, onOpenExample, onOpenAccount, onBuyCredit, onAnalysisFinished,
 }: LandingProps) {
   const { hash } = useLocation();
@@ -88,19 +83,14 @@ export function Landing({
         <p>Z podkladů v NEN připravíte upravitelný návrh nabídky a seznam dokladů. U každého doloženého požadavku vidíte zdroj a víte, co ještě doplnit.</p>
         <div className="offer-hero-actions">
           <Link className="primary" to="/#nabidka">Začít přípravu nabídky <ArrowRight size={18} aria-hidden="true"/></Link>
-          <a className="offer-text-action" href="#ukazka-nabidky">Prohlédnout ukázku <ArrowDown size={16} aria-hidden="true"/></a>
+          <a className="offer-text-action" href="#postup">Jak příprava funguje <ArrowDown size={16} aria-hidden="true"/></a>
         </div>
         <p className="offer-note">Pro české dodavatele. Návrh kontrolujete a podáváte vy.</p>
       </div>
       <ProposalVisual onOpenExample={onOpenExample}/>
     </section>
 
-    <section className="offer-method site-width" id="postup" aria-labelledby="offer-method-title">
-      <div><h2 id="offer-method-title">Od zadání k vlastní nabídce</h2><p>Analýza je první krok. Jejím výsledkem jsou podklady, se kterými rovnou pracujete v nabídce.</p></div>
-      <ol>
-        {steps.map(([title, detail], i) => <li key={title}><span className="method-index" aria-hidden="true">{i + 1}</span><div><h3>{title}</h3><p>{detail}</p></div></li>)}
-      </ol>
-    </section>
+    <OfferStory/>
 
     <div className="offer-station">
       <div className="site-width">
@@ -119,22 +109,18 @@ export function Landing({
       </div>
     </div>
 
-    <aside className="offer-compare-link site-width" aria-label="Pracovní pomůcka">
-      <div><strong>Máte dvě verze zadání?</strong><p>Zjistěte, které řádky přibyly nebo zmizely. Bez přihlášení a nahrávání souborů.</p></div>
-      <Link to="/porovnani-zmen" className="secondary">Porovnání změn <ArrowRight size={16} aria-hidden="true"/></Link>
-    </aside>
-
     <section className="offer-sample site-width" id="ukazka-nabidky" aria-labelledby="offer-sample-title">
       <div className="offer-sample-cover" aria-hidden="true">
         <div><FileText size={28}/><span>UKÁZKOVÝ DOKUMENT</span></div>
         <strong>Nabídka<br/>k&nbsp;zakázce</strong>
-        <span>N006/26/V00015697</span>
+        <span>P26V00002347 · SPÚ</span>
       </div>
       <div>
-        <h2 id="offer-sample-title">Prohlédněte si celý výstup</h2>
-        <p>Na skutečné zakázce Ministerstva pro místní rozvoj uvidíte, jak může vypadat krycí list, harmonogram, cenová tabulka a seznam příloh. Dodavatel i ceny jsou modelové.</p>
+        <h2 id="offer-sample-title">Upravte ukázku a stáhněte si ji ve Wordu</h2>
+        <p>Na skutečné ukončené zakázce Státního pozemkového úřadu uvidíte požadavky, původní zdroje, chybějící údaje a tři části pracovního návrhu. Úpravy nemusíte nikam nahrávat.</p>
+        <Link className="primary" to="/ukazka-nabidky">Vyzkoušet ukázku s exportem DOCX <ArrowRight size={17} aria-hidden="true"/></Link>
+        <p>Chcete vidět i formát hotového dokumentu? Otevřete odlišnou modelovou ukázku MMR. Dodavatel a ceny v ní jsou smyšlené.</p>
         <button className="secondary" type="button" onClick={onOpenExample}>Otevřít ukázkovou nabídku <ArrowUpRight size={17} aria-hidden="true"/></button>
-        <p><Link className="offer-text-action" to="/mapa-priloh">Sestavit vlastní mapu příloh <ArrowRight size={15} aria-hidden="true"/></Link></p>
       </div>
     </section>
 
@@ -143,7 +129,7 @@ export function Landing({
         <div><h2 id="offer-pricing-title">Příprava nabídky s asistencí</h2>
           <p>Pošlete poptávku. Rozsah a termín přípravy potvrdíme po domluvě. Formulář nezahajuje online platbu.</p>
         </div>
-        <div className="price-action"><strong>{price}</strong><span>za nabídku · bez provize z výhry</span>
+        <div className="price-action">
           <form onSubmit={requestQuote} className="offer-quote-form" noValidate>
             <label htmlFor="offer-quote-reference">Číslo NEN nebo odkaz pro poptávku</label>
             <input id="offer-quote-reference" value={quoteReference} onChange={event => { setQuoteReference(event.target.value); setQuoteError(false); }} placeholder="N006/26/V00015697" required maxLength={256} aria-invalid={quoteError || undefined} aria-describedby={quoteError ? 'offer-quote-error' : undefined}/>
@@ -168,16 +154,23 @@ export function Landing({
       </div>
     </section>
 
-    <section className="home-guide-link site-width" aria-labelledby="home-guide-title">
-      <div><h2 id="home-guide-title">Připravujete nabídku poprvé?</h2><p>Projděte si postup přípravy v NEN a stáhněte si kontrolní seznam pro finální dokumenty.</p></div>
-      <Link to={guidesPath} className="secondary">Otevřít průvodce <ArrowRight size={17} aria-hidden="true"/></Link>
+    <section className="offer-extras site-width" aria-labelledby="home-guide-title">
+      <div><h2 id="home-guide-title">Když řešíte jen jeden krok</h2><p>Pomůcky můžete otevřít samostatně, i když ještě nemáte vlastní návrh.</p></div>
+      <ul>
+        <li><Link to="/nastroje">Všechny pracovní nástroje <ArrowRight size={17} aria-hidden="true"/></Link></li>
+        <li><Link to="/porovnani-zmen">Porovnání změn <ArrowRight size={17} aria-hidden="true"/></Link></li>
+        <li><Link to="/mapa-priloh">Sestavit vlastní mapu příloh <ArrowRight size={17} aria-hidden="true"/></Link></li>
+        <li><Link to={guidesPath}>Otevřít průvodce <ArrowRight size={17} aria-hidden="true"/></Link></li>
+      </ul>
     </section>
 
     <section className="offer-faq site-width" id="faq" aria-labelledby="offer-faq-title">
       <h2 id="offer-faq-title">Než začnete</h2>
       <div>
-        <details><summary>Co dostanu z vlastní zakázky?</summary><p>Upravitelný pracovní návrh, checklist a dostupné zdrojové pasáže. Návrh stáhnete v Markdownu. Ukázkové PDF je samostatný vzor formátu, ne export vaší vlastní nabídky.</p></details>
+        <details><summary>Co dostanu z vlastní zakázky?</summary><p>Upravitelný pracovní návrh, checklist a dostupné zdrojové pasáže. Pracovní text lze upravit a stáhnout. Původní formuláře zadavatele doplníte samostatně; nabídku za vás nepodepíšeme ani nepodáme.</p></details>
         <details><summary>Co když některý soubor chybí nebo je nečitelný?</summary><p>Výstup označí nepřečtené podklady a body k ruční kontrole. Vždy zkontrolujte aktuální znění dokumentace a případná vysvětlení zadavatele.</p></details>
+        <details><summary>Můžu si vyzkoušet úpravy bez vlastní zakázky?</summary><p>Ano. <Link to="/ukazka-nabidky">V ukázce z ukončené zakázky</Link> projdete zdroje, upravíte pracovní text a stáhnete DOCX. Změny v ukázce se neodesílají na server.</p></details>
+        <details><summary>Stačí mi stáhnout návrh a odeslat ho?</summary><p>Ne. Ověřte aktuální verzi zadání, použijte předepsané přílohy a zkontrolujte cenu i podpis. <Link to="/pruvodce/kontrolni-seznam-pred-podanim">Před podáním projděte kontrolní seznam.</Link></p></details>
         <details><summary>Podá tendr.ai nabídku za mě?</summary><p>Ne. Nabídku zkontrolujete, doplníte, podepíšete a podáte předepsaným způsobem vy.</p></details>
       </div>
     </section>
