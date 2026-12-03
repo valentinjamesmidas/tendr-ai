@@ -110,3 +110,14 @@
  body .topbar .brand{font-size:1.35rem}
  body .topbar .brand-mark{width:29px;height:29px;margin-right:5px}
 }
+
+.saas-first-run { margin-bottom:15px; background:var(--saas-tint); }
+.saas-first-run ol { margin:13px 0; padding-inline-start:1.55rem; }
+.saas-first-run li { padding-inline-start:4px; color:var(--saas-muted); line-height:1.48; }
+.saas-first-run li+li { margin-top:7px; }
+.saas-first-run li strong { color:var(--saas-ink); }
+.saas-first-run-actions { display:flex; flex-wrap:wrap; align-items:center; gap:5px 16px; }
+.saas-first-run-actions a { min-height:44px; }
+.saas-first-run-actions .primary { text-decoration:none; }
+.saas-intake .saas-start-note { margin-top:8px; }
+.saas-gate-card .saas-demo-back { display:flex; width:fit-content; min-height:44px; margin-top:5px; }

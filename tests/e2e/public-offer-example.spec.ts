@@ -47,5 +47,5 @@ test('historical public sample exports edited content and retains source provena
  await expect(editor).toHaveValue(/NÁZEV A VERZE ŘEŠENÍ/);
  await page.reload();
  await expect(page.getByRole('heading',{name:'Ukázková pracovní nabídka',level:1})).toBeVisible();
- await expect(page.getByRole('link',{name:'Začít přípravu vlastní nabídky'})).toHaveAttribute('href','/#nabidka');
+ await expect(page.getByRole('link',{name:'Začít přípravu vlastní nabídky'})).toHaveAttribute('href','/app/nova');
 });

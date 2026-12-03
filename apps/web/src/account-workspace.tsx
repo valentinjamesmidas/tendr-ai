@@ -1,13 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useLocation} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {ArrowDownToLine,ArrowRight,ArrowUpRight,Clock3,Coins,FileText,FolderOpen,Layers3,LayoutDashboard,Plus,Search,ShieldCheck,UserRound} from 'lucide-react';
 import {savedOfferListSchema,savedOfferSchema,maxSavedOffers,type CustomerAccount,type NenAnalysis,type SavedOffer,type SavedOfferSummary} from '@tendr/schemas';
 import {NenIntake} from './nen-analysis';
 import {privacyPath} from './privacy';
+import {publicOfferExamplePath,workspacePaths} from './workspace-route';
 import './account-workspace.css';
 
-export const workspacePaths = {overview:'/app',offers:'/app/nabidky',newOffer:'/app/nova'} as const;
+export {workspacePaths} from './workspace-route';
 export type WorkspaceView = keyof typeof workspacePaths;
 export const workspaceOffersKey = ['workspace-offers'] as const;
 const offersPath = '/api/customer-offers';
@@ -29,12 +30,17 @@ async function request(path:string,signal:AbortSignal){
 const isExpired=(error:unknown)=>error instanceof WorkspaceRequestError&&error.status===401;
 
 export function WorkspaceGate({loading,failed,onSignIn,onRetry}:{loading:boolean;failed:boolean;onSignIn:()=>void;onRetry:()=>void}){
+ const {pathname}=useLocation();
+ const startingOffer=pathname.toLowerCase().replace(/\/$/,'')===workspacePaths.newOffer;
  return <main className="saas-gate" id="obsah">
   <Link className="saas-brand" to="/" aria-label="tendr.ai úvod"><span><Layers3 size={20} aria-hidden="true"/></span>tendr.ai</Link>
   <div className="saas-card saas-gate-card"><p className="saas-kicker">SOUKROMÝ PRACOVNÍ PROSTOR</p><h1>Pracovní prostor</h1>
    {loading?<p role="status">Ověřujeme přihlášení…</p>:failed?<><p role="alert">Přihlášení se teď nepodařilo ověřit. Vaše nabídky jsme nezobrazili.</p><button className="secondary" onClick={onRetry}>Zkusit znovu</button></>:<>
-    <p>Přihlaste se, abyste mohli pokračovat v uložených nabídkách nebo připravit novou.</p>
+    <p>{startingOffer
+     ? 'Přihlaste se nebo si vytvořte účet. Pak zadáte vlastní zakázku z NEN. Text ani údaje z veřejné ukázky se nepřenášejí.'
+     : 'Přihlaste se, abyste mohli pokračovat v uložených nabídkách nebo připravit novou.'}</p>
     <button className="primary" onClick={onSignIn}>Přihlásit se <ArrowRight size={17} aria-hidden="true"/></button>
+    {startingOffer&&<Link className="saas-text-link saas-demo-back" to={publicOfferExamplePath}>Zpět k veřejné ukázce <ArrowRight size={15} aria-hidden="true"/></Link>}
    </>}
   </div>
   <Link className="saas-gate-privacy" to={privacyPath}>Ochrana osobních údajů</Link>
@@ -68,6 +74,7 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
  const status=view==='newOffer'?'Zadejte zakázku z NEN. Až budou podklady připravené, otevře se upravitelný pracovní návrh.'
   :view==='offers'?'Vyhledejte uloženou verzi podle názvu zakázky nebo čísla NEN.':'Pokračujte v přípravě nabídek pro veřejné zakázky.';
  const expired=isExpired(list.error)||openError==='session';
+ const firstRun=view!=='newOffer'&&visible?.length===0&&!expired;
 
  async function open(offer:SavedOfferSummary){
   if(pending.current&&!pending.current.signal.aborted)return;
@@ -97,11 +104,12 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
   <main className="saas-content" id="obsah">
    <header className="saas-page-head">
     <div><p className="saas-kicker">PRACOVNÍ PROSTOR</p><h1 ref={heading} tabIndex={-1}>{navigation.find(item=>item.view===view)?.label}</h1><p>{status}</p></div>
-    {view!=='newOffer'&&<Link className="primary saas-primary" to={workspacePaths.newOffer}><Plus size={19} aria-hidden="true"/> Nová nabídka</Link>}
+    {view!=='newOffer'&&!firstRun&&<Link className="primary saas-primary" to={workspacePaths.newOffer}><Plus size={19} aria-hidden="true"/> Nová nabídka</Link>}
    </header>
    {view==='newOffer'?<section className="saas-card saas-intake" aria-labelledby="saas-intake-title">
     <p className="saas-kicker">KROK 1 · ZADÁNÍ</p><h2 id="saas-intake-title">Najděte zakázku v NEN</h2>
-    <p>Dokončená analýza stojí jeden kredit. Návrh uložíte ručně v editoru.</p>
+    <p>Použijte vlastní číslo zakázky nebo odkaz na její detail v NEN. Samotné otevření stránky nezahajuje analýzu ani nevytváří návrh.</p>
+    <p className="saas-start-note">Dokončená analýza stojí jeden kredit. Návrh se do účtu uloží, až v editoru zvolíte <strong>Uložit nabídku</strong>.</p>
     <NenIntake offerMode onCreateOffer={onCreateOffer} onOpenAccount={onReauthenticate} onOpenPricing={onBuyCredit} onAnalysisFinished={onAnalysisFinished} examplesHref="/#ukazky"/>
    </section>:<>
     {view==='overview'&&<div className="saas-metrics" aria-label="Přehled účtu">
@@ -109,13 +117,25 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
      <div className="saas-card saas-metric"><Clock3 size={19} aria-hidden="true"/><span>Upravené za 7 dní</span><strong>{fresh===undefined?'–':formatCount.format(fresh)}</strong></div>
      <div className="saas-card saas-metric"><Coins size={19} aria-hidden="true"/><span>Dostupné kredity</span><strong>{formatCount.format(customer.credits)}</strong></div>
     </div>}
-    {view==='overview'&&visible&&!expired&&<section className="saas-card saas-next" aria-labelledby="saas-next-title">
-     <div><p className="saas-kicker">DALŠÍ KROK</p><h2 id="saas-next-title">{next?'Pokračujte v posledním návrhu':'Začněte první nabídkou'}</h2>
-     <p>{next?next.title:'Přidejte číslo zakázky nebo odkaz z NEN, abyste mohli projít zadání a připravit návrh.'}</p></div>
-     {next?<button type="button" className="secondary" aria-disabled={Boolean(opening)||undefined} onClick={()=>void open(next)}>Pokračovat <ArrowRight size={16} aria-hidden="true"/></button>
-      :<Link className="secondary" to={workspacePaths.newOffer}>Zadat zakázku <ArrowRight size={16} aria-hidden="true"/></Link>}
+    {firstRun&&<section className="saas-card saas-first-run" aria-labelledby="saas-first-run-title">
+     <p className="saas-kicker">PRVNÍ NABÍDKA</p>
+     <h2 id="saas-first-run-title">Začněte vlastní zakázkou z NEN</h2>
+     <p>Zatím nemáte uložené návrhy. Připravte první pracovní verzi v těchto třech krocích:</p>
+     <ol>
+      <li><strong>Zadejte vlastní zakázku.</strong> Použijte číslo NEN nebo odkaz na její detail.</li>
+      <li><strong>Projděte podklady a upravte návrh.</strong> Doplňte firemní údaje, cenu a doklady.</li>
+      <li><strong>Rozhodněte, co uložíte.</strong> Návrh se v účtu objeví až po ručním uložení. Podepisujete a podáváte jej sami.</li>
+     </ol>
+     <div className="saas-first-run-actions">
+      <Link className="primary" to={workspacePaths.newOffer}>Zadat vlastní zakázku <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="saas-text-link" to={publicOfferExamplePath}>Nejdřív si projít veřejnou ukázku <ArrowRight size={15} aria-hidden="true"/></Link>
+     </div>
     </section>}
-    <section className="saas-card saas-list" aria-labelledby="saas-list-title">
+    {view==='overview'&&next&&!expired&&<section className="saas-card saas-next" aria-labelledby="saas-next-title">
+     <div><p className="saas-kicker">DALŠÍ KROK</p><h2 id="saas-next-title">Pokračujte v posledním návrhu</h2><p>{next.title}</p></div>
+     <button type="button" className="secondary" aria-disabled={Boolean(opening)||undefined} onClick={()=>void open(next)}>Pokračovat <ArrowRight size={16} aria-hidden="true"/></button>
+    </section>}
+    {!firstRun&&<section className="saas-card saas-list" aria-labelledby="saas-list-title">
      <div className="saas-list-head"><div><h2 id="saas-list-title">{view==='overview'?'Poslední nabídky':'Uložené návrhy'}</h2><p>Pracovní verze, ne podané nabídky.</p></div>
       {view==='overview'&&visible&&visible.length>0&&<Link className="saas-text-link" to={workspacePaths.offers}>Zobrazit všechny <ArrowRight size={16} aria-hidden="true"/></Link>}</div>
      {view==='offers'&&visible&&visible.length>0&&!expired&&<div className="saas-filters">
@@ -127,7 +147,7 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
       :list.isError?<div className="saas-list-message"><p role="alert">Nabídky teď nelze načíst. Žádné uložené údaje jsme nezměnili.</p><button className="secondary" onClick={()=>void list.refetch()}>Načíst znovu</button></div>
       :visible&&<>
        {openError==='offer'&&<p role="alert" className="saas-list-message">Návrh se nepodařilo otevřít. Možná byl mezitím smazán. <button className="saas-text-link" onClick={()=>{setOpenError(null);void list.refetch();}}>Obnovit seznam</button></p>}
-       {!visible.length?<div className="saas-list-message">Zatím nemáte uložené návrhy. Nový návrh uložíte v editoru.</div>:!filtered.length?
+       {!filtered.length?
         <div className="saas-list-message" role="status">Žádná nabídka neodpovídá hledání. <button className="saas-text-link" onClick={()=>{setQuery('');setPeriod('all');}}>Zrušit filtry</button></div>:<ul className="saas-offers">{filtered.map(offer=><li key={offer.id}>
          <button type="button" onClick={()=>void open(offer)} aria-label={`Otevřít ${offer.title}`} aria-disabled={Boolean(opening)||undefined}>
           <span className="saas-row-icon"><FileText size={18} aria-hidden="true"/></span><span className="saas-offer-name"><strong>{offer.title}</strong><small>{offer.reference}</small></span>
@@ -137,7 +157,7 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
        {opening&&<p role="status" className="saas-list-message">Otevíráme pracovní návrh…</p>}
        {visible.length>=maxSavedOffers&&<p className="saas-list-message">V účtu máte maximální počet uložených návrhů ({maxSavedOffers}). Spravovat je můžete v Můj účet.</p>}
       </>}
-    </section>
+    </section>}
    </>}
    <footer className="saas-footer"><p><ShieldCheck size={16} aria-hidden="true"/> Pracovní verze jsou dostupné v tomto účtu.</p>
     <a className="saas-text-link" href="/api/account/privacy" download><ArrowDownToLine size={16} aria-hidden="true"/> Export osobních údajů</a>
