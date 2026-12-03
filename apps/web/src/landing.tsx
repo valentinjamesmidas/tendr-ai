@@ -121,7 +121,7 @@ export function Landing({
     <section className="offer-sample site-width" id="ukazka-nabidky" aria-labelledby="offer-sample-title">
       <div className="offer-sample-cover" aria-hidden="true">
         <div><FileText size={28}/><span>UKÁZKOVÝ DOKUMENT</span></div>
-        <strong>Nabídka<br/>k zakázce</strong>
+        <strong>Nabídka<br/>k&nbsp;zakázce</strong>
         <span>N006/26/V00015697</span>
       </div>
       <div>
