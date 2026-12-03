@@ -100,3 +100,71 @@ test('public navigation keeps the workspace and account visible at narrow widths
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  }
 });
+
+for(const width of [320,1440])test(`saved-offer search matches Czech terms, NEN aliases and validated links locally at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:800});
+ const alpha={...latest,title:'Železniční zabezpečení stanice'};
+ const beta={...old,title:'Železniční studie vozovky'};
+ const list=page.getByRole('region',{name:'Uložené návrhy'});
+ const status=list.getByRole('status');
+ const search=list.getByRole('searchbox',{name:'Hledat nabídku'});
+ const option=list.getByLabel('Naposledy upraveno');
+ const alphaRow=list.getByRole('button',{name:'Otevřít '+alpha.title});
+ const betaRow=list.getByRole('button',{name:'Otevřít '+beta.title});
+ const enquiries:string[]=[];
+ let listReads=0;
+ await page.route('**/api/account',route=>route.fulfill({json:{customer:primary}}));
+ await page.route('**/api/customer-offers',route=>{
+  expect(route.request().method()).toBe('GET');
+  listReads++;
+  return route.fulfill({json:{offers:[beta,alpha]}});
+ });
+ await page.goto('/app/nabidky');
+ await expect(alphaRow).toBeVisible();
+ await expect(status).toHaveText('Zobrazeno 2 z 2 uložených návrhů.');
+ await page.waitForLoadState('networkidle');
+ const storage=()=>page.evaluate(()=>({local:Object.entries(localStorage),session:Object.entries(sessionStorage)}));
+ const stored=await storage();
+ page.on('request',request=>enquiries.push(request.method()+' '+request.url()));
+ for(const value of [
+  'STANICE   zeleznicni', 'v00015697 zeleznicni', '26-v00015',
+  alpha.reference, alpha.reference.replaceAll('/','-').toLowerCase(),
+  'https://nen.nipez.cz/verejne-zakazky/detail-zakazky/'+alpha.reference.replaceAll('/','-'),
+ ]){
+  await search.fill(value);
+  await expect(alphaRow).toBeVisible();
+  await expect(betaRow).toHaveCount(0);
+  await expect(status).toHaveText('Zobrazeno 1 z 2 uložených návrhů.');
+ }
+ for(const location of [
+  'https://nen.nipez.cz.example.test/verejne-zakazky/detail-zakazky/',
+  'https://nen.nipez.cz/nespravna-cesta/',
+  'https://nen.nipez.cz@fake.test/verejne-zakazky/detail-zakazky/',
+ ]){
+  await search.fill(location+alpha.reference.replaceAll('/','-'));
+  await expect(status).toContainText('Odkaz nerozpoznán');
+  await expect(alphaRow).toHaveCount(0);
+ }
+ await search.fill('studie neexistuje');
+ await expect(status).toHaveText('Zobrazeno 0 z 2 uložených návrhů.');
+ await expect(list.getByText('Žádný uložený návrh neodpovídá hledání.')).toBeVisible();
+ await search.fill(beta.reference);
+ await expect(betaRow).toBeVisible();
+ await option.selectOption('week');
+ await expect(betaRow).toHaveCount(0);
+ await expect(status).toHaveText('Zobrazeno 0 z 2 uložených návrhů.');
+ await option.focus();
+ await page.keyboard.press('Tab');
+ await expect(list.getByRole('button',{name:'Zrušit filtry'})).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(search).toBeFocused();
+ await expect(search).toHaveValue('');
+ await expect(option).toHaveValue('all');
+ await expect(alphaRow).toBeVisible();
+ await expect(betaRow).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ expect(await storage()).toEqual(stored);
+ expect(listReads).toBe(1);
+ expect(enquiries).toEqual([]);
+ await expect(page).toHaveURL(/\/app\/nabidky$/);
+});
