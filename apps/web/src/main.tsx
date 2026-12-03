@@ -8,6 +8,7 @@ import { customerAccountSchema, nenAnalysisSchema, singleOfferPriceMinor, type C
 import { createOfferDraft, getOfferRequirements } from './offer-draft';
 import { OfferPackage } from './offer-package';
 import { Landing } from './landing';
+import { AccountWorkspace, WorkspaceGate, workspaceOffersKey, workspacePaths, type WorkspaceView } from './account-workspace';
 import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SavedOffersDialog, SubscriptionDialog } from './customer-workflows';
 import { SampleOffer } from './sample-offer';
 import { BillingDetails, PrivacyNotice, privacyPath } from './privacy';
@@ -33,15 +34,19 @@ function download(name:string,content:string,type='text/plain;charset=utf-8'){co
 function App(){
  const navigate=useNavigate();const location=useLocation();const [error,setError]=useState('');
  const queryClient=useQueryClient();
+ const workspaceView=(Object.entries(workspacePaths).find(([,path])=>location.pathname.toLowerCase().replace(/\/$/,'')===path)?.[0]??null) as WorkspaceView|null;
  const accountQuery=useQuery({queryKey:accountQueryKey,queryFn:async ({signal})=>{
-  const response=await fetch('/api/account',{signal});
-  return response.ok?customerAccountSchema.parse(await response.json()).customer:null;
+  const response=await fetch('/api/account',{signal,cache:'no-store'});
+  if(!response.ok)throw new Error('Účet se nepodařilo načíst.');
+  return customerAccountSchema.parse(await response.json()).customer;
  },retry:false});
- const customer=accountQuery.data??null;
+ const customer=accountQuery.isError?null:accountQuery.data??null;
+ const [workspaceSignIn,setWorkspaceSignIn]=useState(false);
  const [accountOpen,setAccountOpen]=useState(false);
  const [purchase,setPurchase]=useState<PurchaseSelection|null>(null);
  const [pendingPurchase,setPendingPurchase]=useState<PurchaseSelection|null>(null);
  const [liveOffer,setLiveOffer]=useState<NenAnalysis|null>(null);
+ const [liveOfferOwner,setLiveOfferOwner]=useState<string|null>(null);
  const [savedOffer,setSavedOffer]=useState<{offer:SavedOffer;owner:string}|null>(null);
  const [offerEpoch,setOfferEpoch]=useState(0);
  const [savedOffersOpen,setSavedOffersOpen]=useState(false);
@@ -71,8 +76,8 @@ function App(){
  const checklist=tender&&result?checklistItems(tender,result.requirements):[];
 
  function showOffer(report:NenAnalysis){
-  if(report.reference===liveOffer?.reference&&report.checkedAt===liveOffer.checkedAt&&!savedOffer){ setOfferOpen(true);return; }
-  setSavedOffer(null);setLiveOffer(report);setOfferEpoch(previous=>previous+1);setOfferOpen(true);
+  if(report.reference===liveOffer?.reference&&report.checkedAt===liveOffer.checkedAt&&!savedOffer&&liveOfferOwner===(customer?.id??null)){ setOfferOpen(true);return; }
+  setSavedOffer(null);setLiveOffer(report);setLiveOfferOwner(customer?.id??null);setOfferEpoch(previous=>previous+1);setOfferOpen(true);
  }
  function startPurchase(selection:PurchaseSelection){
   setOfferOpen(false);
@@ -83,16 +88,34 @@ function App(){
  }
  function openSavedOffer(offer:SavedOffer){
   if(!customer)return;
-  setSavedOffersOpen(false);setSavedOffer({offer,owner:customer.id});setLiveOffer(offer.report);
+  setSavedOffersOpen(false);setSavedOffer({offer,owner:customer.id});setLiveOffer(offer.report);setLiveOfferOwner(customer.id);
   setOfferEpoch(previous=>previous+1);setOfferOpen(true);
  }
+ function enterWorkspace(){
+  if(customer){navigate(workspacePaths.overview);return;}
+  navigate(workspacePaths.overview);setWorkspaceSignIn(true);setAccountOpen(true);
+ }
+ function signInWorkspace(){
+  void queryClient.cancelQueries({queryKey:accountQueryKey});
+  queryClient.removeQueries({queryKey:workspaceOffersKey});
+  queryClient.setQueryData(accountQueryKey,null);
+  setOfferOpen(false);setLiveOffer(null);setSavedOffer(null);setSavedOffersOpen(false);
+  setWorkspaceSignIn(true);setAccountOpen(true);
+ }
+ const refreshWorkspace=()=>void queryClient.invalidateQueries({queryKey:workspaceOffersKey});
  function changeAccount(value:CustomerAccount|null){
   if(!value||value.id!==customer?.id){
    setOfferOpen(false);setLiveOffer(null);setSavedOffer(null);setSavedOffersOpen(false);
+   queryClient.removeQueries({queryKey:workspaceOffersKey});
   }
   void queryClient.cancelQueries({queryKey:accountQueryKey});
   queryClient.setQueryData(accountQueryKey,value);
   if(value&&pendingPurchase){setPurchase(pendingPurchase);setPendingPurchase(null);setAccountOpen(false);}
+  else if(value&&(workspaceSignIn||workspaceView)){
+   setAccountOpen(false);
+   if(!workspaceView)navigate(workspacePaths.overview);
+  }else if(!value&&workspaceView)setAccountOpen(false);
+  setWorkspaceSignIn(false);
  }
  const buyCredit=()=>startPurchase({plan:'credit',billing:'once'});
 
@@ -142,7 +165,7 @@ function App(){
  function generateDraft(){if(!tender||!report)return;setDraft(`Věc: Žádost o vysvětlení zadávací dokumentace – ${tender.reference}\n\nVážení,\n\nv souvislosti se zakázkou „${tender.title}“ si dovolujeme požádat o vysvětlení následujících bodů zadávací dokumentace:\n\n${report.findings.map((f,i)=>`${i+1}. ${f.title}\n${f.action}\nPodklad: ${f.evidence.map(e=>`${tender.documents.find(d=>d.id===e.documentId)?.name ?? e.documentId}, ${e.locator}: „${e.quote}“`).join('; ')}`).join('\n\n')}\n\nDěkujeme za upřesnění.\n\n[Jméno a společnost]\n\nPRACOVNÍ NÁVRH – syntetická demo data. Před odesláním ověřte věcnou správnost, právní základ a lhůtu. Tento návrh nebyl odeslán.`);setTab('clarification');}
  return <>
  <a className="offer-skip" href="#obsah">Přeskočit na obsah</a>
- <header className="topbar">
+ {!workspaceView&&<header className="topbar">
   <div className="topbar-inner">
    <button className="brand" onClick={home} aria-label="tendr.ai úvod"><span className="brand-mark"><Layers3 size={20}/></span>tendr<span>.ai</span></button>
    <nav aria-label="Hlavní navigace">
@@ -152,13 +175,16 @@ function App(){
     <Link to="/#pricing">Ceník</Link>
    </nav>
    <div className="customer-account-controls">
-    <button className="customer-account-button" type="button" onClick={()=>setAccountOpen(true)}>{customer?<><Coins size={16}/> {customer.credits} {customer.credits===1?'kredit':customer.credits>=2&&customer.credits<=4?'kredity':'kreditů'}</>:'Přihlásit se'}</button>
+    <button className="customer-account-button" type="button" onClick={()=>customer?setAccountOpen(true):enterWorkspace()}>{customer?<><Coins size={16}/> {customer.credits} {customer.credits===1?'kredit':customer.credits>=2&&customer.credits<=4?'kredity':'kreditů'}</>:'Přihlásit se'}</button>
+    {customer&&<Link className="customer-account-button saas-header-link" to={workspacePaths.overview}>Pracovní prostor</Link>}
     <Link className="primary header-cta" to="/#nabidka">Připravit nabídku <ArrowUpRight size={16}/></Link>
    </div>
   </div>
- </header>
- {tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
- {!tender?<Landing
+ </header>}
+ {!workspaceView&&tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
+ {workspaceView?(customer?<AccountWorkspace key={customer.id} view={workspaceView} customer={customer} onOpenOffer={openSavedOffer} onCreateOffer={showOffer}
+  onOpenAccount={()=>setAccountOpen(true)} onReauthenticate={signInWorkspace} onBuyCredit={buyCredit} onAnalysisFinished={()=>void queryClient.invalidateQueries({queryKey:accountQueryKey})}
+ />:<WorkspaceGate loading={accountQuery.isPending} failed={accountQuery.isError} onSignIn={signInWorkspace} onRetry={()=>void accountQuery.refetch()}/>):!tender?<Landing
   price={offerPrice}
   onOpenAnalysisExample={openAnalysisExample}
   exampleReport={exampleReport}
@@ -191,19 +217,19 @@ function App(){
  {tab==='checklist'&&<section className="panel"><div className="panel-title"><CheckCircle2 size={19}/><h2>Checklist přípravy nabídky</h2></div><p className="panel-copy">Váš pracovní postup pro tuto relaci. Zaškrtnutí neověřuje splnění zadávacích podmínek.</p>{checklist.map((item,i)=><label className="checklist-row" key={`${i}-${item}`}><input type="checkbox" checked={checked.includes(String(i))} onChange={()=>setChecked(c=>c.includes(String(i))?c.filter(x=>x!==String(i)):[...c,String(i)])}/><span>{item}</span></label>)}<button className="secondary" onClick={()=>download('checklist.md',`# Checklist – ${tender.reference}\n\nSyntetická ukázka; vyžaduje ruční kontrolu.\n\n${checklist.map((x,i)=>`- [${checked.includes(String(i))?'x':' '}] ${x}`).join('\n')}`,'text/markdown;charset=utf-8')}><Download size={16}/> Export checklistu</button></section>}
  <div className="report-footnote"><ShieldCheck size={16}/><div><strong>Transparentní podklady, odborné rozhodnutí.</strong><p>Zdrojová shoda potvrzuje dohledatelnost pasáže, nikoli správnost právního výkladu. Demo report není právním posudkem. AI: {report.model}; pravidla: {report.ruleVersion}; vytvořeno: {date(report.createdAt)}.</p></div></div></>}
  </main>}
- <footer className="site-footer">
+ {!workspaceView&&<footer className="site-footer">
   <div className="offer-footer-identity"><button className="brand footer-brand" onClick={home}>tendr<span>.ai</span></button>
   <p>AI příprava nabídek pro veřejné zakázky</p></div>
   <BillingDetails/>
   <div className="footer-links"><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
- </footer>
+ </footer>}
  {sampleOpen&&<SampleOfferDialog onClose={()=>setSampleOpen(false)} onStart={()=>{
   setSampleOpen(false);navigate('/#nabidka');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
  }}/>}
- {customer&&savedOffersOpen&&<SavedOffersDialog key={customer.id} onClose={()=>setSavedOffersOpen(false)} onOpen={openSavedOffer}/>}
- {liveOffer&&(!savedOffer||savedOffer.owner===customer?.id)&&<LiveOfferDialog key={`${customer?.id??'guest'}/${offerEpoch}`} report={liveOffer} open={offerOpen} signedIn={!!customer} saved={savedOffer?.offer}
-  onClose={()=>setOfferOpen(false)} onOrder={()=>startPurchase({plan:'offer',billing:'once',reference:liveOffer.reference})}/>}
- {accountOpen&&<AccountDialog customer={customer} onAccountChange={changeAccount} onBuyCredit={buyCredit} onSavedOffers={()=>{setAccountOpen(false);setSavedOffersOpen(true);}} onClose={()=>{setAccountOpen(false);setPendingPurchase(null);}}/>}
+ {customer&&savedOffersOpen&&<SavedOffersDialog key={customer.id} onClose={()=>{setSavedOffersOpen(false);refreshWorkspace();}} onOpen={openSavedOffer}/>}
+ {liveOffer&&liveOfferOwner===(customer?.id??null)&&(!savedOffer||savedOffer.owner===customer?.id)&&<LiveOfferDialog key={`${customer?.id??'guest'}/${offerEpoch}`} report={liveOffer} open={offerOpen} signedIn={!!customer} saved={savedOffer?.offer}
+  onClose={()=>{setOfferOpen(false);refreshWorkspace();}} onOrder={()=>startPurchase({plan:'offer',billing:'once',reference:liveOffer.reference})}/>}
+ {accountOpen&&<AccountDialog customer={customer} onAccountChange={changeAccount} startWithLogin={workspaceSignIn} onBuyCredit={buyCredit} onSavedOffers={()=>{setAccountOpen(false);setSavedOffersOpen(true);}} onClose={()=>{setAccountOpen(false);setPendingPurchase(null);setWorkspaceSignIn(false);}}/>}
  {purchase&&<SubscriptionDialog selection={purchase} customer={customer} onClose={()=>setPurchase(null)}/>}
  {paywall&&tender&&<div className="modal-backdrop" onClick={()=>!audit.isPending&&setPaywall(false)}>
   <section className="modal payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-title" onClick={e=>e.stopPropagation()}>

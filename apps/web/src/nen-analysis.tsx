@@ -251,6 +251,7 @@ export function NenReport({report,onCreateOffer,sample=false,saved=false,onClose
 
 interface NenIntakeProps {
  offerMode?:boolean;
+ examplesHref?:string;
  onCreateOffer:CreateOffer;
  onOpenAccount?:()=>void;
  onOpenPricing?:()=>void;
@@ -259,7 +260,7 @@ interface NenIntakeProps {
  onCloseExample?:()=>void;
 }
 
-export function NenIntake({offerMode=false,onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisFinished,exampleReport,onCloseExample}:NenIntakeProps) {
+export function NenIntake({offerMode=false,examplesHref='#ukazky',onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisFinished,exampleReport,onCloseExample}:NenIntakeProps) {
  const [reference,setReference] = useState('');
  const [available,setAvailable] = useState<boolean|null>(null);
  const [indexedThrough,setIndexedThrough] = useState<string|null>(null);
@@ -328,7 +329,7 @@ export function NenIntake({offerMode=false,onCreateOffer,onOpenAccount,onOpenPri
     <button className="primary" type="submit" disabled={!!progress}>{offerMode?'Zpracovat podklady k nabídce':'Zanalyzovat zakázku'} <ArrowRight size={17}/></button>
    </div>
   </form>
-  {available===false&&<p className="nen-availability">Živá analýza čeká na připojení zdroje příloh. <a href="#ukazky">Vyzkoušejte ukázku.</a></p>}
+  {available===false&&<p className="nen-availability">Živá analýza čeká na připojení zdroje příloh. <a href={examplesHref}>Vyzkoušejte ukázku.</a></p>}
   {available===true&&indexedThrough&&<p className="nen-availability">Nejnovější export v indexu ISVZ je za {monthFormat.format(new Date(`${indexedThrough}-01T12:00:00Z`))}. Přílohy načítáme z aktuálního veřejného XML profilu zadavatele.</p>}
   {progress&&<div className="nen-progress">
    <ol aria-label="Průběh analýzy">
