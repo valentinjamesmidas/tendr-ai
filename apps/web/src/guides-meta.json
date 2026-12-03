@@ -31,6 +31,10 @@
     "/pruvodce/jak-pripravit-nabidku-na-software-v-dns": {
       "title": "Jak připravit nabídku na software v DNS",
       "description": "Ověřte kategorii, aktuální výzvu, originální formulář a podpis. Praktický příklad z Karviné, kontrola a pracovní list ke stažení."
+    },
+    "/pruvodce/jak-pripravit-nabidku-na-vyvoj-softwaru": {
+      "title": "Jak připravit nabídku na vývoj softwaru",
+      "description": "Hodinová sazba, rámcový limit, reference firmy i týmu a servisní závazky. Praktický příklad LF MU a cvičení s překryvy měsíců."
     }
   }
 }
