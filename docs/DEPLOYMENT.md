@@ -73,8 +73,9 @@ a local SQLite integration test executes Worker SQL and ownership/privacy checks
 ### Combined release gate
 
 Before updating main, record the Cloudflare deployment's current active Worker version and
-the linked commit, and confirm Git builds can deploy from the new main. Preserve secure settings
-and bindings; the release makes no `wrangler.jsonc` changes. Verify the migration exists before
+the linked commit, and confirm Git builds can deploy from the new main. Preserve secure settings and existing bindings. The release adds the
+`OFFER_READ_RATE_LIMIT` binding (namespace `260093`, 60 per 60 seconds per account),
+separate from the existing eight-per-minute write budget. Verify the migration exists before
 the main push triggers a deployment. Check Cloudflare shows the new commit and version serving,
 then smoke-test public routes and account availability without exposing or mutating real customer data.
 If the new Worker fails, roll back to the recorded Worker version and revert or fix main to prevent

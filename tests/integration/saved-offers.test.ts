@@ -44,7 +44,7 @@ describe('saved offers Worker and local SQLite persistence',()=>{
    },
   } as unknown as D1Database;
   const rateLimit={limit:async()=>({success:true})} as RateLimit;
-  env={ASSETS:{fetch:async()=>new Response('unexpected static fallback',{status:404})},CUSTOMERS:db,CUSTOMER_RATE_LIMIT:rateLimit};
+  env={ASSETS:{fetch:async()=>new Response('unexpected static fallback',{status:404})},CUSTOMERS:db,CUSTOMER_RATE_LIMIT:rateLimit,OFFER_READ_RATE_LIMIT:rateLimit};
   a=makeAccount('a@example.test');
   b=makeAccount('b@example.test');
  });
@@ -109,6 +109,20 @@ describe('saved offers Worker and local SQLite persistence',()=>{
   expect((await call('/api/account/privacy','DELETE',a,{password})).status).toBe(200);
   const rows=sqlite.prepare('SELECT id FROM customer_offers').all();
   expect(rows).toEqual([{id:other.id}]);
+ });
+
+ it('keeps bounded reads and authenticated writes on separate quotas',async()=>{
+  let reads=0;
+  let writes=0;
+  env.OFFER_READ_RATE_LIMIT={limit:async()=>({success:++reads<=20})} as RateLimit;
+  env.CUSTOMER_RATE_LIMIT={limit:async()=>({success:++writes<=1})} as RateLimit;
+  for(let i=0;i<9;i++)expect((await call(collection,'GET',a)).status).toBe(200);
+  expect(reads).toBe(9);
+  expect(writes).toBe(0);
+  expect((await call(collection,'POST',a,{id:randomUUID(),report,draft:'Návrh',completed:[]})).status).toBe(201);
+  expect((await call(collection,'POST',a,{id:randomUUID(),report,draft:'Další',completed:[]})).status).toBe(429);
+  expect((await call(collection,'GET',a)).status).toBe(200);
+  expect(reads).toBe(10);
  });
 
  it('requires same-origin writes, validates inputs, and enforces a per-account quota',async()=>{

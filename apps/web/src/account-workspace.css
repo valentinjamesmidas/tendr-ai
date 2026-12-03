@@ -106,7 +106,7 @@
 @media(max-width:420px){
  body .topbar-inner{width:calc(100% - 24px);gap:8px}
  body .topbar .customer-account-controls{gap:5px}
- body .topbar .customer-account-button{padding:7px 6px;font-size:.73rem;gap:4px;min-height:38px}
+ body .topbar .customer-account-button{padding:7px 6px;font-size:.73rem;gap:4px;min-height:44px}
  body .topbar .brand{font-size:1.35rem}
  body .topbar .brand-mark{width:29px;height:29px;margin-right:5px}
 }
