@@ -1,5 +1,6 @@
 import metadata from './guides-meta.json';
 import { pricingGuide } from './guide-pricing-content';
+import { bidDecisionGuide } from './guide-bid-decision-content';
 
 const nenSubmission = 'https://podpora.nipez.cz/cs/dodavatel/latest/podani-nabidky-predbezne-nabidky-zadosti-o-ucast';
 const nenFaq = 'https://podpora.nipez.cz/cs/faq/latest/dodavatel';
@@ -191,4 +192,5 @@ export const guides:Guide[] = [
   ],
  },
  pricingGuide,
+ bidDecisionGuide,
 ];
