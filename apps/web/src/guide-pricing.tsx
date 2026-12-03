@@ -51,9 +51,9 @@ export function PricingScenarios() {
    </fieldset>
    <div role="status" aria-atomic="true" className="guide-calc-results">
     {price===null||base===null||hard===null||target===null
-     ?<p id="guide-calc-error">Výsledek nelze ověřit. Vyplňte všechna pole celými nezápornými čísly; nabídková cena musí být vyšší než nula.</p>
+     ?<p id="guide-calc-error">Výsledek nelze ověřit. Vyplňte všechna pole celými nezápornými čísly; nabídková cena musí být vyšší než nula a cílový podíl musí být od 0 do 99 %.</p>
      :<dl>{([['Základní scénář',base],['Náročnější scénář',hard]] as const).map(([label,cost])=><div key={label}>
-      <dt>{label}</dt><dd><strong>{currency.format(price-cost)}</strong> · {percent.format((price-cost)/price)}<br/>Cena pro cílový podíl: {currency.format(Math.ceil(cost*100/(100-target)))}</dd>
+      <dt>{label}</dt><dd><strong>{currency.format(price-cost)}</strong> · {percent.format((price-cost)/price)}<br/>Cena pro cílový podíl: {currency.format(Math.max(1,Math.ceil(cost*100/(100-target))))}</dd>
      </div>)}</dl>}
    </div>
    <button className="secondary" type="button" onClick={()=>setData(values)}>Obnovit modelové hodnoty</button>

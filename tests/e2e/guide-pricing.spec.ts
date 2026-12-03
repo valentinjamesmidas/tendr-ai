@@ -22,6 +22,13 @@ test('IT pricing guide compares historical sources and computes two local scenar
  await expect(page.getByRole('status').filter({hasText:'nelze ověřit'})).toBeVisible();
  await price.fill('900 000');
  await expect(outcome).toContainText(/176\s000\sKč/);
+ const baseCosts=page.getByRole('textbox',{name:/Přímé náklady: základní scénář/});
+ await baseCosts.fill('0');
+ await expect(outcome).toContainText(/Cena pro cílový podíl: 1\sKč/);
+ const target=page.getByRole('textbox',{name:/Cílový podíl příspěvku/});
+ await target.fill('100');
+ await expect(target).toHaveAttribute('aria-invalid','true');
+ await expect(page.getByRole('status').filter({hasText:'nelze ověřit'})).toContainText('od 0 do 99 %');
  await page.getByRole('button',{name:'Obnovit modelové hodnoty'}).click();
  await expect(price).toHaveValue('850000');
  const download=page.waitForEvent('download');
