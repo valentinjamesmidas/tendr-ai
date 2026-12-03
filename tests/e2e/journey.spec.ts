@@ -137,7 +137,7 @@ test('the public bid sample and quote-only pricing lead to the expected actions'
  await example.getByRole('button',{name:'Stáhnout PDF'}).click();
  expect((await sampleDownload).suggestedFilename()).toBe('nabidka-N006-26-V00015697.pdf');
  await example.getByRole('button',{name:'Zavřít',exact:true}).click();
- await expect(page.getByRole('region',{name:'Příprava nabídky s asistencí'})).toContainText(/9\s999\sKč/);
+ await expect(page.getByRole('region',{name:'Příprava nabídky s asistencí'})).toContainText('Formulář nezahajuje online platbu.');
  await expect(page.getByRole('article',{name:'Business',exact:true})).toHaveCount(0);
  await page.getByRole('textbox',{name:'Číslo NEN nebo odkaz pro poptávku'}).fill('N006/26/V00015697');
  await page.getByRole('button',{name:'Poptat přípravu nabídky',exact:true}).click();

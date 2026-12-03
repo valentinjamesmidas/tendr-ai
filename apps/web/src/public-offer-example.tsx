@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Download, FileText } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { makeOfferDocx } from './offer-docx';
+import { toolsPath } from './tools-route';
+import { publicOfferDraft, publicOfferReference, publicOfferRequirements, publicOfferSources } from './public-offer-example-content';
+import './public-offer-example.css';
+
+const exampleName='Software pro řízení rizik';
+const exampleStatus='Historická ukázka, není určena k podání';
+const exampleTitle='Ukázková pracovní nabídka: Software pro řízení rizik | tendr.ai';
+const exampleFilename='ukazkova-pracovni-nabidka-P26V00002347.docx';
+const sourcesById=new Map<string,(typeof publicOfferSources)[number]>(publicOfferSources.map(x=>[x.id,x]));
+
+function documentText(edited:string[]) {
+ return [
+  '# Ukázková pracovní nabídka: Software pro řízení rizik',
+  `**${exampleStatus}.** Zakázka ${publicOfferReference} byla zadána; lhůta 30. 7. 2026 v 09:00 uplynula. Tento dokument neobsahuje skutečnou nabídku konkrétního dodavatele a nic se jím nepodává.`,
+  'Údaje dodavatele a oprávněná osoba: [DOPLNIT].',
+  ...publicOfferDraft.flatMap((section,index)=>[`## ${section.title}`,edited[index]]),
+  '## Co zbývá ověřit',
+  ...publicOfferRequirements.map(x=>`- ${x.id}: ${x.title} · ${x.location}. Další krok: ${x.action} Co chybí: ${x.gap}`),
+  '## Veřejné zdroje',
+  ...publicOfferSources.map(x=>`- ${x.label}: ${x.href}`),
+ ].join('\n\n');
+}
+
+export default function PublicOfferExamplePage() {
+ const [edited,setEdited]=useState<string[]>(()=>publicOfferDraft.map(section=>section.text));
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ useEffect(()=>{
+  const previousTitle=document.title;
+  document.title=exampleTitle;
+  window.scrollTo(0,0);
+  return ()=>{document.title=previousTitle;};
+ },[]);
+
+ async function download() {
+  setError('');
+  setBusy(true);
+  try {
+   const blob=await makeOfferDocx(documentText(edited));
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement('a');
+   link.href=url;
+   link.download=exampleFilename;
+   link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1200);
+  } catch {
+   setError('Word se nepodařilo vytvořit. Zkuste stažení znovu.');
+  } finally {setBusy(false);}
+ }
+
+ return <div className="public-offer-example">
+  <header className="example-nav"><nav aria-label="Navigace ukázky" className="example-width">
+   <Link to={toolsPath}><ArrowLeft size={17} aria-hidden="true"/> Pracovní nástroje</Link>
+   <Link to="/#nabidka">Připravit vlastní nabídku <ArrowRight size={17} aria-hidden="true"/></Link>
+  </nav></header>
+  <main className="example-width">
+   <header className="example-hero">
+    <div>
+     <p className="example-kicker"><FileText size={17} aria-hidden="true"/> Ukázka pracovního výstupu</p>
+     <h1>Ukázková pracovní nabídka</h1>
+     <p>Podívejte se, jak lze ze zadání připravit pracovní text, dohledatelné požadavky a seznam toho, co dodavatel ještě musí doložit. Text si můžete upravit a stáhnout ve Wordu.</p>
+     <div className="example-actions">
+      <a className="primary" href="#pracovni-text">Upravit a stáhnout ve Wordu <ArrowRight size={17} aria-hidden="true"/></a>
+      <a className="example-text-link" href="#pozadavky">Přejít k požadavkům</a>
+     </div>
+    </div>
+    <div className="example-dossier">
+     <code>{publicOfferReference}</code>
+     <h2>{exampleName}</h2>
+     <p>Státní pozemkový úřad · E-ZAK</p>
+     <p className="example-historical"><CircleAlert size={19} aria-hidden="true"/><span><strong>Zakázka byla zadána.</strong> Lhůta 30. 7. 2026 v 09:00 uplynula. Ukázka není určena k podání.</span></p>
+    </div>
+   </header>
+
+   <section className="example-section" id="pracovni-text" aria-labelledby="sample-edit-title">
+    <h2 id="sample-edit-title">Pracovní text k úpravě</h2>
+    <p>Výchozí text je demonstrace na skutečném historickém zadání, nikoli nabídka konkrétní firmy. Nezadávejte soukromé údaje; změny na stránce se neukládají ani neodesílají.</p>
+    <div className="example-editor">
+     {publicOfferDraft.map((section,index)=><div key={section.id} className="example-editor-section">
+      <label htmlFor={`sample-${section.id}`}>{section.title}</label>
+      <textarea id={`sample-${section.id}`} value={edited[index]} maxLength={5000} rows={4} onChange={event=>{
+       const next=event.target.value;setEdited(values=>values.map((value,i)=>index===i?next:value));
+      }}/>
+     </div>)}
+     <div className="example-actions example-edit-actions">
+      <button type="button" className="primary" disabled={busy} onClick={()=>void download()}><Download size={17} aria-hidden="true"/> {busy?'Připravuji Word…':'Stáhnout ukázku ve Wordu (.docx)'}</button>
+      <button type="button" className="secondary" disabled={busy} onClick={()=>{setEdited(publicOfferDraft.map(section=>section.text));setError('');}}>Obnovit výchozí text</button>
+     </div>
+     {error&&<p role="alert" className="error">{error}</p>}
+    </div>
+   </section>
+
+   <section className="example-section" id="pozadavky" aria-labelledby="sample-req-title">
+    <h2 id="sample-req-title">Požadavek, zdroj, krok a co chybí</h2>
+    <p>Ukázka nepředvyplňuje cenu dodavatele ani nedokládá jeho způsobilost. Podrobnost najdete vždy v originálním zadání.</p>
+    <ol className="example-requirements">
+     {publicOfferRequirements.map(item=>{
+      const source=sourcesById.get(item.source);
+      return <li key={item.id}>
+       <code>{item.id}</code>
+       <div><h3>{item.title}</h3><p className="example-location">{item.location}</p>
+        {source&&<a href={source.href} className="example-text-link">{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a>}
+       </div>
+       <dl><div><dt>Další krok</dt><dd>{item.action}</dd></div><div><dt>Co ještě chybí</dt><dd>{item.gap}</dd></div></dl>
+      </li>;
+     })}
+    </ol>
+   </section>
+
+   <section className="example-section" aria-labelledby="sample-sources-title">
+    <h2 id="sample-sources-title">Původní zdroje</h2>
+    <ul className="example-source-list">{publicOfferSources.map(source=><li key={source.id}><a href={source.href} className="example-text-link">{source.label} <ArrowUpRight size={16} aria-hidden="true"/></a></li>)}</ul>
+    <p>Jde o výukovou ukázku, ne o rekonstrukci celé historie změn ani potvrzení souladu. Před podáním vlastní nabídky zkontrolujte aktuální dokumenty, originální formuláře, cenu a podpis.</p>
+    <div className="example-actions">
+     <Link className="primary" to="/#nabidka">Začít přípravu vlastní nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
+     <Link className="example-text-link" to="/#ukazky">Prohlédnout archivní analýzy NEN <ArrowRight size={17} aria-hidden="true"/></Link>
+    </div>
+   </section>
+  </main>
+ </div>;
+}

@@ -3,3 +3,9 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/app
+  X-Robots-Tag: noindex
+
+/app/*
+  X-Robots-Tag: noindex

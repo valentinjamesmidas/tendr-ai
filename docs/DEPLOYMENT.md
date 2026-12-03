@@ -45,3 +45,38 @@ The app requests delegated send permission. Gmail also requests email identity t
 ## Public sample and archived analyses
 
 The sample viewer and PDF use the model bid data in `apps/web/src/real-offer-example.ts`. Generate the A4 PDF from `/ukazka-nabidky/tisk` after changing the contents or typography. The public archived reports under `apps/web/public/nen-examples/` contain reviewed findings with quotations and original source locators. Preserve the checked-at date and show scope limits when updating them.
+
+## Public editorial guides
+
+The guide UI and article copy load as a separate JavaScript/CSS chunk. The web build also emits one HTML shell per public guide route with its title and description present in the first HTML response. The article body still renders in the SPA. The Worker’s default Static Assets HTML handling matches the extensionless routes to these HTML files; its SPA fallback still handles other routes. No canonical domain is assumed. When adding another guide, add its unique title and description to `apps/web/src/guides-meta.json` and use those values in the guide content. See [Cloudflare HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/).
+
+## Saved offers workspace (migration required)
+
+Run the SQL in `db/customer-offers.sql` **before** deploying this feature's Worker.
+On an isolated local Wrangler instance, apply it using
+`pnpm dlx wrangler d1 execute tendr-ai-customers --local --file=db/customer-offers.sql`
+after the four base customer SQL files. For a fresh isolated database the order is `customer-account.sql`, `purchase-requests.sql`, `customer-account-profile.sql`, `customer-mail.sql`, then `customer-offers.sql`. For an existing environment, verify the first four are already applied before applying only the new additive migration. Do not run that command against a customer
+database during QA. The migration is additive and idempotent. Verify the table and
+index before switching traffic; the account export now includes saved offers and
+depends on this table as well. If the feature Worker is rolled back, keep the table;
+do not drop saved customer data as part of a rollback.
+
+The workspace saves an explicit snapshot of the draft, original NEN report and
+checklist under the authenticated account, up to 12 cases. Reopening does not refresh
+the original NEN report. Concurrent edits are protected by a monotonic revision;
+if a save conflicts, download local edits and reopen the saved version. There is
+no file storage, automatic save, paid entitlement or durable analysis job in this slice.
+Customer export includes saved cases on its first page; deleting an account
+cascades to its saved cases. A dedicated browser test covers save/reopen/delete and
+a local SQLite integration test executes Worker SQL and ownership/privacy checks.
+
+### Combined release gate
+
+Before updating main, record the Cloudflare deployment's current active Worker version and
+the linked commit, and confirm Git builds can deploy from the new main. Preserve secure settings and existing bindings. The release adds the
+`OFFER_READ_RATE_LIMIT` binding (namespace `260093`, 60 per 60 seconds per account),
+separate from the existing eight-per-minute write budget. Verify the migration exists before
+the main push triggers a deployment. Check Cloudflare shows the new commit and version serving,
+then smoke-test public routes and account availability without exposing or mutating real customer data.
+If the new Worker fails, roll back to the recorded Worker version and revert or fix main to prevent
+an unintended re-deploy. Leave the additive saved-offers table intact.

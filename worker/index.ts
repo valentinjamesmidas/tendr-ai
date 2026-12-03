@@ -6,6 +6,7 @@ import { readBounded } from './nen-files';
 import { getProfileSettings } from './nen-official';
 import { lookupPublicIndex, readPublicIndexMeta } from './nen-public-index';
 import { getCustomer, handleCustomerAccount, handleCustomerPrivacy, reserveCustomerCredit, settleCustomerCredit } from './customer-account';
+import { exportSavedOffers, handleCustomerOffers } from './customer-offers';
 import { handlePurchaseRequest } from './purchase-requests';
 import { handleCustomerMail, purgeExpiredCustomerMail, type MailEnv } from './customer-mail';
 
@@ -15,6 +16,7 @@ interface Bindings extends MailEnv {
  NEN_RATE_LIMIT?: RateLimit;
  CUSTOMERS?: D1Database;
  CUSTOMER_RATE_LIMIT?: RateLimit;
+ OFFER_READ_RATE_LIMIT?: RateLimit;
  NEN_SOURCE_URL?: string;
  NEN_SOURCE_TOKEN?: string;
  NEN_DOCUMENT_ORIGINS?: string;
@@ -117,9 +119,14 @@ export default {
  fetch(request:Request, env:Bindings, ctx:Pick<ExecutionContext,'waitUntil'>) {
   const path=new URL(request.url).pathname;
   if(path.startsWith('/api/mail/'))return handleCustomerMail(request,env);
+  if(path==='/api/customer-offers'||path.startsWith('/api/customer-offers/')){
+   const offerQuota=request.method==='GET'?env.OFFER_READ_RATE_LIMIT:env.CUSTOMER_RATE_LIMIT;
+   if(!env.CUSTOMERS||!offerQuota)return errorResponse(503,'Uložené nabídky jsou dočasně nedostupné.');
+   return handleCustomerOffers(request,env.CUSTOMERS,offerQuota);
+  }
   if(path==='/api/account'||path==='/api/account/privacy'||path==='/api/subscription-requests') {
    if(!env.CUSTOMERS||!env.CUSTOMER_RATE_LIMIT)return errorResponse(503,'Zákaznický účet je dočasně nedostupný.');
-   if(path==='/api/account/privacy')return handleCustomerPrivacy(request,env.CUSTOMERS,env.CUSTOMER_RATE_LIMIT);
+   if(path==='/api/account/privacy')return handleCustomerPrivacy(request,env.CUSTOMERS,env.CUSTOMER_RATE_LIMIT,exportSavedOffers);
    return path==='/api/account'?handleCustomerAccount(request,env.CUSTOMERS,env.CUSTOMER_RATE_LIMIT)
     :handlePurchaseRequest(request,env.CUSTOMERS,env.CUSTOMER_RATE_LIMIT);
   }

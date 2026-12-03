@@ -78,6 +78,9 @@ importers:
       '@tendr/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
+      '@zip.js/zip.js':
+        specifier: 2.25.0
+        version: 2.25.0
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@19.3.1)
