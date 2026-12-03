@@ -1,5 +1,7 @@
 import {DualCaseCards,DualHandoffWorksheet} from './guide-dual';
 import {dualSlug} from './guide-dual-content';
+import {FixedPriceExercise,FixedPriceWorksheet} from './guide-fixed-price';
+import {fixedPriceSlug} from './guide-fixed-price-content';
 import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ClipboardList, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -79,6 +81,7 @@ export default function GuidesPage() {
  const hub = path === guidesPath;
  const isAmendments = guide?.slug === amendmentsSlug;
  const isDual = guide?.slug === dualSlug;
+ const isFixedPrice = guide?.slug === fixedPriceSlug;
  const isDevelopment = guide?.slug === developmentSlug;
  const isDns = guide?.slug === dnsSlug;
  const isPricing = guide?.slug === pricingSlug;
@@ -127,6 +130,8 @@ export default function GuidesPage() {
      {item.id==='rozhodovaci-sablona' && <BidDecisionWorksheet/>}
      {item.id==='dve-nabidky-archiv' && <DualCaseCards/>}
      {item.id==='dve-nabidky-list' && <DualHandoffWorksheet/>}
+     {item.id==='pevna-cena-kapacita' && <FixedPriceExercise/>}
+     {item.id==='pevna-cena-list' && <FixedPriceWorksheet/>}
      {item.id==='vyvoj-mesice' && <MonthOverlap/>}
      {item.id==='vyvoj-predani' && <DevelopmentWorksheet/>}
      {item.id==='dns-overeni' && <DnsGate/>}
@@ -145,9 +150,12 @@ export default function GuidesPage() {
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && <SampleAside/>}
+    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && !isFixedPrice && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     {isDual ? <>
+     {isFixedPrice ? <>
+      <Link className="primary" to="/app/nova">Začít pracovní návrh nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="guide-action-link" to={`${guidesPath}/${developmentSlug}`}>Srovnat s hodinovou cenou v případu LF MU <ArrowRight size={16} aria-hidden="true"/></Link>
+     </> : isDual ? <>
       <Link className="primary" to={checklistRoute}>Projít kontrolní seznam před podáním <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={`${guidesPath}/${amendmentsSlug}`}>Jak zpracovat změnu zadání <ArrowRight size={16} aria-hidden="true"/></Link>
      </> : isDevelopment ? <Link className="primary" to="/app/nova">Do ruční nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isDns ? <>

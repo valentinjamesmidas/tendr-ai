@@ -1,4 +1,5 @@
 import {dualGuide} from './guide-dual-content';
+import {fixedPriceGuide} from './guide-fixed-price-content';
 import metadata from './guides-meta.json';
 import {developmentGuide} from './guide-development-content';
 import {dnsGuide} from './guide-dns-content';
@@ -199,4 +200,5 @@ export const guides:Guide[] = [
  dnsGuide,
  developmentGuide,
  dualGuide,
+ fixedPriceGuide,
 ];

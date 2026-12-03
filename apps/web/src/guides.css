@@ -103,3 +103,12 @@
 #dve-nabidky-list .guide-worksheet { padding:14px; }
 #dve-nabidky-list .guide-worksheet .secondary { min-height:44px; max-inline-size:100%; text-align:left; white-space:normal; }
 #dve-nabidky-list .guide-worksheet .secondary svg { flex:none; }
+
+.guide-copy .fixed-price-work { padding:14px; }
+.fixed-price-work fieldset { min-width:0; border:0; padding:0; margin:0; }
+.fixed-price-work legend { font-weight:680; }
+.fixed-price-work label { display:inline-flex; align-items:center; gap:7px; min-height:44px; margin-inline-end:12px; }
+.fixed-price-work input { width:18px; height:18px; accent-color:var(--bid-blue-dark); }
+.fixed-price-work input:focus-visible { outline:2px solid var(--bid-blue-dark); outline-offset:3px; }
+.guide-copy .fixed-price-download { max-inline-size:100%; min-height:44px; white-space:normal; }
+.fixed-price-download svg { flex:none; }
