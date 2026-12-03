@@ -92,7 +92,7 @@ test('workspace reports refresh failures and expired sessions without stale reco
 
 test('public navigation keeps the workspace and account visible at narrow widths',async({page})=>{
  await page.route('**/api/account',route=>route.fulfill({json:{customer:primary}}));
- for(const width of [1024,760,360]){
+ for(const width of [1281,1201,1024,760,360]){
   await page.setViewportSize({width,height:800});
   await page.goto('/');
   await expect(page.getByRole('link',{name:'Pracovní prostor',exact:true})).toBeVisible();

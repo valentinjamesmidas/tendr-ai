@@ -98,7 +98,7 @@
 }
 
 /* The public header keeps both account controls usable when the workspace link appears. */
-@media(max-width:1200px){
+@media(max-width:1280px){
  body .topbar-inner{width:min(1280px,calc(100% - 36px));gap:13px}
  body .topbar nav{gap:7px 15px;flex-wrap:wrap}
  body .topbar .customer-account-controls .header-cta{display:none}
