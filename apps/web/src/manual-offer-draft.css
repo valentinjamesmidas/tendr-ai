@@ -1,0 +1,23 @@
+.saas-manual-entry { margin-top:14px; }
+.saas-manual-entry p { max-width:68ch; }
+.saas-manual-entry button { margin-top:10px; min-height:44px; }
+.manual-offer-dialog .customer-dialog-head h2:focus { outline:none; }
+.manual-offer-note { display:flex; align-items:flex-start; gap:9px; padding:11px 12px; background:var(--bid-soft); border-radius:9px; color:var(--bid-ink); line-height:1.55; }
+.manual-offer-note svg { flex:none; margin-top:3px; color:var(--bid-blue-dark); }
+.manual-offer-form,.manual-offer-pair { display:grid; gap:13px; }
+.manual-offer-form { margin-top:15px; }
+.manual-offer-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.manual-offer-form label { display:grid; gap:5px; min-width:0; color:var(--bid-ink); font-weight:650; }
+.manual-offer-form input,.manual-offer-form textarea { width:100%; min-width:0; min-height:44px; border:1px solid #aebdd4; border-radius:8px; padding:8px 10px; color:var(--bid-ink); background:var(--bid-white); font:inherit; font-size:16px; font-weight:450; }
+.manual-offer-form textarea { min-height:155px; resize:vertical; }
+.manual-offer-actions,.manual-offer-confirm>div { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
+.manual-offer-actions p,.manual-offer-confirm p { color:var(--bid-quiet); margin:0; }
+.manual-offer-actions :is(a,button),.manual-offer-confirm button { min-height:44px; }
+.manual-offer-actions a { text-decoration:none; }
+.manual-offer-confirm { margin-top:12px; padding:12px; border:1px solid var(--bid-line); border-radius:9px; background:var(--bid-soft); }
+.manual-offer-confirm p { margin:5px 0 9px; }
+@media(max-width:620px) {
+ .manual-offer-pair { grid-template-columns:minmax(0,1fr); }
+ .manual-offer-actions .primary { max-width:100%; white-space:normal; text-align:left; }
+ .manual-offer-actions .primary svg { flex:none; }
+}
