@@ -27,6 +27,8 @@ test('DNS guide separates unknown and blocked outcomes and hands off a real work
  await page.reload();await expect(access).toHaveValue('unknown');
  await expect(page.getByText(/P24V00000270 je zadaná zakázka/)).toBeVisible();
  await expect(page.getByRole('link',{name:'E-ZAK Karviná: archivní výzva ESET'})).toHaveAttribute('href',/12600/);
+ await expect(page.getByRole('link',{name:'s. 2, body 6 a 8',exact:true})).toHaveAttribute('href',/#page=2$/);
+ await expect(page.getByRole('link',{name:'s. 3, body 9.2 a 11',exact:true})).toHaveAttribute('href',/#page=3$/);
  const download=page.waitForEvent('download');
  await page.getByRole('link',{name:/Stáhnout pracovní list pro DNS/}).click();
  const artifact=await download;

@@ -42,7 +42,8 @@ export function DnsGate(){
 
 const rows=[
  ['Před přípravou','Přístup ke konkrétní výzvě a správná kategorie','s. 2, bod 1',2],
- ['S nabídkou','Použít originální přílohu. Ověřit strukturu ceny, poddodavatele, podpis, jazyk a případnou plnou moc.','s. 2, body 8 a 9.2; s. 3, bod 11',3],
+ ['S nabídkou: cena a plnění','Ověřit strukturu ceny a uvést skutečný stav poddodavatelů, včetně jejich části plnění.','s. 2, body 6 a 8',2],
+ ['S nabídkou: formulář a podpis','Použít originální přílohu a zkontrolovat rozsah ceny, jazyk, oprávněný podpis a případnou plnou moc.','s. 3, body 9.2 a 11',3],
  ['Jen vybraný dodavatel','Případné originály či ověřené kopie dokladů oddělit od prvního podání.','s. 3, bod 12',3],
 ] as const;
 export function DnsArchive(){
