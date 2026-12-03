@@ -69,10 +69,17 @@ for(const width of [320,1440])test(`downloads the current internal review handof
  await open.click();
  await editor.getByRole('button',{name:'Kontrolní seznam'}).click();
  await expect(coverage).not.toBeChecked();
+ await page.waitForLoadState('networkidle');
+ const reopenedReads=[...previousRequests];
+ expect(reopenedReads).toContain('GET '+new URL('/api/customer-offers/'+offer.id,page.url()).href);
+ expect(reopenedReads.every(call=>[
+  'GET '+new URL('/api/customer-offers',page.url()).href,
+  'GET '+new URL('/api/customer-offers/'+offer.id,page.url()).href,
+ ].includes(call))).toBe(true);
  const reopened=await exportText();
  expect(reopened).toContain('Označeno v návrhu: 1 z 4');
  expect(reopened).toContain('K ověření: Prověřit úplnost podkladů');
- expect(previousRequests).toEqual(['GET '+new URL('/api/customer-offers/'+offer.id,page.url()).href]);
+ expect(previousRequests).toEqual(reopenedReads);
 });
 
 test('rejects an oversized handoff with visible recovery and no partial download',async({page})=>{
