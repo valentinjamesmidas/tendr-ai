@@ -60,7 +60,7 @@ function ProposalVisual({ onOpenExample }: { onOpenExample: () => void }) {
     </div>
     <figcaption className="proposal-caption">
       <span>Skutečná zakázka · modelová nabídka</span>
-      <button type="button" onClick={onOpenExample} aria-label="Otevřít ukázkovou nabídku ze skutečné zakázky">Prohlédnout <ArrowUpRight size={16} aria-hidden="true"/></button>
+      <button type="button" onClick={onOpenExample} aria-label="Prohlédnout ukázkovou nabídku ze skutečné zakázky">Prohlédnout <ArrowUpRight size={16} aria-hidden="true"/></button>
     </figcaption>
   </figure>;
 }
