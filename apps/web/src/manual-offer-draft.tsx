@@ -1,5 +1,5 @@
 import {useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
-import {Download, FileText, FolderOpen, ShieldCheck, X} from 'lucide-react';
+import {Copy, Download, FileText, FolderOpen, ShieldCheck, X} from 'lucide-react';
 import {manualOfferFieldLimits,maxManualOfferFileBytes,parseManualOfferFile,serializeManualOffer,type ManualOfferData} from './manual-offer-file';
 import './manual-offer-draft.css';
 
@@ -16,6 +16,9 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  const [reading,setReading]=useState(false);
  const [fileError,setFileError]=useState('');
  const [fileNotice,setFileNotice]=useState('');
+ const [copyState,setCopyState]=useState<'ready'|'pending'|'copied'|'manual'>('ready');
+ const copyRequest=useRef(0);
+ const bodyInput=useRef<HTMLTextAreaElement>(null);
  const picker=useRef<HTMLInputElement>(null);
  const openPicker=useRef<HTMLButtonElement>(null);
  const cancelImport=useRef<HTMLButtonElement>(null);
@@ -53,7 +56,34 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  useLayoutEffect(()=>{if(prepared)download.current?.focus();},[prepared]);
  useEffect(()=>()=>{if(prepared)setTimeout(()=>URL.revokeObjectURL(prepared),1200);},[prepared]);
 
+ function resetCopy(){
+  copyRequest.current+=1;
+  setCopyState(previous=>previous==='pending'?'pending':'ready');
+ }
+
+ async function copyBody(){
+  if(!data.body.trim()||busy||copyState==='pending')return;
+  const request=++copyRequest.current;
+  setCopyState('pending');
+  try{
+   if(!window.isSecureContext||!navigator.clipboard?.writeText){
+    setCopyState('manual');
+    return;
+   }
+   await navigator.clipboard.writeText(data.body);
+   setCopyState(copyRequest.current===request?'copied':'ready');
+  }catch{
+   setCopyState(copyRequest.current===request?'manual':'ready');
+  }
+ }
+
+ function selectBody(){
+  bodyInput.current?.focus();
+  bodyInput.current?.select();
+ }
+
  function update(field:keyof typeof empty,value:string){
+  if(field==='body')resetCopy();
   setData(previous=>({...previous,[field]:value}));
   setPrepared(null);
   setStatus('ready');
@@ -122,6 +152,7 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
 
  function applyPortable(){
   if(!picked||busy)return;
+  resetCopy();
   setData(picked);
   setPrepared(null);
   setStatus('ready');
@@ -186,9 +217,15 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
      <label>Označení zakázky (volitelné)<input value={data.reference} maxLength={manualOfferFieldLimits.reference} disabled={busy} onChange={event=>update('reference',event.target.value)}/></label>
      <label>Zadavatel (volitelné)<input value={data.authority} maxLength={manualOfferFieldLimits.authority} disabled={busy} onChange={event=>update('authority',event.target.value)}/></label>
     </div>
-    <label>Text nabídky<textarea value={data.body} required rows={8} maxLength={manualOfferFieldLimits.body} disabled={busy}
+    <label>Text nabídky<textarea ref={bodyInput} value={data.body} required rows={8} maxLength={manualOfferFieldLimits.body} disabled={busy}
      placeholder="Popište nabízené plnění, cenu nebo další body podle aktuálního zadání."
      onChange={event=>update('body',event.target.value)}/></label>
+    <div className="manual-offer-actions manual-offer-copy">
+     <button className="secondary" type="button" disabled={!data.body.trim()||busy} aria-disabled={copyState==='pending'||undefined} onClick={()=>void copyBody()}><Copy size={17} aria-hidden="true"/> Zkopírovat jen text nabídky</button>
+     {copyState==='manual'&&<button className="secondary" type="button" disabled={busy} onClick={selectBody}>Označit text pro ruční kopírování</button>}
+     <p>Jen obsah pole „Text nabídky“. Zkontrolujte ho podle zadání a vložte do příslušného pole oficiálního formuláře. Kopírování nic nepodává. Text ve schránce může být dostupný i jiným aplikacím.</p>
+     <p role="status">{copyState==='copied'?'Text nabídky je ve schránce.':copyState==='manual'?'Prohlížeč schránku nezpřístupnil. Označte text a zkopírujte ho klávesami Ctrl+C nebo ⌘C, na telefonu v nabídce výběru.':''}</p>
+    </div>
     <div className="manual-offer-actions">
      {prepared
       ? <a ref={download} className="primary" href={prepared} download={filename}><Download size={17} aria-hidden="true"/> Stáhnout pracovní návrh ve Wordu</a>
