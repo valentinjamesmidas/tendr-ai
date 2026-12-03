@@ -12,7 +12,7 @@ beforeAll(async()=>{
 it('prepares a sourced requirements matrix and hands off the bid after simulated review',async()=>{
  const user=userEvent.setup();
  await screen.findByRole('heading',{name:/Nabídky do veřejných zakázek s pomocí AI/});
- expect(screen.getByText(/9\s999\sKč/, {exact:true})).toBeTruthy();
+ expect(screen.getByText(/Formulář nezahajuje online platbu/)).toBeTruthy();
  await user.type(screen.getByLabelText(/Číslo veřejné zakázky/),'invalid');
  await user.click(screen.getByRole('button',{name:'Zpracovat podklady k nabídce'}));
  expect((await screen.findByRole('alert')).textContent).toContain('N006');

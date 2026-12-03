@@ -157,7 +157,6 @@ function App(){
  </header>
  {tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
  {isGuide?<Suspense fallback={<main className="workspace" id="obsah"><p role="status">Načítáme průvodce…</p></main>}><GuidesPage/></Suspense>:!tender?<Landing
-  price={offerPrice}
   onOpenAnalysisExample={openAnalysisExample}
   exampleReport={exampleReport}
   exampleError={exampleError}
