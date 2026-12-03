@@ -1,4 +1,5 @@
 import metadata from './guides-meta.json';
+import { pricingGuide } from './guide-pricing-content';
 
 const nenSubmission = 'https://podpora.nipez.cz/cs/dodavatel/latest/podani-nabidky-predbezne-nabidky-zadosti-o-ucast';
 const nenFaq = 'https://podpora.nipez.cz/cs/faq/latest/dodavatel';
@@ -14,7 +15,7 @@ type GuideSection = {
  paragraphs:string[];
  points?:string[];
 };
-type Guide = {
+export type Guide = {
  slug:string;
  shortTitle:string;
  title:string;
@@ -189,4 +190,5 @@ export const guides:Guide[] = [
    {label:'NEN: záznam o aktualizovaných dokumentech',href:'https://nen.nipez.cz/vestnik/detail-info/4456383549'},
   ],
  },
+ pricingGuide,
 ];

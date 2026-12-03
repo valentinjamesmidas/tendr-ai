@@ -1,0 +1,36 @@
+import { readFile } from 'node:fs/promises';
+import { expect,test } from '@playwright/test';
+
+test('IT pricing guide compares historical sources and computes two local scenarios',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/');
+ await page.getByRole('link',{name:'Otevřít průvodce',exact:true}).click();
+ await page.getByRole('link',{name:/Jak nacenit IT zakázku/}).click();
+ await expect(page).toHaveURL(/\/pruvodce\/jak-nacenit-it-nabidku$/);
+ await expect(page).toHaveTitle('Jak nacenit IT zakázku: cena, servis a shoda formulářů | tendr.ai');
+ await expect(page.locator('meta[name=description]')).toHaveAttribute('content',/Dva skutečné příklady/);
+ await expect(page.getByRole('link',{name:'Původní zadávací dokumentace',exact:true})).toHaveAttribute('href',/4226343417$/);
+ await expect(page.getByRole('link',{name:'Vysvětlení č. 4, dotaz 8',exact:true})).toHaveAttribute('href',/270720\.html$/);
+ const outcome=page.getByRole('status').filter({hasText:'Náročnější scénář'});
+ await expect(outcome).toContainText(/965\s334\sKč/);
+ await expect(outcome).toContainText(/33,2\s%/);
+ const price=page.getByRole('textbox',{name:/Modelová nabídková cena/});
+ await price.clear();
+ await expect(price).toHaveAttribute('aria-invalid','true');
+ await expect(page.getByRole('status').filter({hasText:'nelze ověřit'})).toBeVisible();
+ await price.fill('-1');
+ await expect(page.getByRole('status').filter({hasText:'nelze ověřit'})).toBeVisible();
+ await price.fill('900 000');
+ await expect(outcome).toContainText(/176\s000\sKč/);
+ await page.getByRole('button',{name:'Obnovit modelové hodnoty'}).click();
+ await expect(price).toHaveValue('850000');
+ const download=page.waitForEvent('download');
+ await page.getByRole('link',{name:/Stáhnout kalkulační šablonu/}).click();
+ const artifact=await download;
+ expect(artifact.suggestedFilename()).toBe('kalkulace-it-nabidky.md');
+ expect(await readFile(await artifact.path(),'utf8')).toContain('Cílové pole originálu');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+ await page.reload();
+ await expect(price).toHaveValue('850000');
+ await expect(page.getByRole('link',{name:/Otevřít editovatelnou ukázku IT nabídky/})).toHaveAttribute('href','/ukazka-nabidky');
+});
