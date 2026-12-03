@@ -235,3 +235,49 @@ for(const width of [320,1440])test(`manual draft copies only entered body or off
  expect(await storage()).toEqual(baseline);
  expect(requests).toEqual([]);
 });
+
+test('editing a pending clipboard snapshot or importing a JSON backup never reports that the current text was copied',async({page})=>{
+ await page.addInitScript(()=>{
+  let resolveCopy=()=>{};
+  const writes:string[]=[];
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:(text:string)=>{
+   writes.push(text);
+   return new Promise<void>(resolve=>{resolveCopy=resolve;});
+  }}});
+  Object.defineProperty(window,'offerClipboardTest',{value:{writes,complete:()=>resolveCopy()}});
+ });
+ await page.route('**/api/account',route=>route.fulfill({json:{customer}}));
+ await page.route('**/api/nen/analysis',route=>route.fulfill({json:{available:true}}));
+ await page.goto('/app/nova');
+ await page.getByRole('button',{name:'Začít ruční nabídku'}).click();
+ const editor=page.getByRole('dialog',{name:'Ruční pracovní nabídka'});
+ const body=editor.getByRole('textbox',{name:'Text nabídky',exact:true});
+ const copy=editor.getByRole('button',{name:'Zkopírovat jen text nabídky'});
+ const notice=editor.getByText('Text nabídky je ve schránce.',{exact:true});
+ const complete=()=>page.evaluate(()=>{
+  const hooks=Reflect.get(window,'offerClipboardTest') as {writes:string[];complete:()=>void};
+  hooks.complete();
+  return [...hooks.writes];
+ });
+ await body.fill('První text.');
+ await copy.click();
+ await expect(copy).toBeDisabled();
+ await body.fill('Druhá verze.');
+ await expect(copy).toBeDisabled();
+ expect(await complete()).toEqual(['První text.']);
+ await expect(copy).toBeEnabled();
+ await expect(notice).toHaveCount(0);
+ await copy.click();
+ expect(await complete()).toEqual(['První text.','Druhá verze.']);
+ await expect(notice).toBeVisible();
+
+ const picker=page.waitForEvent('filechooser');
+ await editor.getByRole('button',{name:'Vybrat zálohu JSON'}).click();
+ const backup={format:'tendr-manual-offer',version:1,draft:{title:'',reference:'',authority:'',body:'Třetí text ze zálohy.'}};
+ await (await picker).setFiles({name:'zkusebni-zaloha.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+ await editor.getByRole('button',{name:'Nahradit návrh ze souboru'}).click();
+ await expect(body).toHaveValue(backup.draft.body);
+ await expect(notice).toHaveCount(0);
+ expect(await complete()).toEqual(['První text.','Druhá verze.']);
+ await expect(editor).toContainText('další úpravy ji nemění');
+});

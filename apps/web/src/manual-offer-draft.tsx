@@ -223,7 +223,7 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
     <div className="manual-offer-actions manual-offer-copy">
      <button className="secondary" type="button" disabled={!data.body.trim()||busy} aria-disabled={copyState==='pending'||undefined} onClick={()=>void copyBody()}><Copy size={17} aria-hidden="true"/> Zkopírovat jen text nabídky</button>
      {copyState==='manual'&&<button className="secondary" type="button" disabled={busy} onClick={selectBody}>Označit text pro ruční kopírování</button>}
-     <p>Jen obsah pole „Text nabídky“. Zkontrolujte ho podle zadání a vložte do příslušného pole oficiálního formuláře. Kopírování nic nepodává. Text ve schránce může být dostupný i jiným aplikacím.</p>
+     <p>Jen obsah pole „Text nabídky“. Zkontrolujte ho podle zadání a vložte do příslušného pole oficiálního formuláře. Kopírování nic nepodává. Schránka obsahuje text z okamžiku kopírování, další úpravy ji nemění. Text v ní může být dostupný i jiným aplikacím.</p>
      <p role="status">{copyState==='copied'?'Text nabídky je ve schránce.':copyState==='manual'?'Prohlížeč schránku nezpřístupnil. Označte text a zkopírujte ho klávesami Ctrl+C nebo ⌘C, na telefonu v nabídce výběru.':''}</p>
     </div>
     <div className="manual-offer-actions">
