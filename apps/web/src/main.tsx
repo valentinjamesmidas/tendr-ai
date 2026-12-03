@@ -21,6 +21,7 @@ const offerPrice = new Intl.NumberFormat('cs-CZ', {
 }).format(singleOfferPriceMinor / 100);
 const accountQueryKey=['customer-account'] as const;
 const publishedReports=new Map([['N006/26/V00015697','15697'],['N006/26/V00034418','34418']]);
+const AttachmentMapPage=React.lazy(()=>import('./attachment-map'));
 
 const categories: Record<string,string> = {all:'Všechny oblasti',financial:'Finanční',legal:'Smluvní',technical:'Technická',chronological:'Termíny',qualification:'Kvalifikace',conflict:'Rozpory'};
 const severity: Record<string,string> = {critical:'Kritické',high:'Vysoké',medium:'Střední',low:'Nízké'};
@@ -210,6 +211,7 @@ function App(){
 }
 const queryClient=new QueryClient({defaultOptions:{queries:{retry:false}}});
 createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Routes>
+ <Route path="/mapa-priloh" element={<React.Suspense fallback={<p role="status">Načítám mapu příloh…</p>}><AttachmentMapPage/></React.Suspense>}/>
  <Route path="/ukazka-nabidky/tisk" element={<SampleOffer exportView onStart={()=>{}} onDownload={()=>{}}/>}/>
  <Route path={privacyPath} element={<PrivacyNotice/>}/>
  <Route path="*" element={<App/>}/>
