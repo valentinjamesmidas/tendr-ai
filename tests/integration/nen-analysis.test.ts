@@ -45,6 +45,19 @@ const aiFinding={
 afterEach(()=>vi.unstubAllGlobals());
 
 describe('NEN ingestion',()=>{
+ it('keeps exact candidate evidence with provenance even without a model finding',async()=>{
+  const quote='V nabídce dodavatel předkládá doklady k prokázání kvalifikace.';
+  const insurance='Kopii pojistky předloží vybraný dodavatel po výběru, nikoli v nabídce.';
+  const remote=vi.fn(async (url:URL)=>url.href.startsWith(source)
+   ?manifest([{name:'Podmínky.txt',downloadUrl:'https://nen.nipez.cz/file?id=111'}])
+   :new Response(`${quote} ${insurance}`));
+  vi.stubGlobal('fetch',remote);
+  const report=nenAnalysisSchema.parse(await analyzeNen(reference,{providerUrl:source},async()=>({findings:[]}),async()=>{},new AbortController().signal));
+  expect(report.attachmentCandidates).toEqual([expect.objectContaining({quote,documentId:'F1.1'})]);
+  const candidate=report.attachmentCandidates![0];
+  expect(report.bibliography).toContainEqual({name:'Podmínky.txt',fileId:'F1',id:candidate.documentId,version:candidate.version,locator:candidate.locator});
+  expect(report.findings.flatMap(item=>item.evidence).map(item=>item.quote)).not.toContain(quote);
+ });
  it('uses only URLs belonging to the exact tender in the official XML and reports rejected links',()=>{
   const result=parseNenProfileXml(profileXml,reference);
   expect(result).toMatchObject({reference,title:'Knihovna',authority:'Ministerstvo',complete:false,profile:{deadline:'2026-12-18T09:00:00',procedureStatus:'dokončen'}});

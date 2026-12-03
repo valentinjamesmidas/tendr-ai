@@ -173,3 +173,28 @@ test('a real public report opens without a credit and tracks its checklist',asyn
  await expect(report.getByRole('progressbar',{name:'Postup checklistu'})).toHaveAttribute('value','1');
  expect(freshAnalysisRequests).toBe(0);
 });
+
+test('attachment suggestions reveal exact source evidence but do not become checklist tasks',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ const quote='Nabídka musí obsahovat vyplněný krycí list dle přílohy č. 1.';
+ await page.route('**/nen-examples/15697.json',async route=>{
+  const response=await route.fetch();
+  const report=await response.json();
+  report.bibliography.push({id:'B1.1',fileId:'B1',name:'Podmínky.pdf',version:'review-example',locator:'Strana 4'});
+  report.attachmentCandidates=[{documentId:'B1.1',version:'review-example',locator:'Strana 4',quote}];
+  await route.fulfill({response,json:report});
+ });
+ await page.goto('/#ukazky');
+ await page.getByRole('button',{name:/Externí evaluace pro projekt Obec pro všechny.*Otevřít uloženou analýzu/}).click();
+ const candidates=page.getByRole('region',{name:'Možné přílohy k ověření'});
+ await expect(candidates).toContainText('ne o potvrzené povinnosti');
+ const source=candidates.locator('summary');
+ await expect(source).toContainText('Podmínky.pdf · Strana 4');
+ await source.focus();
+ await page.keyboard.press('Enter');
+ await expect(candidates.getByText(quote,{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Checklist před podáním'}).click();
+ await expect(candidates).toHaveCount(0);
+ await expect(page.getByRole('checkbox',{name:/vyplněný krycí list/})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

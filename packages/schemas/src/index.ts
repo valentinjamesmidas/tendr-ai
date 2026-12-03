@@ -31,6 +31,10 @@ export const nenProfileDetailsSchema = z.object({
  procedureStatus:z.string().min(1).max(100).optional(),
 });
 
+export const nenAttachmentCandidateLimit = 16;
+export const nenAttachmentCandidateSchema = evidenceSchema.extend({quote:z.string().min(20).max(330)});
+export type NenAttachmentCandidate = z.infer<typeof nenAttachmentCandidateSchema>;
+
 export const nenAnalysisSchema = z.object({
  reference:referenceSchema,
  title:z.string(),
@@ -45,6 +49,7 @@ export const nenAnalysisSchema = z.object({
   notes:z.array(z.string()),
  })),
  findings:z.array(nenFindingSchema),
+ attachmentCandidates:z.array(nenAttachmentCandidateSchema).max(nenAttachmentCandidateLimit).optional(),
  gaps:z.array(z.string()),
  rejectedFindings:z.number().int().nonnegative(),
 });
