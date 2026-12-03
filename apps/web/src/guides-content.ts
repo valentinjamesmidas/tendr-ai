@@ -19,6 +19,7 @@ type Guide = {
  shortTitle:string;
  title:string;
  summary:string;
+ intro?:string;
  category:string;
  duration:string;
  sections:GuideSection[];
@@ -128,6 +129,64 @@ export const guides:Guide[] = [
    {label:'MMR: Portál o veřejných zakázkách',href:mmrPortal},
    {label:'Úřad pro publikace EU: evidenční záznam ukázkové zakázky',href:sampleEuropeanRecord},
    {label:'e-Sbírka: zákon o zadávání veřejných zakázek',href:officialLaw},
+  ],
+ },
+ {
+  slug:'jak-zpracovat-zmeny-zadani-v-nen',
+  shortTitle:'Změny zadání v NEN',
+  title:metadata.pages['/pruvodce/jak-zpracovat-zmeny-zadani-v-nen'].title,
+  summary:metadata.pages['/pruvodce/jak-zpracovat-zmeny-zadani-v-nen'].description,
+  category:'Verze a změny zadání',
+  duration:'5 minut',
+  intro:'Zadavatel vydal vysvětlení. Změnilo se jen znění odpovědi, nebo i to, co musíte odevzdat? Než začnete přepisovat nabídku, zjistěte, které podklady teď platí. Pak každé důležité změně přiřaďte soubor, člověka a termín kontroly.',
+  sections:[
+   {
+    id:'profil',
+    title:'Začněte na profilu zakázky, ne v doručené poště',
+    paragraphs:[
+     'Podle čísla zakázky otevřete její detail v NEN. Zkontrolujte poslední lhůtu, zadávací dokumentaci, vysvětlení a evidenci uveřejnění. U postupů s omezeným přístupem pracujte i v autorizované části.',
+     'E-mail berte jako upozornění. Nespoléhejte na něj jako na úplný seznam podkladů.',
+    ],
+   },
+   {
+    id:'verze',
+    title:'Porovnejte dvě verze stejné přílohy',
+    paragraphs:[
+     'Stáhněte nově zveřejněné dokumenty zvlášť. Starou kopii si ponechte pro srovnání, ale vyřaďte ji z pracovní sady. Zapište číslo přílohy, datum zveřejnění a odkaz na originál.',
+     'Dvě různá vysvětlení mohou pomoci zrekonstruovat posloupnost událostí; nejsou to ale dvě verze stejného dokumentu. U tabulek kontrolujte také vzorce, měnu, jednotky a listy, u PDF originální znění a umístění změny.',
+    ],
+   },
+   {
+    id:'ukoly',
+    title:'Přepište úkoly, ne jen soubory',
+    paragraphs:[
+     'Novou lhůtu promítněte do kalendáře, včetně interní rezervy. Pokud se změnila cenová tabulka, znovu ověřte čísla v nabídce a přiložte správnou verzi.',
+     'Pokud se změnil technický požadavek, vyznačte kapitolu nabídky a nechte ji potvrdit odpovědnou osobou. Nejasnost označte k ověření. Pokud je nutná otázka na zadavatele, použijte komunikační kanál stanovený pro danou zakázku.',
+    ],
+   },
+   {
+    id:'historicky-priklad',
+    title:'Příklad: jedna změna, tři místa ke kontrole',
+    paragraphs:[
+     'U historické IT zakázky Ministerstva financí N006/26/V00004446 bylo vysvětlení č. 12 zveřejněno 22. května 2026 ve 14:02; dřívější zveřejnění z 13:51 bylo staženo. Dne 28. května následovalo vysvětlení č. 13. Vedle něj byl v samostatném záznamu zveřejněn aktualizovaný text zadávací dokumentace a příloha č. 1.7.',
+     'Profil uvádí lhůtu 5. června 2026 v 10:00 a pozdější zrušení zakázky. Kdo by si přečetl jen vysvětlení a nestáhl aktualizované dokumenty, dál by pracoval se starou sadou. Jde o historický příklad, ne o aktivní příležitost.',
+    ],
+   },
+   {
+    id:'evidence-zmen',
+    title:'Zkopírujte si evidenci změn',
+    paragraphs:[
+     'Na každý dopad založte jeden řádek. Hotovo znamená, že je změna promítnutá v nabídce, někdo ji nezávisle zkontroloval a stará příloha není v sadě k podání.',
+    ],
+   },
+  ],
+  sources:[
+   {label:'NIPEZ: záložky zadávacího postupu',href:'https://podpora.nipez.cz/cs/dodavatel/latest/zalozky-zadavaciho-postupu'},
+   {label:'NIPEZ: žádost o vysvětlení zadávací dokumentace',href:'https://podpora.nipez.cz/cs/dodavatel/latest/zadost-o-vysvetleni-zadavaci-dokumentace-souteznich-podminek'},
+   {label:'NEN: archivovaný profil zakázky Ministerstva financí',href:'https://nen.nipez.cz/verejne-zakazky/detail-zakazky/N006-26-V00004446'},
+   {label:'NEN: vysvětlení č. 12',href:'https://nen.nipez.cz/vestnik/detail-info/4435412734'},
+   {label:'NEN: vysvětlení č. 13',href:'https://nen.nipez.cz/vestnik/detail-info/4456337614'},
+   {label:'NEN: záznam o aktualizovaných dokumentech',href:'https://nen.nipez.cz/vestnik/detail-info/4456383549'},
   ],
  },
 ];

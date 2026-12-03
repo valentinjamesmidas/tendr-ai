@@ -7,6 +7,9 @@ import metadata from './guides-meta.json';
 import './guides.css';
 
 const template = '/pruvodce-materialy/kontrolni-seznam-nabidky.md';
+const amendmentsWorksheet = '/pruvodce-materialy/evidence-zmen-zadani.md';
+const amendmentsSlug = 'jak-zpracovat-zmeny-zadani-v-nen';
+const checklistRoute = `${guidesPath}/kontrolni-seznam-pred-podanim`;
 
 function SampleAside() {
  return <aside className="guide-example" aria-labelledby="guide-example-title">
@@ -36,11 +39,33 @@ function EvidenceTable() {
  </div>;
 }
 
+function AmendmentExample() {
+ return <div className="guide-table-scroll" role="region" aria-label="Příklad dopadů změn v zakázce Ministerstva financí" tabIndex={0}>
+  <table className="guide-evidence-table guide-amendment-table">
+   <caption>Co ověřit po vydání nových podkladů</caption>
+   <thead><tr><th scope="col">Co se mění</th><th scope="col">Kam dopadá</th><th scope="col">Co udělám</th><th scope="col">Kdo kontroluje</th></tr></thead>
+   <tbody>
+    <tr><th scope="row">Lhůta na profilu</th><td>Kalendář a interní předání nabídky</td><td>Aktualizuji oba termíny a uložím odkaz na profil.</td><td>Vedoucí nabídky</td></tr>
+    <tr><th scope="row">Nová verze přílohy 1.7</th><td>Technická část</td><td>Srovnám verze přílohy, označím dotčené kapitoly a přepíšu je až po potvrzení změn.</td><td>Technický garant</td></tr>
+    <tr><th scope="row">Nová zadávací dokumentace</th><td>Checklist a odevzdávané soubory</td><td>Prověřím změny a u každé dotčené položky zaznamenám použitou verzi.</td><td>Druhá kontrolující osoba</td></tr>
+   </tbody>
+  </table>
+ </div>;
+}
+
+function AmendmentWorksheet() {
+ return <div className="guide-worksheet">
+  <p>Sloupce: <strong>Zdroj (odkaz, datum, strana) | Stará → nová verze | Dopad na kapitolu nebo přílohu | Úkol | Kdo | Do kdy | Stav</strong></p>
+  <a className="secondary guide-template-button" href={amendmentsWorksheet} download><ArrowDownToLine size={17} aria-hidden="true"/> Stáhnout evidenci změn (Markdown)</a>
+ </div>;
+}
+
 export default function GuidesPage() {
  const { pathname } = useLocation();
  const path = pathname.replace(/\/$/, '');
  const guide = guides.find(entry => path === `${guidesPath}/${entry.slug}`);
  const hub = path === guidesPath;
+ const isAmendments = guide?.slug === amendmentsSlug;
  const heading = guide?.title ?? (hub ? metadata.pages[guidesPath].title : 'Tento návod jsme nenašli');
  const description = guide?.summary ?? metadata.pages[guidesPath].description;
  useEffect(() => {
@@ -62,7 +87,7 @@ export default function GuidesPage() {
   <header className={guide ? 'guide-top guide-top-article' : 'guide-top'}>
    <div>
     <h1>{heading}</h1>
-    <p>{guide ? description : 'Konkrétní postupy pro dodavatele, kteří připravují nabídky do českých veřejných zakázek. Projděte si práci s podklady, kontrolu dokumentů i modelovou nabídku ze skutečného řízení.'}</p>
+    <p>{guide ? (guide.intro ?? description) : 'Konkrétní postupy pro dodavatele, kteří připravují nabídky do českých veřejných zakázek. Projděte si práci s podklady, kontrolu dokumentů i modelovou nabídku ze skutečného řízení.'}</p>
    </div>
    {guide ? <div className="guide-reading-meta"><BookOpen size={19} aria-hidden="true"/><div><strong>{guide.category}</strong><span>Přibližně {guide.duration} čtení</span></div></div> : <div className="guide-top-mark" aria-hidden="true"><BookOpen size={50} strokeWidth={1.35}/></div>}
   </header>
@@ -80,16 +105,20 @@ export default function GuidesPage() {
      {item.points && <ul>{item.points.map(point => <li key={point}>{point}</li>)}</ul>}
      {item.id==='tabulka' && <a className="secondary guide-template-button" href={template} download><ArrowDownToLine size={17} aria-hidden="true"/> Stáhnout kontrolní seznam (Markdown)</a>}
      {item.id==='priklad' && <EvidenceTable/>}
+     {item.id==='historicky-priklad' && <AmendmentExample/>}
+     {item.id==='evidence-zmen' && <AmendmentWorksheet/>}
     </section>)}
     <section className="guide-sources" id="zdroje" aria-labelledby="guide-sources-title">
      <h2 id="guide-sources-title">Oficiální zdroje</h2>
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    <SampleAside/>
+    {!isAmendments && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     <Link className="primary" to="/#nabidka">Začít přípravu nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
-     <Link className="guide-action-link" to={`${guidesPath}/${guides.find(entry => entry.slug!==guide.slug)?.slug}`}>Další návod <ArrowRight size={16} aria-hidden="true"/></Link>
+     {isAmendments ? <Link className="primary" to={checklistRoute}>Projděte kontrolní seznam před podáním <ArrowRight size={17} aria-hidden="true"/></Link> : <>
+      <Link className="primary" to="/#nabidka">Začít přípravu nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="guide-action-link" to={`${guidesPath}/${guides.find(entry => entry.slug!==guide.slug)?.slug}`}>Další návod <ArrowRight size={16} aria-hidden="true"/></Link>
+     </>}
     </div>
    </article>
   </div> : <>

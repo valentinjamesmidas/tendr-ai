@@ -88,3 +88,6 @@
  .guide-article-layout,.guide-top { display:block; }
  .guide-shell { width:100%; padding:0; }
 }
+
+.guide-amendment-table { min-width:540px; }
+.guide-worksheet { margin-top:14px; padding:0 12px 12px; border:1px solid var(--bid-line); border-radius:9px; background:var(--bid-soft); }

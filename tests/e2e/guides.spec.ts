@@ -27,3 +27,20 @@ test('public guide navigation, official sources, model example, and template on 
  await expect(page).toHaveTitle('tendr.ai | AI příprava nabídek do veřejných zakázek');
  await expect(page.getByRole('button',{name:'Otevřít ukázkovou nabídku',exact:true})).toBeVisible();
 });
+
+test('amendment guide links to the archived sources, worksheet, and checklist', async ({page}) => {
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/pruvodce');
+ await page.getByRole('link',{name:/Jak zpracovat změny zadání v NEN/}).click();
+ await expect(page).toHaveURL(/\/pruvodce\/jak-zpracovat-zmeny-zadani-v-nen$/);
+ await expect(page).toHaveTitle('Jak zpracovat změny zadání v NEN, aniž byste podali starou nabídku | tendr.ai');
+ await expect(page.getByRole('table')).toContainText('Nová verze přílohy 1.7');
+ await expect(page.getByRole('link',{name:'NEN: záznam o aktualizovaných dokumentech'})).toHaveAttribute('href',/4456383549$/);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+ const download=page.waitForEvent('download');
+ await page.getByRole('link',{name:'Stáhnout evidenci změn (Markdown)'}).click();
+ expect((await download).suggestedFilename()).toBe('evidence-zmen-zadani.md');
+ await expect(page.getByRole('link',{name:'Porovnat dvě verze textu'})).toHaveCount(0);
+ await page.getByRole('link',{name:'Projděte kontrolní seznam před podáním'}).click();
+ await expect(page.getByRole('heading',{name:'Kontrolní seznam nabídky: co zkontrolovat před podáním',level:1})).toBeVisible();
+});

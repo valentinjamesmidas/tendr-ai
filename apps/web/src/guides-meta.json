@@ -15,6 +15,10 @@
     "/pruvodce/kontrolni-seznam-pred-podanim": {
       "title": "Kontrolní seznam nabídky: co zkontrolovat před podáním",
       "description": "Naučte se spojit zadávací požadavek s konkrétním dokumentem a osobou odpovědnou za jeho kontrolu. Součástí je kopírovatelná šablona i příklad ze skutečné zakázky."
+    },
+    "/pruvodce/jak-zpracovat-zmeny-zadani-v-nen": {
+      "title": "Jak zpracovat změny zadání v NEN, aniž byste podali starou nabídku",
+      "description": "Co udělat, když zadavatel v NEN upraví lhůtu nebo vymění přílohu? Praktický postup, příklad z Ministerstva financí a šablona evidence změn."
     }
   }
 }
