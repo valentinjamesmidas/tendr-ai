@@ -51,9 +51,8 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
  const [openError,setOpenError]=useState<'session'|'offer'|null>(null);
  const pending=useRef<AbortController|null>(null);
  const heading=useRef<HTMLHeadingElement>(null);
- const previousView=useRef<WorkspaceView>(view);
  useEffect(()=>{
-  if(previousView.current!==view){heading.current?.focus();previousView.current=view;}
+  heading.current?.focus({preventScroll:true});
   return()=>pending.current?.abort();
  },[view]);
  const list=useQuery({queryKey:[...workspaceOffersKey,customer.id],enabled:view!=='newOffer',
@@ -113,7 +112,7 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
     {view==='overview'&&visible&&!expired&&<section className="saas-card saas-next" aria-labelledby="saas-next-title">
      <div><p className="saas-kicker">DALŠÍ KROK</p><h2 id="saas-next-title">{next?'Pokračujte v posledním návrhu':'Začněte první nabídkou'}</h2>
      <p>{next?next.title:'Přidejte číslo zakázky nebo odkaz z NEN, abyste mohli projít zadání a připravit návrh.'}</p></div>
-     {next?<button type="button" className="secondary" disabled={Boolean(opening)} onClick={()=>void open(next)}>Pokračovat <ArrowRight size={16} aria-hidden="true"/></button>
+     {next?<button type="button" className="secondary" aria-disabled={Boolean(opening)||undefined} onClick={()=>void open(next)}>Pokračovat <ArrowRight size={16} aria-hidden="true"/></button>
       :<Link className="secondary" to={workspacePaths.newOffer}>Zadat zakázku <ArrowRight size={16} aria-hidden="true"/></Link>}
     </section>}
     <section className="saas-card saas-list" aria-labelledby="saas-list-title">
@@ -130,7 +129,7 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
        {openError==='offer'&&<p role="alert" className="saas-list-message">Návrh se nepodařilo otevřít. Možná byl mezitím smazán. <button className="saas-text-link" onClick={()=>{setOpenError(null);void list.refetch();}}>Obnovit seznam</button></p>}
        {!visible.length?<div className="saas-list-message">Zatím nemáte uložené návrhy. Nový návrh uložíte v editoru.</div>:!filtered.length?
         <div className="saas-list-message" role="status">Žádná nabídka neodpovídá hledání. <button className="saas-text-link" onClick={()=>{setQuery('');setPeriod('all');}}>Zrušit filtry</button></div>:<ul className="saas-offers">{filtered.map(offer=><li key={offer.id}>
-         <button type="button" onClick={()=>void open(offer)} aria-label={`Otevřít ${offer.title}`} disabled={Boolean(opening)}>
+         <button type="button" onClick={()=>void open(offer)} aria-label={`Otevřít ${offer.title}`} aria-disabled={Boolean(opening)||undefined}>
           <span className="saas-row-icon"><FileText size={18} aria-hidden="true"/></span><span className="saas-offer-name"><strong>{offer.title}</strong><small>{offer.reference}</small></span>
           <time dateTime={offer.updatedAt}>{offerDate.format(new Date(offer.updatedAt))}</time><ArrowRight size={16} aria-hidden="true"/>
          </button>

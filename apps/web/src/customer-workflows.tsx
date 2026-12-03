@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Check, ClipboardCheck, Coins, Download, FileText, Layers3, Mail, Save, X } from 'lucide-react';
 import { analysisCreditPriceMinor, customerAccountSchema, maxSavedOfferDraftLength, maxSavedOffers, plans, savedOfferListSchema, savedOfferSchema, singleOfferPriceMinor, subscriptionReceiptSchema, type CustomerAccount, type NenAnalysis, type PurchaseSelection, type SavedOffer, type SavedOfferSummary } from '@tendr/schemas';
 import { SampleOffer } from './sample-offer';
@@ -11,19 +11,67 @@ import './saved-offers.css';
 const customerPrice = new Intl.NumberFormat('cs-CZ',{style:'currency',currency:'CZK',maximumFractionDigits:0});
 const formatPrice = (minor:number) => customerPrice.format(minor/100);
 
-function WorkspaceDialog({ open, onClose, title, children, wide=false, sample=false }: {
- open:boolean; onClose:()=>void; title:string; children:ReactNode; wide?:boolean; sample?:boolean;
+function WorkspaceDialog({ open, onClose, title, children, wide=false, sample=false, editor=false }: {
+ open:boolean; onClose:()=>void; title:string; children:ReactNode; wide?:boolean; sample?:boolean; editor?:boolean;
 }) {
  const dialog=useRef<HTMLDialogElement>(null);
  const heading=useId();
  useEffect(()=>{
   const element=dialog.current;
+  if(editor)return;
   if(open&&!element?.open)element?.showModal();
   if(!open&&element?.open)element.close();
- },[open]);
- return <dialog ref={dialog} className={`customer-dialog${wide?' customer-dialog-wide':''}${sample?' customer-dialog-sample':''}`} aria-labelledby={heading} onClose={onClose}>
+ },[open,editor]);
+ useLayoutEffect(()=>{
+  if(!editor||!open)return;
+  const element=dialog.current;
+  if(!element)return;
+  const trigger=document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const viewport=window.visualViewport;
+  let previousHeight=viewport?.height;
+  let viewportFrame=0;
+  if(previousHeight!==undefined)element.style.setProperty('--editor-viewport',previousHeight+'px');
+  const resize=()=>{
+   if(!viewport||viewport.height===previousHeight)return;
+   const height=viewport.height;
+   const shrank=previousHeight!==undefined&&height<previousHeight;
+   previousHeight=height;
+   element.style.setProperty('--editor-viewport',height+'px');
+   cancelAnimationFrame(viewportFrame);
+   if(!shrank)return;
+   const focused=document.activeElement;
+   if(!(focused instanceof HTMLElement)||!focused.matches('textarea,input,select,[contenteditable="true"]'))return;
+   const scroll=element.querySelector<HTMLElement>('.customer-editor-scroll');
+   if(!scroll?.contains(focused))return;
+   viewportFrame=requestAnimationFrame(()=>{
+    if(document.activeElement!==focused||!element.open)return;
+    const field=focused.getBoundingClientRect();
+    const clip=scroll.getBoundingClientRect();
+    const visible=Math.min(field.bottom,clip.bottom)-Math.max(field.top,clip.top);
+    if(visible<Math.min(44,field.height,clip.height)){
+     scroll.scrollTop+=field.top-clip.top-12;
+    }
+   });
+  };
+  viewport?.addEventListener('resize',resize);
+  element.showModal();
+  element.querySelector<HTMLElement>('h2')?.focus({preventScroll:true});
+  return()=>{
+   viewport?.removeEventListener('resize',resize);
+   cancelAnimationFrame(viewportFrame);
+   if(element.open)element.close();
+   requestAnimationFrame(()=>{
+    if(document.querySelector('dialog[open]'))return;
+    if(document.activeElement!==document.body&&document.activeElement?.isConnected)return;
+    const fallback=document.querySelector<HTMLElement>('#obsah h1[tabindex], #obsah h2[tabindex]');
+    if(trigger?.isConnected&&trigger!==document.body)trigger.focus({preventScroll:true});
+    else fallback?.focus({preventScroll:true});
+   });
+  };
+ },[open,editor]);
+ return <dialog ref={dialog} className={`customer-dialog${wide?' customer-dialog-wide':''}${sample?' customer-dialog-sample':''}${editor?' customer-dialog-editor':''}`} aria-labelledby={heading} onClose={editor?undefined:onClose} onCancel={editor?event=>{event.preventDefault();onClose();}:undefined}>
   <header className="customer-dialog-head">
-   <h2 id={heading}>{title}</h2>
+   <h2 id={heading} tabIndex={editor?-1:undefined}>{title}</h2>
    <button className="customer-dialog-close" type="button" onClick={onClose} aria-label="Zavřít"><X size={22}/></button>
   </header>
   {children}
@@ -157,10 +205,11 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
  const [saveError,setSaveError]=useState('');
  const request=useRef<AbortController|null>(null);
  useEffect(()=>()=>request.current?.abort(),[]);
+ const statusId=useId();
  const savedCurrent=savedVersion?.draft===draft&&JSON.stringify(savedVersion?.completed)===JSON.stringify(completed);
 
  async function saveOffer() {
-  if(!signedIn||saving||savedCurrent)return;
+  if(!signedIn||saving||savedCurrent||request.current)return;
   const controller=new AbortController();
   request.current=controller;
   setSaving(true);setSaveError('');
@@ -176,7 +225,10 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
    if(!controller.signal.aborted)setSavedVersion(result);
   } catch (failure) {
    if(!controller.signal.aborted)setSaveError(failure instanceof Error&&failure.name==='Error'?failure.message:'Návrh se nepodařilo uložit. Zkuste to znovu.');
-  } finally { if(!controller.signal.aborted)setSaving(false); }
+  } finally {
+   if(request.current===controller)request.current=null;
+   if(!controller.signal.aborted)setSaving(false);
+  }
  }
  const items=[
   ...report.findings.map(finding=>({id:finding.id,title:finding.title,task:finding.action})),
@@ -192,7 +244,15 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- return <WorkspaceDialog open={open} onClose={onClose} title="Pracovní nabídka" wide>
+ return <WorkspaceDialog open={open} onClose={onClose} title="Pracovní nabídka" wide editor>
+  {signedIn&&<div className="customer-editor-save">
+   <div className="customer-editor-state">
+    <p id={statusId} role="status">{saving?'Ukládám…':savedCurrent&&savedVersion?`Uloženo · ${offerDate.format(new Date(savedVersion.updatedAt))}`:savedVersion?'Neuložené změny':'Zatím neuloženo'}</p>
+    {saveError&&<p className="error" role="alert">{saveError}</p>}
+   </div>
+   <button type="button" className="primary" onClick={()=>void saveOffer()} aria-disabled={saving||savedCurrent||undefined} aria-describedby={statusId}><Save size={16} aria-hidden="true"/> Uložit nabídku</button>
+  </div>}
+  <div className="customer-editor-scroll">
   <div className="customer-dialog-body">
    <div className="customer-offer-title"><span className="customer-dialog-icon"><FileText size={23}/></span><div><h3>{report.title}</h3><a href={`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${report.reference.replaceAll('/','-')}`} target="_blank" rel="noreferrer">{report.reference} v NEN <ArrowUpRight size={14}/></a></div></div>
    <p className="customer-intro">Doplňte údaje firmy a cenu plnění. Před podáním ověřte požadavky a použijte formuláře zadavatele.</p>
@@ -201,7 +261,7 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
     <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ClipboardCheck size={16}/> Kontrolní seznam <span>{completed.length}/{items.length}</span></button>
     <button type="button" aria-pressed={view==='mail'} onClick={()=>setView('mail')}><Mail size={16}/> E-mail s přílohami</button>
    </div>
-   {view==='draft' && <label className="customer-field">Upravit návrh nabídky<textarea rows={13} maxLength={maxSavedOfferDraftLength} disabled={saving} value={draft} onChange={event=>setDraft(event.target.value)}/></label>}
+   {view==='draft' && <label className="customer-field">Upravit návrh nabídky<textarea rows={13} maxLength={maxSavedOfferDraftLength} readOnly={saving} value={draft} onChange={event=>setDraft(event.target.value)}/></label>}
    {view==='checklist' && <section className="customer-checklist" aria-label="Kontrolní seznam nabídky">
     <progress max={items.length} value={completed.length} aria-label="Splněné kroky"/>
     {items.map(item=><label key={item.id}><input type="checkbox" disabled={saving} checked={completed.includes(item.id)} onChange={event=>{
@@ -210,18 +270,14 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
     }}/><span><strong>{item.title}</strong>{item.task}</span></label>)}
    </section>}
    {view==='mail'&&<OfferMail report={report} draft={draft}/>}
-   <div className="saved-offer-feedback">
-    {!signedIn ? <p className="customer-privacy">Pro uložení v účtu se přihlaste. Návrh můžete stáhnout i bez přihlášení.</p>
-     : <p className="customer-privacy" role="status">{saving?'Ukládám pracovní nabídku…':savedCurrent&&savedVersion?`Uloženo · ${offerDate.format(new Date(savedVersion.updatedAt))}`:'Pracovní verze se neukládá automaticky.'}</p>}
-    {saveError&&<p className="error" role="alert">{saveError}</p>}
-   </div>
+   {!signedIn&&<div className="saved-offer-feedback"><p className="customer-privacy">Pro uložení v účtu se přihlaste. Návrh můžete stáhnout i bez přihlášení.</p></div>}
   </div>
   <footer className="customer-dialog-actions">
    <OfferDocxDownload draft={draft} reference={report.reference}/>
    <button type="button" className="secondary" onClick={downloadDraft} disabled={!draft.trim()}><Download size={17}/> Stáhnout návrh</button>
-   {signedIn&&<button type="button" className="secondary" onClick={()=>void saveOffer()} disabled={saving||savedCurrent}><Save size={17}/> Uložit nabídku</button>}
-   <button type="button" className="primary" onClick={onOrder}>Poptat přípravu <ArrowRight size={17}/></button>
+   <button type="button" className="secondary" onClick={onOrder}>Poptat přípravu <ArrowRight size={17}/></button>
   </footer>
+  </div>
  </WorkspaceDialog>;
 }
 

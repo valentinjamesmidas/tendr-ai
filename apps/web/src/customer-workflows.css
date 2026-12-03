@@ -132,3 +132,21 @@
  .customer-dialog-actions { gap:8px; flex-wrap:wrap; }
  .customer-dialog-actions :is(.primary,.secondary) { flex:1 1 124px; }
 }
+
+/* The save row is outside the scrollport, so it never covers the last field. */
+.customer-dialog-editor[open] { display:grid; overflow:hidden; grid-template-rows:auto minmax(0,1fr); max-height:min(890px,calc(var(--editor-viewport,100dvh) - 24px)); }
+.customer-dialog-editor[open]:has(.customer-editor-save) { grid-template-rows:auto auto minmax(0,1fr); }
+.customer-dialog-editor .customer-dialog-head h2:focus { outline:none; }
+.customer-editor-scroll { overflow:auto; min-width:0; min-height:0; overscroll-behavior:contain; scroll-padding-block:12px; }
+.customer-editor-save { display:flex; align-items:center; justify-content:space-between; gap:9px; background:var(--bid-white); border-bottom:1px solid var(--bid-line); padding:7px clamp(12px,3vw,24px); }
+.customer-editor-state { min-width:0; }
+.customer-editor-state p { margin:0; color:var(--bid-quiet); font-size:.84rem; overflow-wrap:anywhere; }
+.customer-editor-state p.error { margin-top:3px; color:#8d2826; }
+.customer-editor-save .primary { flex:none; min-height:44px; padding-inline:11px; }
+.customer-editor-save .primary[aria-disabled] { color:var(--bid-quiet); background:var(--bid-soft); cursor:default; box-shadow:none; }
+@media (max-width:640px) {
+ .customer-dialog-editor { margin:12px auto auto; }
+ .customer-dialog-editor .customer-dialog-head { padding:5px 12px; }
+ .customer-dialog-editor .customer-dialog-head h2 { font-size:1.05rem; }
+ .customer-dialog-editor .customer-editor-save .primary { font-size:.79rem; }
+}
