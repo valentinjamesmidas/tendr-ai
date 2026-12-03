@@ -180,8 +180,8 @@ function App(){
  <div className="report-footnote"><ShieldCheck size={16}/><div><strong>Transparentní podklady, odborné rozhodnutí.</strong><p>Zdrojová shoda potvrzuje dohledatelnost pasáže, nikoli správnost právního výkladu. Demo report není právním posudkem. AI: {report.model}; pravidla: {report.ruleVersion}; vytvořeno: {date(report.createdAt)}.</p></div></div></>}
  </main>}
  <footer className="site-footer">
-  <button className="brand footer-brand" onClick={home}>tendr<span>.ai</span></button>
-  <p>AI příprava nabídek pro veřejné zakázky</p>
+  <div className="offer-footer-identity"><button className="brand footer-brand" onClick={home}>tendr<span>.ai</span></button>
+  <p>AI příprava nabídek pro veřejné zakázky</p></div>
   <BillingDetails/>
   <div className="footer-links"><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
  </footer>
