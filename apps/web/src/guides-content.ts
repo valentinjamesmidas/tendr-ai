@@ -1,4 +1,5 @@
 import metadata from './guides-meta.json';
+import {dnsGuide} from './guide-dns-content';
 import { pricingGuide } from './guide-pricing-content';
 import { bidDecisionGuide } from './guide-bid-decision-content';
 
@@ -193,4 +194,5 @@ export const guides:Guide[] = [
  },
  pricingGuide,
  bidDecisionGuide,
+ dnsGuide,
 ];

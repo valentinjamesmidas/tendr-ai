@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ClipboardList, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import {DnsGate,DnsArchive,DnsWorksheet} from './guide-dns';
+import {dnsSlug} from './guide-dns-content';
 import { PricingCases, PricingScenarios, PricingWorksheet } from './guide-pricing';
 import { pricingSlug } from './guide-pricing-content';
 import { BidDecisionEvidence, BidDecisionTool, BidDecisionWorksheet } from './guide-bid-decision';
@@ -71,6 +73,7 @@ export default function GuidesPage() {
  const guide = guides.find(entry => path === `${guidesPath}/${entry.slug}`);
  const hub = path === guidesPath;
  const isAmendments = guide?.slug === amendmentsSlug;
+ const isDns = guide?.slug === dnsSlug;
  const isPricing = guide?.slug === pricingSlug;
  const isBidDecision = guide?.slug === bidDecisionSlug;
  const heading = guide?.title ?? (hub ? metadata.pages[guidesPath].title : 'Tento návod jsme nenašli');
@@ -85,7 +88,7 @@ export default function GuidesPage() {
 
  if(!guide && !hub)return <main id="obsah" className="guide-shell guide-empty"><h1>{heading}</h1><p>Všechny dostupné návody najdete v přehledu průvodce.</p><Link className="primary" to={guidesPath}>Zpět k přehledu <ArrowRight size={17} aria-hidden="true"/></Link></main>;
 
- return <main className="guide-shell" id="obsah">
+ return <main className={isDns?'guide-shell guide-dns':'guide-shell'} id="obsah">
   <nav className="guide-breadcrumb" aria-label="Drobečková navigace">
    <Link to="/"><ArrowLeft size={15} aria-hidden="true"/> Úvod</Link>
    {guide ? <><Link to={guidesPath}>Průvodce</Link><span aria-current="page">{guide.shortTitle}</span></> : <span aria-current="page">Průvodce</span>}
@@ -115,6 +118,9 @@ export default function GuidesPage() {
      {item.id==='rozhodnuti-it' && <BidDecisionTool/>}
      {item.id==='tdoc-rozhodnuti' && <BidDecisionEvidence/>}
      {item.id==='rozhodovaci-sablona' && <BidDecisionWorksheet/>}
+     {item.id==='dns-overeni' && <DnsGate/>}
+     {item.id==='dns-archiv' && <DnsArchive/>}
+     {item.id==='dns-word' && <DnsWorksheet/>}
      {item.id==='scenare-ceny' && <PricingScenarios/>}
      {item.id==='historicke-ceny-it' && <PricingCases/>}
      {item.id==='cenova-sablona' && <PricingWorksheet/>}
@@ -127,9 +133,12 @@ export default function GuidesPage() {
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    {!isAmendments && !isPricing && !isBidDecision && <SampleAside/>}
+    {!isAmendments && !isPricing && !isBidDecision && !isDns && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     {isBidDecision ? <>
+     {isDns ? <>
+      <Link className="primary" to="/app/nova">Otevřít ruční nabídku v účtu <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="guide-action-link" to={checklistRoute}>Projít kontrolní seznam před podáním <ArrowRight size={16} aria-hidden="true"/></Link>
+     </> : isBidDecision ? <>
       <Link className="primary" to="/#nabidka">Začít přípravu nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={checklistRoute}>Projít kontrolní seznam před podáním <ArrowRight size={16} aria-hidden="true"/></Link>
      </> : isPricing ? <Link className="primary" to="/ukazka-nabidky">Otevřít editovatelnou ukázku IT nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isAmendments ? <Link className="primary" to={checklistRoute}>Projděte kontrolní seznam před podáním <ArrowRight size={17} aria-hidden="true"/></Link> : <>
