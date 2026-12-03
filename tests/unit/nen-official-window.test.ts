@@ -109,6 +109,20 @@ describe('indexed official NEN transport',()=>{
   expect(remote).toHaveBeenCalledTimes(1);
  });
 
+ it('does not open a second shared timeout for another indexed profile',async()=>{
+  const total=new AbortController();
+  const timeout=vi.spyOn(AbortSignal,'timeout').mockImplementation(ms=>ms===16_000?total.signal:new AbortController().signal);
+  const remote=vi.fn(async (url:URL)=>{
+   if(range(url)===early)return new Response(xml('N006/26/V00012345'));
+   total.abort();
+   return new Response(null,{status:503});
+  });
+  vi.stubGlobal('fetch',remote);
+  await expect(findInOfficialProfiles(reference,[],async()=>({profile:'uvn,mmr',month}),signal())).rejects.toThrow('NEN XML unavailable');
+  expect(timeout.mock.calls.map(([ms])=>ms)).toEqual([16_000,6_000]);
+  expect(remote.mock.calls.map(([url])=>url.pathname)).toEqual(['/profil/uvn/XMLdataVZ','/profil/uvn/XMLdataVZ']);
+ });
+
  it.each([
   'https://outside.example/profil/uvn/XMLdataVZ?od=01082026&do=31082026',
   'https://nen.nipez.cz/profil/uvn/XMLdataVZ?od=01082025&do=31082026',

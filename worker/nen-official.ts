@@ -216,35 +216,38 @@ export async function findInOfficialProfiles(reference:string, profiles:string[]
  let lastFailure:string|undefined;
  let exportsRead=0;
 
+ // When the index points to a recent, already-finished month, share a single
+ // deadline and byte budget across both windows (and any indexed candidates).
+ const monthEnd=archiveMonth&&new Date(Date.UTC(archiveMonth.getUTCFullYear(),archiveMonth.getUTCMonth()+1,0,12));
+ const indexedBudget=indexedMonth&&archiveMonth&&archiveMonth>oldest&&monthEnd&&monthEnd<now&&ddmmyyyy(monthEnd)!==ddmmyyyy(now)
+  ? {total:AbortSignal.any([signal,AbortSignal.timeout(exportTimeout)]),bytes:{remaining:exportByteLimit}}
+  : undefined;
+
  for(const profile of candidates){
-  // When the index points to a recent, already-finished month, try its compact export
-  // before requesting the full history. Do not treat that month as a freshness check.
-  if(indexedMonth&&archiveMonth&&archiveMonth>oldest){
-   const monthEnd=new Date(Date.UTC(archiveMonth.getUTCFullYear(),archiveMonth.getUTCMonth()+1,0,12));
-   if(ddmmyyyy(monthEnd)!==ddmmyyyy(now)&&monthEnd<now){
-    signal.throwIfAborted();
-    const total=AbortSignal.any([signal,AbortSignal.timeout(exportTimeout)]);
-    const budget={remaining:exportByteLimit};
-    const month=await readProfileRange(profile,archiveMonth,monthEnd,reference,AbortSignal.any([total,AbortSignal.timeout(indexedMonthTimeout)]),indexedMonthByteLimit,budget);
-    signal.throwIfAborted();
-    const current=budget.remaining>0&&!total.aborted
-     ?await readProfileRange(profile,archiveMonth,now,reference,total,budget.remaining,budget)
-     :{failure:'budget'};
-    signal.throwIfAborted();
-    if('manifest' in current){
-     exportsRead++;
-     if(current.manifest)return current.manifest;
-     continue;
-    }
-    lastFailure=current.failure;
-    if('manifest' in month&&month.manifest?.documents.length){
-     // The old coverage is useful only as a labelled partial fallback. Do not publish
-     // a potentially superseded deadline or procedure status from it.
-     const {reference,title,authority,documents}=month.manifest;
-     return {reference,title,authority,documents,complete:false,indexedFallbackMonth:indexedMonth};
-    }
+  if(indexedMonth&&archiveMonth&&monthEnd&&indexedBudget){
+   const {total,bytes}=indexedBudget;
+   signal.throwIfAborted();
+   if(total.aborted||bytes.remaining===0){lastFailure??='budget';break;}
+   // The compact first window helps discovery but is not a freshness check.
+   const month=await readProfileRange(profile,archiveMonth,monthEnd,reference,AbortSignal.any([total,AbortSignal.timeout(indexedMonthTimeout)]),Math.min(indexedMonthByteLimit,bytes.remaining),bytes);
+   signal.throwIfAborted();
+   const current=bytes.remaining>0&&!total.aborted
+    ?await readProfileRange(profile,archiveMonth,now,reference,total,bytes.remaining,bytes)
+    :{failure:'budget'};
+   signal.throwIfAborted();
+   if('manifest' in current){
+    exportsRead++;
+    if(current.manifest)return current.manifest;
     continue;
    }
+   lastFailure=current.failure;
+   if('manifest' in month&&month.manifest?.documents.length){
+    // The old coverage is useful only as a labelled partial fallback. Do not publish
+    // a potentially superseded deadline or procedure status from it.
+    const {reference,title,authority,documents}=month.manifest;
+    return {reference,title,authority,documents,complete:false,indexedFallbackMonth:indexedMonth};
+   }
+   continue;
   }
 
   for(const [start,end] of ranges){
