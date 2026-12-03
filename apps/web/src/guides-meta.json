@@ -27,6 +27,10 @@
     "/pruvodce/ma-smysl-podat-nabidku-na-it-zakazku": {
       "title": "Má smysl podat nabídku na IT zakázku?",
       "description": "Jak před přípravou IT nabídky ověřit reference, smlouvu, cenu a doklady. Praktická rozhodovací mapa a historický příklad z NEN."
+    },
+    "/pruvodce/jak-pripravit-nabidku-na-software-v-dns": {
+      "title": "Jak připravit nabídku na software v DNS",
+      "description": "Ověřte kategorii, aktuální výzvu, originální formulář a podpis. Praktický příklad z Karviné, kontrola a pracovní list ke stažení."
     }
   }
 }
