@@ -1,0 +1,37 @@
+import {readFile} from 'node:fs/promises';
+import {expect,test} from '@playwright/test';
+
+test('development guide counts unique months and distinguishes source form and account',async({page})=>{
+ await page.setViewportSize({width:320,height:800});
+ await page.route('**/api/account',route=>route.fulfill({json:{customer:null}}));
+ await page.goto('/pruvodce');
+ await page.getByRole('link',{name:'Jak připravit nabídku na vývoj softwaru',exact:true}).click();
+ await expect(page).toHaveTitle('Jak připravit nabídku na vývoj softwaru | tendr.ai');
+ const result=page.getByRole('status').filter({hasText:'Modelový výsledek'});
+ await expect(result).toContainText('Jedinečné měsíce: 11');
+ await expect(result).toContainText('Prostý součet: 13');
+ const firstEnd=page.getByRole('combobox',{name:'První období do'});
+ await firstEnd.focus();
+ await page.keyboard.press('ArrowUp');
+ await page.keyboard.press('Tab');
+ const next=page.getByRole('combobox',{name:'Druhé období od'});
+ await expect(next).toBeFocused();
+ await next.selectOption('7');
+ await page.getByRole('combobox',{name:'Druhé období do'}).selectOption('12');
+ await expect(result).toContainText('Jedinečné měsíce: 12');
+ await expect(result).toContainText('Překrývající se měsíce: 0');
+ await page.getByRole('combobox',{name:'První období od'}).selectOption('8');
+ await expect(result).toContainText('Nelze spočítat');
+ await page.reload();
+ await expect(result).toContainText('Jedinečné měsíce: 11');
+ await expect(page.getByRole('link',{name:/Původní chráněný formulář/})).toHaveAttribute('href',/document_154215/);
+ await expect(page.getByText(/500 000 Kč bez DPH/)).toContainText('300 000 Kč bez DPH');
+ const download=page.waitForEvent('download');
+ await page.getByRole('link',{name:'Stáhnout pracovní list',exact:true}).click();
+ const artifact=await download;
+ expect(artifact.suggestedFilename()).toBe('nabidka-vyvoj-softwaru.md');
+ expect(await readFile(await artifact.path(),'utf8')).toContain('kritická chyba, běžná chyba');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ await page.getByRole('link',{name:'Do ruční nabídky'}).click();
+ await expect(page).toHaveURL(/\/app\/nova$/);
+});

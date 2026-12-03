@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ClipboardList, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import {MonthOverlap,DevelopmentWorksheet} from './guide-development';
+import {developmentSlug} from './guide-development-content';
 import {DnsGate,DnsArchive,DnsWorksheet} from './guide-dns';
 import {DnsFileHelp} from './guide-dns-file-help';
 import {dnsSlug} from './guide-dns-content';
@@ -74,6 +76,7 @@ export default function GuidesPage() {
  const guide = guides.find(entry => path === `${guidesPath}/${entry.slug}`);
  const hub = path === guidesPath;
  const isAmendments = guide?.slug === amendmentsSlug;
+ const isDevelopment = guide?.slug === developmentSlug;
  const isDns = guide?.slug === dnsSlug;
  const isPricing = guide?.slug === pricingSlug;
  const isBidDecision = guide?.slug === bidDecisionSlug;
@@ -119,6 +122,8 @@ export default function GuidesPage() {
      {item.id==='rozhodnuti-it' && <BidDecisionTool/>}
      {item.id==='tdoc-rozhodnuti' && <BidDecisionEvidence/>}
      {item.id==='rozhodovaci-sablona' && <BidDecisionWorksheet/>}
+     {item.id==='vyvoj-mesice' && <MonthOverlap/>}
+     {item.id==='vyvoj-predani' && <DevelopmentWorksheet/>}
      {item.id==='dns-overeni' && <DnsGate/>}
      {item.id==='dns-archiv' && <DnsArchive/>}
      {item.id==='dns-soubory' && <DnsFileHelp/>}
@@ -135,9 +140,9 @@ export default function GuidesPage() {
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    {!isAmendments && !isPricing && !isBidDecision && !isDns && <SampleAside/>}
+    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     {isDns ? <>
+     {isDevelopment ? <Link className="primary" to="/app/nova">Do ruční nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isDns ? <>
       <Link className="primary" to="/app/nova">Otevřít ruční nabídku v účtu <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={checklistRoute}>Projít kontrolní seznam před podáním <ArrowRight size={16} aria-hidden="true"/></Link>
      </> : isBidDecision ? <>
