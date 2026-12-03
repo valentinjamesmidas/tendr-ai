@@ -158,8 +158,8 @@ export function Landing({
       <div><h2 id="home-guide-title">Když řešíte jen jeden krok</h2><p>Pomůcky můžete otevřít samostatně, i když ještě nemáte vlastní návrh.</p></div>
       <ul>
         <li><Link to="/nastroje">Všechny pracovní nástroje <ArrowRight size={17} aria-hidden="true"/></Link></li>
-        <li><Link to="/porovnani-zmen">Porovnat dvě znění zadání <ArrowRight size={17} aria-hidden="true"/></Link></li>
-        <li><Link to="/mapa-priloh">Přiřadit požadavky k přílohám <ArrowRight size={17} aria-hidden="true"/></Link></li>
+        <li><Link to="/porovnani-zmen">Porovnání změn <ArrowRight size={17} aria-hidden="true"/></Link></li>
+        <li><Link to="/mapa-priloh">Sestavit vlastní mapu příloh <ArrowRight size={17} aria-hidden="true"/></Link></li>
         <li><Link to={guidesPath}>Otevřít průvodce <ArrowRight size={17} aria-hidden="true"/></Link></li>
       </ul>
     </section>
