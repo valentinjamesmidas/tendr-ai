@@ -13,6 +13,8 @@ test('fixed-price guide separates quality, official hours and capacity; exercise
  await expect(guide.getByText(/N006\/26\/V00014026/)).toContainText('N006/26/V00016514');
  await expect(guide.getByRole('link',{name:/odlišné ID/})).toHaveAttribute('href','https://nen.nipez.cz/file?id=4459107204#page=2');
  await expect(guide.getByRole('link',{name:/Původní cenový list XLSX/})).toHaveAttribute('href','https://nen.nipez.cz/file?id=4459107164');
+ await expect(guide.getByRole('link',{name:/Úřední sdělení · anonymní údaje/})).toHaveAttribute('href','https://nen.nipez.cz/file?id=4533588860#page=2');
+ await expect(guide.getByRole('link',{name:/Úřední sdělení · pevná cena/})).toHaveAttribute('href','https://nen.nipez.cz/file?id=4533588860#page=3');
  const result=guide.getByRole('status');
  await expect(result).toContainText(/1\s000 h \(UX\/UI 350 h\)/);
  await expect(result).toContainText('24,75 %');
@@ -34,6 +36,11 @@ test('fixed-price guide separates quality, official hours and capacity; exercise
  expect(artifact.suggestedFilename()).toBe('nabidka-s-pevnou-cenou.md');
  expect(await readFile(await artifact.path(),'utf8')).toContain('dostupné hodiny');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ const primary=guide.getByRole('link',{name:'Začít pracovní návrh nabídky'});
+ await primary.scrollIntoViewIfNeeded();
+ const mobilePrimary=await primary.boundingBox();
+ expect(mobilePrimary).not.toBeNull();
+ expect((mobilePrimary?.x??0)+(mobilePrimary?.width??0)).toBeLessThanOrEqual(320);
  await page.setViewportSize({width:1440,height:950});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
  await guide.getByRole('link',{name:/Srovnat s hodinovou cenou/}).click();
