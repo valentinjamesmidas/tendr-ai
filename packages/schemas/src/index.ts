@@ -85,3 +85,28 @@ export const subscriptionRequestSchema = z.object({
 export const subscriptionReceiptSchema = z.object({requestId:z.uuid()}).strict();
 export const customerAccountSchema = z.object({customer:z.object({id:z.uuid(),email:z.email(),credits:z.number().int().nonnegative()}).nullable()});
 export type CustomerAccount = NonNullable<z.infer<typeof customerAccountSchema>['customer']>;
+
+// Private working copy: this is a snapshot, not an attestation of live NEN data.
+export const maxSavedOffers = 12;
+export const maxSavedOfferRequestBytes = 522_240;
+export const maxSavedOfferDraftLength = 100_000;
+const offerContentSchema = z.object({
+ draft:z.string().max(maxSavedOfferDraftLength),
+ completed:z.array(z.string().min(1).max(64)).max(150),
+}).strict();
+export const createSavedOfferSchema = offerContentSchema.extend({
+ id:z.uuid(),
+ report:nenAnalysisSchema.extend({title:z.string().min(1).max(400)}),
+});
+export const updateSavedOfferSchema = offerContentSchema.extend({revision:z.number().int().positive()});
+export const savedOfferSummarySchema = z.object({
+ id:z.uuid(), reference:referenceSchema, title:z.string().min(1).max(400),
+ revision:z.number().int().positive(), updatedAt:z.iso.datetime(),
+});
+export const savedOfferListSchema = z.object({offers:z.array(savedOfferSummarySchema).max(maxSavedOffers)});
+export const savedOfferSchema = savedOfferSummarySchema.extend({
+ report:nenAnalysisSchema, draft:offerContentSchema.shape.draft,
+ completed:offerContentSchema.shape.completed,
+});
+export type SavedOfferSummary = z.infer<typeof savedOfferSummarySchema>;
+export type SavedOffer = z.infer<typeof savedOfferSchema>;

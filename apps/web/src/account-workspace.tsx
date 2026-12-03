@@ -1,0 +1,148 @@
+import {useEffect,useRef,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {ArrowDownToLine,ArrowRight,ArrowUpRight,Clock3,Coins,FileText,FolderOpen,Layers3,LayoutDashboard,Plus,Search,ShieldCheck,UserRound} from 'lucide-react';
+import {savedOfferListSchema,savedOfferSchema,maxSavedOffers,type CustomerAccount,type NenAnalysis,type SavedOffer,type SavedOfferSummary} from '@tendr/schemas';
+import {NenIntake} from './nen-analysis';
+import {privacyPath} from './privacy';
+import './account-workspace.css';
+
+export const workspacePaths = {overview:'/app',offers:'/app/nabidky',newOffer:'/app/nova'} as const;
+export type WorkspaceView = keyof typeof workspacePaths;
+export const workspaceOffersKey = ['workspace-offers'] as const;
+const offersPath = '/api/customer-offers';
+const offerDate = new Intl.DateTimeFormat('cs-CZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Prague'});
+const formatCount = new Intl.NumberFormat('cs-CZ');
+const week = 7 * 24 * 60 * 60 * 1000;
+const navigation=[{view:'overview',label:'Přehled',Icon:LayoutDashboard},{view:'offers',label:'Moje nabídky',Icon:FolderOpen},{view:'newOffer',label:'Nová nabídka',Icon:Plus}] as const;
+const normalize=(value:string)=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('cs');
+
+class WorkspaceRequestError extends Error {
+ constructor(readonly status:number){super(String(status));}
+}
+async function request(path:string,signal:AbortSignal){
+ const response=await fetch(path,{signal,cache:'no-store'});
+ if(!response.ok)throw new WorkspaceRequestError(response.status);
+ const value:unknown=await response.json();
+ return value;
+}
+const isExpired=(error:unknown)=>error instanceof WorkspaceRequestError&&error.status===401;
+
+export function WorkspaceGate({loading,failed,onSignIn,onRetry}:{loading:boolean;failed:boolean;onSignIn:()=>void;onRetry:()=>void}){
+ return <main className="saas-gate" id="obsah">
+  <Link className="saas-brand" to="/" aria-label="tendr.ai úvod"><span><Layers3 size={20} aria-hidden="true"/></span>tendr.ai</Link>
+  <div className="saas-card saas-gate-card"><p className="saas-kicker">SOUKROMÝ PRACOVNÍ PROSTOR</p><h1>Pracovní prostor</h1>
+   {loading?<p role="status">Ověřujeme přihlášení…</p>:failed?<><p role="alert">Přihlášení se teď nepodařilo ověřit. Vaše nabídky jsme nezobrazili.</p><button className="secondary" onClick={onRetry}>Zkusit znovu</button></>:<>
+    <p>Přihlaste se, abyste mohli pokračovat v uložených nabídkách nebo připravit novou.</p>
+    <button className="primary" onClick={onSignIn}>Přihlásit se <ArrowRight size={17} aria-hidden="true"/></button>
+   </>}
+  </div>
+  <Link className="saas-gate-privacy" to={privacyPath}>Ochrana osobních údajů</Link>
+ </main>;
+}
+
+export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpenAccount,onReauthenticate,onBuyCredit,onAnalysisFinished}:{
+ view:WorkspaceView;customer:CustomerAccount;onOpenOffer:(saved:SavedOffer)=>void;onCreateOffer:(report:NenAnalysis)=>void;
+ onOpenAccount:()=>void;onReauthenticate:()=>void;onBuyCredit:()=>void;onAnalysisFinished:()=>void;
+}){
+ const [query,setQuery]=useState('');
+ const [period,setPeriod]=useState<'all'|'week'>('all');
+ const [opening,setOpening]=useState('');
+ const [openError,setOpenError]=useState<'session'|'offer'|null>(null);
+ const pending=useRef<AbortController|null>(null);
+ const heading=useRef<HTMLHeadingElement>(null);
+ const previousView=useRef<WorkspaceView>(view);
+ useEffect(()=>{
+  if(previousView.current!==view){heading.current?.focus();previousView.current=view;}
+  return()=>pending.current?.abort();
+ },[view]);
+ const list=useQuery({queryKey:[...workspaceOffersKey,customer.id],enabled:view!=='newOffer',
+  queryFn:async ({signal})=>savedOfferListSchema.parse(await request(offersPath,signal)).offers});
+ const visible=list.isError?undefined:list.data;
+ const asOf=list.dataUpdatedAt;
+ const recentlyUpdated=(offer:SavedOfferSummary)=>Date.parse(offer.updatedAt)>=asOf-week;
+ const fresh=visible?.filter(recentlyUpdated).length;
+ const sorted=[...(visible??[])].sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
+ const next=sorted[0];
+ const filtered=view==='overview'?sorted.slice(0,4):sorted.filter(offer=>
+  (period==='all'||recentlyUpdated(offer))&&normalize(`${offer.title} ${offer.reference}`).includes(normalize(query.trim())));
+ const status=view==='newOffer'?'Zadejte zakázku z NEN. Až budou podklady připravené, otevře se upravitelný pracovní návrh.'
+  :view==='offers'?'Vyhledejte uloženou verzi podle názvu zakázky nebo čísla NEN.':'Pokračujte v přípravě nabídek pro veřejné zakázky.';
+ const expired=isExpired(list.error)||openError==='session';
+
+ async function open(offer:SavedOfferSummary){
+  if(pending.current&&!pending.current.signal.aborted)return;
+  const controller=new AbortController();pending.current=controller;
+  setOpening(offer.id);setOpenError(null);
+  try{
+   const value=savedOfferSchema.parse(await request(offersPath+'/'+offer.id,controller.signal));
+   if(value.id!==offer.id||value.reference!==offer.reference)throw new Error('Offer mismatch');
+   if(!controller.signal.aborted)onOpenOffer(value);
+  }catch(error){if(!controller.signal.aborted)setOpenError(isExpired(error)?'session':'offer');}
+  finally{if(pending.current===controller){pending.current=null;setOpening('');}}
+ }
+
+ return <div className="saas-shell">
+  <aside className="saas-rail">
+   <Link className="saas-brand" to="/" aria-label="tendr.ai úvod"><span><Layers3 size={20} aria-hidden="true"/></span>tendr.ai</Link>
+   <div className="saas-rail-main"><p className="saas-kicker">PRACOVNÍ PROSTOR</p><nav aria-label="Pracovní prostor">
+    {navigation.map(({view:item,label,Icon})=><Link className="saas-nav-link" key={item} to={workspacePaths[item]} aria-current={view===item?'page':undefined}>
+     <Icon size={18} aria-hidden="true"/><span>{label}</span>
+    </Link>)}
+   </nav></div>
+   <div className="saas-rail-foot">
+    <button type="button" className="saas-account" onClick={onOpenAccount}><UserRound size={18} aria-hidden="true"/><span><strong>Můj účet</strong><small>{customer.email}</small></span><ArrowUpRight size={14} aria-hidden="true"/></button>
+    <Link className="saas-privacy" to={privacyPath}>Ochrana osobních údajů</Link>
+   </div>
+  </aside>
+  <main className="saas-content" id="obsah">
+   <header className="saas-page-head">
+    <div><p className="saas-kicker">PRACOVNÍ PROSTOR</p><h1 ref={heading} tabIndex={-1}>{navigation.find(item=>item.view===view)?.label}</h1><p>{status}</p></div>
+    {view!=='newOffer'&&<Link className="primary saas-primary" to={workspacePaths.newOffer}><Plus size={19} aria-hidden="true"/> Nová nabídka</Link>}
+   </header>
+   {view==='newOffer'?<section className="saas-card saas-intake" aria-labelledby="saas-intake-title">
+    <p className="saas-kicker">KROK 1 · ZADÁNÍ</p><h2 id="saas-intake-title">Najděte zakázku v NEN</h2>
+    <p>Dokončená analýza stojí jeden kredit. Návrh uložíte ručně v editoru.</p>
+    <NenIntake offerMode onCreateOffer={onCreateOffer} onOpenAccount={onReauthenticate} onOpenPricing={onBuyCredit} onAnalysisFinished={onAnalysisFinished} examplesHref="/#ukazky"/>
+   </section>:<>
+    {view==='overview'&&<div className="saas-metrics" aria-label="Přehled účtu">
+     <div className="saas-card saas-metric"><FileText size={19} aria-hidden="true"/><span>Uložené návrhy</span><strong>{visible?formatCount.format(visible.length):'–'}</strong></div>
+     <div className="saas-card saas-metric"><Clock3 size={19} aria-hidden="true"/><span>Upravené za 7 dní</span><strong>{fresh===undefined?'–':formatCount.format(fresh)}</strong></div>
+     <div className="saas-card saas-metric"><Coins size={19} aria-hidden="true"/><span>Dostupné kredity</span><strong>{formatCount.format(customer.credits)}</strong></div>
+    </div>}
+    {view==='overview'&&visible&&!expired&&<section className="saas-card saas-next" aria-labelledby="saas-next-title">
+     <div><p className="saas-kicker">DALŠÍ KROK</p><h2 id="saas-next-title">{next?'Pokračujte v posledním návrhu':'Začněte první nabídkou'}</h2>
+     <p>{next?next.title:'Přidejte číslo zakázky nebo odkaz z NEN, abyste mohli projít zadání a připravit návrh.'}</p></div>
+     {next?<button type="button" className="secondary" disabled={Boolean(opening)} onClick={()=>void open(next)}>Pokračovat <ArrowRight size={16} aria-hidden="true"/></button>
+      :<Link className="secondary" to={workspacePaths.newOffer}>Zadat zakázku <ArrowRight size={16} aria-hidden="true"/></Link>}
+    </section>}
+    <section className="saas-card saas-list" aria-labelledby="saas-list-title">
+     <div className="saas-list-head"><div><h2 id="saas-list-title">{view==='overview'?'Poslední nabídky':'Uložené návrhy'}</h2><p>Pracovní verze, ne podané nabídky.</p></div>
+      {view==='overview'&&visible&&visible.length>0&&<Link className="saas-text-link" to={workspacePaths.offers}>Zobrazit všechny <ArrowRight size={16} aria-hidden="true"/></Link>}</div>
+     {view==='offers'&&visible&&visible.length>0&&!expired&&<div className="saas-filters">
+      <label><span>Hledat nabídku</span><span className="saas-search"><Search size={17} aria-hidden="true"/><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Název nebo číslo NEN" maxLength={256}/></span></label>
+      <label><span>Naposledy upraveno</span><select value={period} onChange={event=>setPeriod(event.target.value==='week'?'week':'all')}><option value="all">Kdykoli</option><option value="week">Posledních 7 dní</option></select></label>
+     </div>}
+     {list.isPending&&<p role="status" className="saas-list-message">Načítáme vaše uložené návrhy…</p>}
+     {expired?<div className="saas-list-message"><p role="alert">Přihlášení vypršelo. Znovu se přihlaste, abyste mohli zobrazit nabídky.</p><button className="primary" onClick={onReauthenticate}>Přihlásit se</button></div>
+      :list.isError?<div className="saas-list-message"><p role="alert">Nabídky teď nelze načíst. Žádné uložené údaje jsme nezměnili.</p><button className="secondary" onClick={()=>void list.refetch()}>Načíst znovu</button></div>
+      :visible&&<>
+       {openError==='offer'&&<p role="alert" className="saas-list-message">Návrh se nepodařilo otevřít. Možná byl mezitím smazán. <button className="saas-text-link" onClick={()=>{setOpenError(null);void list.refetch();}}>Obnovit seznam</button></p>}
+       {!visible.length?<div className="saas-list-message">Zatím nemáte uložené návrhy. Nový návrh uložíte v editoru.</div>:!filtered.length?
+        <div className="saas-list-message" role="status">Žádná nabídka neodpovídá hledání. <button className="saas-text-link" onClick={()=>{setQuery('');setPeriod('all');}}>Zrušit filtry</button></div>:<ul className="saas-offers">{filtered.map(offer=><li key={offer.id}>
+         <button type="button" onClick={()=>void open(offer)} aria-label={`Otevřít ${offer.title}`} disabled={Boolean(opening)}>
+          <span className="saas-row-icon"><FileText size={18} aria-hidden="true"/></span><span className="saas-offer-name"><strong>{offer.title}</strong><small>{offer.reference}</small></span>
+          <time dateTime={offer.updatedAt}>{offerDate.format(new Date(offer.updatedAt))}</time><ArrowRight size={16} aria-hidden="true"/>
+         </button>
+        </li>)}</ul>}
+       {opening&&<p role="status" className="saas-list-message">Otevíráme pracovní návrh…</p>}
+       {visible.length>=maxSavedOffers&&<p className="saas-list-message">V účtu máte maximální počet uložených návrhů ({maxSavedOffers}). Spravovat je můžete v Můj účet.</p>}
+      </>}
+    </section>
+   </>}
+   <footer className="saas-footer"><p><ShieldCheck size={16} aria-hidden="true"/> Pracovní verze jsou dostupné v tomto účtu.</p>
+    <a className="saas-text-link" href="/api/account/privacy" download><ArrowDownToLine size={16} aria-hidden="true"/> Export osobních údajů</a>
+   </footer>
+  </main>
+ </div>;
+}
