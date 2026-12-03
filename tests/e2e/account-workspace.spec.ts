@@ -42,7 +42,7 @@ test('private workspace signs in, filters, opens, switches accounts, and hands o
  expect(listRequests).toBe(0);
  await page.getByRole('button',{name:'Přihlásit se',exact:true}).click();
  await login(primary.email);
- await expect(page.getByRole('heading',{name:'Přehled',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Přehled',exact:true})).toBeFocused();
  await expect(page.getByText('Uložené návrhy',{exact:true}).locator('..')).toContainText('2');
  await expect(page.getByText('Upravené za 7 dní').locator('..')).toContainText('1');
  await expect(page.getByRole('link',{name:'Export osobních údajů'})).toHaveAttribute('href','/api/account/privacy');
