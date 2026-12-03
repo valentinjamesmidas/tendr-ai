@@ -242,6 +242,19 @@ export function NenReport({report,onCreateOffer,sample=false,saved=false,onClose
      </section>)}
     </div>
     </section>}
+    {view==='findings'&&report.attachmentCandidates!==undefined&&<section className="nen-finding" aria-labelledby={`${id}-attachment-candidates`}>
+     <h4 id={`${id}-attachment-candidates`}>Možné přílohy k ověření</h4>
+     <p>Jde jen o zmínky z dostupného textu, ne o potvrzené povinnosti. V aktuálním znění dokumentace ověřte, co se skutečně podává a kdy. Tyto body se nepřidávají do checklistu. Pomůcka nesrovnává verze a nevytváří soupis příloh.</p>
+     {report.attachmentCandidates.length===0
+      ?<p>V přečteném textu jsme nenašli jednoznačnou zmínku pro tuto pomůcku. Neznamená to, že nejsou potřeba žádné přílohy.</p>
+      :<div className="nen-evidence">{report.attachmentCandidates.map(item=><details key={`${item.documentId}-${item.quote}`} className="nen-quote">
+       <summary><FileText size={16}/><span>{citations.get(item.documentId)?.name??item.documentId} · {item.locator}</span><ChevronDown size={16}/></summary>
+       {item.kind==='content'&&<p>Obsah k ověření, ne nutně samostatný soubor.</p>}
+       {item.condition==='conditional'&&<p>Podmíněné. Ověřte, zda se na vás podmínka vztahuje.</p>}
+       <blockquote>{item.quote}</blockquote>
+       {item.supportingQuote&&<><p>Další pasáž ze stejného zdroje:</p><blockquote>{item.supportingQuote}</blockquote></>}
+      </details>)}</div>}
+    </section>}
     <AnalysisChecklist report={report} active={view==='checklist'}/>
    </div>
    <DocumentPanel id={`${id}-documents`} report={report} unreadOnly={unreadOnly} onChange={setUnreadOnly}/>
