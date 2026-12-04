@@ -30,6 +30,8 @@ for(const viewport of [{width:320,height:568},{width:1440,height:900}])test(`pub
  const field=page.getByRole('textbox',{name:'Předmět plnění'});
  const word=page.getByRole('button',{name:'Stáhnout ukázku ve Wordu (.docx)',exact:true});
  await expect(word).toHaveCount(1);
+ const handoff=page.getByRole('complementary',{name:'Co dál po stažení ukázky'});
+ await expect(handoff).toHaveCount(0);
  await start.focus();
  await page.keyboard.press('Enter');
  await expect(page).toHaveURL(/\/ukazka-nabidky#pracovni-text$/);
@@ -55,11 +57,17 @@ for(const viewport of [{width:320,height:568},{width:1440,height:900}])test(`pub
   expect(xml).toContain('Historická ukázka, není určena k podání');
   expect(xml).toContain('<w:body>');
  }finally{await parts.close();}
+ await expect(handoff).toBeVisible();
+ await expect(handoff.getByRole('status')).toHaveText('Stažení ukázky bylo vyžádáno.');
+ await expect(handoff.getByText('text z ukázky se nepřenese.',{exact:false})).toBeVisible();
+ await expect(handoff.getByRole('link',{name:'Ceník a asistence'})).toHaveAttribute('href','/cenik');
+ await expect(handoff.getByText('bez platby při odeslání.',{exact:false})).toBeVisible();
+ await expect(handoff.getByRole('link',{name:'Začít s vlastní zakázkou'})).toHaveAttribute('href','/app/nova');
  expect(await store()).toEqual(stored);
  expect(calls).toEqual(expectedReads);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
 
- await page.getByRole('link',{name:'Začít přípravu vlastní nabídky',exact:true}).click();
+ await handoff.getByRole('link',{name:'Začít s vlastní zakázkou'}).click();
  await expect(page).toHaveURL(/\/app\/nova$/);
  await expect(page.getByRole('button',{name:'Přihlásit se',exact:true})).toBeVisible();
  await expect(page.getByText('Text ani údaje z veřejné ukázky se nepřenášejí.',{exact:false})).toBeVisible();
