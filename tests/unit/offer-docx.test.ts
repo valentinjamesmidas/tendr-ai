@@ -111,3 +111,24 @@ describe('editable DOCX offer export',()=>{
   expect(offerDocxFilename('../../unsafe<script>')).toBe('pracovni-nabidka-UNSAFE-SCRIPT.docx');
  });
 });
+
+it('adds an optional separate editable review page without altering the working draft',async()=>{
+ async function xml(draft:string,appendix?:string[]){
+  const zip=new ZipReader(new BlobReader(await makeOfferDocx(draft,appendix)));
+  try{
+   const entry=(await zip.getEntries()).find(part=>part.filename==='word/document.xml');
+   if(!entry||entry.directory)throw Error('Missing document.xml');
+   const value=await entry.getData(new TextWriter());
+   new SaxesParser({xmlns:true}).write(value).close();
+   return value;
+  }finally{await zip.close();}
+ }
+ const draft='# Pracovní nabídka\nNezměněný text & cena.';
+ const plain=await xml(draft);
+ const review=await xml(draft,['Interní informace <zdroj> & **bez formátování**']);
+ expect(review).toContain(plain.split('<w:sectPr>')[0].trim());
+ expect(plain).not.toContain('Interní kontrola zadávacích podkladů');
+ expect(review).toContain('<w:pageBreakBefore/>');
+ expect(review).toContain('Interní informace &lt;zdroj&gt; &amp; **bez formátování**');
+ expect(offerDocxFilename('N006/26/V00034418',true)).toBe('pracovni-nabidka-N006-26-V00034418-interni-kontrola.docx');
+});
