@@ -6,6 +6,7 @@ import { verifyEvidence } from '../packages/verification/src/index';
 import { type ReadFile, fileLimit, readAttachment, readBounded } from './nen-files';
 import { findInOfficialProfiles, type FindProfile } from './nen-official';
 import { findSourceFacts } from './nen-rules';
+import { findAttachmentCandidates } from './nen-attachment-candidates';
 
 const manifestSchema = z.object({
  reference:referenceSchema,
@@ -321,7 +322,8 @@ export async function analyzeNen(reference:string, config:NenSourceConfig, gener
    ?'Lhůta je uvedena v profilu NEN. Způsob podání ověřte v zadávací dokumentaci.'
    :`V analýze chybí ověřené zjištění pro oblast ${name}.`);
  }
- const cited = new Set(findings.flatMap(f=>f.evidence.map(e=>e.documentId)));
+ const attachmentCandidates = findAttachmentCandidates(parts);
+ const cited = new Set([...findings.flatMap(f=>f.evidence.map(e=>e.documentId)),...attachmentCandidates.map(item=>item.documentId)]);
  const bibliography = parts.filter(part=>cited.has(part.id)).map(({id,fileId,name,version,locator})=>({id,fileId,name,version,locator}));
- return {reference,title:manifest.title,authority:manifest.authority??null,profile:officialProfile,checkedAt:new Date().toISOString(),files,bibliography,findings:findings.sort((a,b)=>severityOrder[a.severity]-severityOrder[b.severity]),gaps,rejectedFindings};
+ return {reference,title:manifest.title,authority:manifest.authority??null,profile:officialProfile,checkedAt:new Date().toISOString(),files,bibliography,attachmentCandidates,findings:findings.sort((a,b)=>severityOrder[a.severity]-severityOrder[b.severity]),gaps,rejectedFindings};
 }
