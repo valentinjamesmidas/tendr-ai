@@ -159,7 +159,7 @@ function callbackBridge(url:URL,config:MailConfiguration|null) {
  const payload = JSON.stringify(input.data).replace(/</g,'\\u003c');
  headers.set('Content-Type','text/html; charset=utf-8');
  headers.set('Content-Security-Policy',`default-src 'none'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
- return new Response(`<!doctype html><html lang="cs"><meta charset="utf-8"><title>Propojení e-mailu</title><p>Dokončujeme propojení pošty…</p><noscript><p>Propojení vyžaduje JavaScript. Vraťte se do tendr.ai a zkuste to znovu.</p></noscript><script nonce="${nonce}">history.replaceState(null,'',${JSON.stringify(routes.callback)});fetch(${JSON.stringify(routes.callback)},{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(${payload}),redirect:'error'}).then(response=>location.replace(response.ok?${JSON.stringify(oauthCompleteUrl(true))}:${JSON.stringify(oauthCompleteUrl(false))})).catch(()=>location.replace(${JSON.stringify(oauthCompleteUrl(false))}));</script></html>`,{headers});
+ return new Response(`<!doctype html><html lang="cs"><meta charset="utf-8"><title>Propojení e-mailu</title><p>Dokončujeme propojení pošty…</p><noscript><p>Propojení vyžaduje JavaScript. Vraťte se do aplikace Tendr a zkuste to znovu.</p></noscript><script nonce="${nonce}">history.replaceState(null,'',${JSON.stringify(routes.callback)});fetch(${JSON.stringify(routes.callback)},{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(${payload}),redirect:'error'}).then(response=>location.replace(response.ok?${JSON.stringify(oauthCompleteUrl(true))}:${JSON.stringify(oauthCompleteUrl(false))})).catch(()=>location.replace(${JSON.stringify(oauthCompleteUrl(false))}));</script></html>`,{headers});
 }
 
 async function connectProvider(db:D1Database,config:MailConfiguration,accountId:string,provider:Provider,credentials:ProviderCredentials) {
@@ -350,13 +350,13 @@ export async function handleCustomerMail(request:Request,env:MailEnv):Promise<Re
  const method = path===routes.status?'GET':'POST';
  if (!Object.values(routes).some(route=>path===route)) return json({message:'Tato funkce není dostupná.'},404);
  if (request.method!==method) return json({message:'Použijte nastavení e-mailu v aplikaci.'},405);
- if (method==='POST'&&request.headers.get('Origin')!==url.origin) return json({message:'Požadavek musí přijít z tendr.ai.'},403);
+ if (method==='POST'&&request.headers.get('Origin')!==url.origin) return json({message:'Vraťte se do aplikace Tendr a zkuste akci znovu.'},403);
  try {
   const customer = await getCustomer(request,db);
   if (!customer) return json({message:'Přihlaste se ke svému účtu.'},401);
   if (path===routes.status) return await handleMailStatus(db,config,customer.id);
   if (!config||!env.CUSTOMER_RATE_LIMIT) return mailUnavailable();
-  if (request.headers.get('Content-Type')?.split(';')[0].trim()!=='application/json') return json({message:'Použijte formulář v tendr.ai.'},415);
+  if (request.headers.get('Content-Type')?.split(';')[0].trim()!=='application/json') return json({message:'Použijte formulář přímo v aplikaci Tendr.'},415);
   const quota = await env.CUSTOMER_RATE_LIMIT.limit({key:`mail:${customer.id}`});
   if (!quota.success) return json({message:'Příliš mnoho pokusů. Zkuste to za chvíli.'},429);
   const limit = path===routes.send?maximumRequestBytes:8192;

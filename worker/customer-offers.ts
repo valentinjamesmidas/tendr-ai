@@ -51,7 +51,7 @@ export async function handleCustomerOffers(request:Request,db:D1Database,rateLim
  if(method!=='GET'&&(collection?method!=='POST':method!=='PATCH'&&method!=='DELETE'))
   return problem('Tato akce není dostupná.',405);
  if(method!=='GET'&&request.headers.get('Origin')!==url.origin)
-  return problem('Požadavek musí přijít z tendr.ai.',403);
+  return problem('Vraťte se do aplikace Tendr a zkuste akci znovu.',403);
  if((method==='POST'||method==='PATCH')&&request.headers.get('Content-Type')?.split(';')[0].trim()!=='application/json')
   return problem('Uložte formulář nabídky ve formátu JSON.',415);
  try {

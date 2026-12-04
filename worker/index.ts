@@ -41,7 +41,7 @@ async function handleAnalysis(request:Request, env:Bindings, ctx:Pick<ExecutionC
  }
  if (request.method !== 'POST') return errorResponse(405,'Analýzu spusťte odesláním čísla NEN.');
  const origin = request.headers.get('Origin');
- if (origin && origin!==requestUrl.origin) return errorResponse(403,'Požadavek musí přijít z tendr.ai.');
+ if (origin && origin!==requestUrl.origin) return errorResponse(403,'Vraťte se do aplikace Tendr a zkuste akci znovu.');
  if (request.headers.get('Content-Type')?.split(';')[0].trim()!=='application/json') return errorResponse(415,'Očekáváme číslo NEN ve formátu JSON.');
  let reference: string;
  try {
