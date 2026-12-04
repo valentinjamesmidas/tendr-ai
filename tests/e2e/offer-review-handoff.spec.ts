@@ -33,7 +33,8 @@ for(const width of [320,1440])test(`downloads the current internal review handof
  const coverage=panel.getByRole('checkbox',{name:/Prověřit úplnost podkladů/});
  const submit=panel.getByRole('checkbox',{name:/Ověřit lhůtu a způsob podání/});
  await expect(submit).toHaveAccessibleName(/Zveřejnění v NEN neurčuje, kde ani jak nabídku podat.*předepsaný kanál podání.*rozpor vyjasněte se zadavatelem/);
- const submitGuide=(await panel.locator('label').filter({has:submit}).innerText()).replace('Ověřit lhůtu a způsob podání','').trim();
+ const submitGuide=await submit.evaluate(input=>input.closest('label')?.textContent?.replace('Ověřit lhůtu a způsob podání','').trim()??'');
+ expect(submitGuide).toContain('Zveřejnění v NEN neurčuje');
  expect(submitGuide).not.toContain('podat jej v NEN');
  await expect(action).toBeVisible();
  await page.waitForLoadState('networkidle');
