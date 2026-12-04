@@ -51,6 +51,10 @@
     "/pruvodce/jak-znovu-pouzit-firemni-referenci": {
       "title": "Jak znovu použít firemní referenci, aniž zkopírujete chybu do další nabídky",
       "description": "Zachovejte ověřená fakta, znovu posuďte požadavek a nepřiřazujte zkušenost firmy jednotlivci. Cvičení podle LF MU a GFŘ a karta ke stažení."
+    },
+    "/pruvodce/jak-pripravit-nabidku-v-e-zak": {
+      "title": "Jak připravit nabídku ze zadání v E-ZAK",
+      "description": "Od aktuálních příloh a údajů na profilu E-ZAK k upravitelnému pracovnímu Wordu. Dva skutečné příklady změn a krátké cvičení před kalkulací."
     }
   }
 }

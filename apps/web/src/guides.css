@@ -125,3 +125,12 @@
 .amendment-xlsx input:focus-visible { outline:2px solid var(--bid-blue-dark); outline-offset:3px; }
 .amendment-xlsx .guide-action-link { min-height:44px; }
 .amendment-xlsx .guide-action-link svg { flex:none; }
+
+.ezak-revision { padding:14px; }
+.ezak-revision fieldset { border:0; margin:0; min-inline-size:0; padding:0; }
+.ezak-revision legend { font-weight:700; margin-bottom:6px; }
+.ezak-revision fieldset p { margin:0; }
+.ezak-revision label { align-items:start; display:grid; gap:0 10px; grid-template-columns:auto minmax(0,1fr); min-block-size:44px; padding:8px 0; cursor:pointer; }
+.ezak-revision input { margin:.25em 0 0; }
+.ezak-revision input:focus-visible { outline:2px solid var(--bid-blue-dark); outline-offset:3px; }
+.ezak-revision [role="status"]:empty { margin:0; }
