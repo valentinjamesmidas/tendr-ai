@@ -133,7 +133,7 @@ export function Landing({
           <form onSubmit={requestQuote} className="offer-quote-form" noValidate>
             <label htmlFor="offer-quote-reference">Číslo NEN nebo odkaz pro poptávku</label>
             <input id="offer-quote-reference" value={quoteReference} onChange={event => { setQuoteReference(event.target.value); setQuoteError(false); }} placeholder="N006/26/V00015697" required maxLength={256} aria-invalid={quoteError || undefined} aria-describedby={quoteError ? 'offer-quote-next offer-quote-error' : 'offer-quote-next'}/>
-            <p className="offer-quote-next" id="offer-quote-next">Zadáním zakázky jen přejdete k dalšímu kroku. K odeslání poptávky potřebujete účet.</p>
+            <p className="offer-quote-next" id="offer-quote-next">Teď poptávku ještě neodesíláte. K odeslání potřebujete účet.</p>
             {quoteError && <p id="offer-quote-error" role="alert">Zadejte platné číslo zakázky nebo odkaz z NEN.</p>}
             <button type="submit" className="primary" aria-describedby="offer-quote-next">Pokračovat k poptávce <ArrowRight size={17} aria-hidden="true"/></button>
           </form>

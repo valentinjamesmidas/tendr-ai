@@ -22,7 +22,7 @@ for(const width of [320,1440]){
   const input=section.getByRole('textbox',{name:'Číslo NEN nebo odkaz pro poptávku'});
   const next=section.getByRole('button',{name:'Pokračovat k poptávce'});
   await expect(section).toContainText('Formulář nezahajuje online platbu.');
-  await expect(next).toHaveAccessibleDescription('Zadáním zakázky jen přejdete k dalšímu kroku. K odeslání poptávky potřebujete účet.');
+  await expect(next).toHaveAccessibleDescription('Teď poptávku ještě neodesíláte. K odeslání potřebujete účet.');
   await next.click();
   await expect(input).toHaveAccessibleDescription(/potřebujete účet.*Zadejte platné číslo/);
   const example=section.getByRole('link',{name:'Vyzkoušet upravitelnou ukázku bez účtu'});
