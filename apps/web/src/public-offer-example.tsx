@@ -30,6 +30,7 @@ export default function PublicOfferExamplePage() {
  const [edited,setEdited]=useState<string[]>(()=>publicOfferDraft.map(section=>section.text));
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
+ const [downloadRequested,setDownloadRequested]=useState(false);
  const firstField=useRef<HTMLTextAreaElement>(null);
  useEffect(()=>{
   const previousTitle=document.title;
@@ -59,6 +60,7 @@ export default function PublicOfferExamplePage() {
    link.href=url;
    link.download=exampleFilename;
    link.click();
+   setDownloadRequested(true);
    setTimeout(()=>URL.revokeObjectURL(url),1200);
   } catch {
    setError('Word se nepodařilo vytvořit. Zkuste stažení znovu.');
@@ -104,10 +106,19 @@ export default function PublicOfferExamplePage() {
         <p className="example-download-note">Word obsahuje aktuální text všech polí.</p>
        </div>
        {error&&<p role="alert" className="error">{error}</p>}
+       {downloadRequested&&!error&&<aside aria-label="Co dál po stažení ukázky">
+        <p role="status">Stažení ukázky bylo vyžádáno.</p>
+        <p>Stažený Word je jen historická ukázka. Vlastní nabídku začnete po přihlášení s prázdným zadáním; text z ukázky se nepřenese.</p>
+        <div className="example-actions example-edit-actions">
+         <Link className="secondary" to={workspacePaths.newOffer}>Začít s vlastní zakázkou <ArrowRight size={17} aria-hidden="true"/></Link>
+         <Link className="example-text-link" to="/cenik">Ceník a asistence</Link>
+        </div>
+        <p>Ručně můžete začít bez kreditu. Asistenci lze nezávazně poptat, bez platby při odeslání.</p>
+       </aside>}
       </>}
      </div>)}
      <div className="example-actions example-edit-actions">
-      <button type="button" className="secondary" disabled={busy} onClick={()=>{setEdited(publicOfferDraft.map(section=>section.text));setError('');}}>Obnovit výchozí text</button>
+      <button type="button" className="secondary" disabled={busy} onClick={()=>{setEdited(publicOfferDraft.map(section=>section.text));setError('');setDownloadRequested(false);}}>Obnovit výchozí text</button>
      </div>
     </div>
    </section>
