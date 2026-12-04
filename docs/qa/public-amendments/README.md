@@ -15,3 +15,5 @@ Tři skutečná veřejná řízení po lhůtě pro podání nabídek ze stejnéh
 - `node --test docs/qa/public-amendments/review.test.mjs` ověřuje kontrakt ruční kontrolní sady bez sítě. Tři pozitivní kontroly a čtrnáct negativních mutací, plus ověření převodu pražských dat. Neprokazuje, že aplikace už tyto případy umí; to je další samostatný staging test. Zopakujte nad aktuálním originálem, pokud stránka změní stav, a před externím použitím odstraňte interní plán.
 
 Nezávislý prohlížečový test v `tests/e2e/offer-source-coverage.spec.ts` používá formulář pracovní nabídky, skutečné stahování DOCX a uměle nečitelnou novou cenovou přílohu na vzoru druhého řízení. Nepropouští žádné produkční požadavky. Testuje dopad známé mezery a oddělení čistého souboru, nikoli automatické čtení E-ZAK, ceny či revize ve veřejném řízení.
+
+Tato verze Tendru ukládá nabídky s referencemi ve formátu NEN. Číslo řízení E-ZAK se proto nepředává jako ID aplikace a lokální test používá syntetické NEN ID pouze pro ověření toku. Nejde o převod ani import reálné zakázky.

@@ -10,7 +10,7 @@ async function documentPart(path:string){
   return await entry.getData(new TextWriter());
  }finally{await zip.close();}
 }
-import type { NenAnalysis,SavedOffer } from '../../packages/schemas/src/index';
+import { savedOfferSchema, type NenAnalysis, type SavedOffer } from '../../packages/schemas/src/index';
 
 const account={id:'27cd53f6-ec36-4f34-8547-98e716bdf5f0',email:'synthetic@example.test',credits:2};
 const reference='N006/26/V00034418';
@@ -176,8 +176,9 @@ test('keeps an unreadable replacement as a gap when editing and exporting a save
  const contract=scenario.replacements.find(row=>row.key==='contract');
  if(!price||!contract)throw new Error('Expected two separate replacement documents');
  const gap='Aktualizovanou cenovou přílohu nelze přečíst. Kalkulaci ověřte v originálu.';
- // Deliberately incomplete, mocked record. This app test does not retrieve the public tender.
- const snapshot:NenAnalysis={reference:scenario.id,title:'Přejímka změny zadání',authority:null,checkedAt,
+ // Map the public example's document roles into a synthetic NEN-shaped record.
+ // This app only accepts NEN references, not the public E-ZAK reference used in the fixture.
+ const snapshot:NenAnalysis={reference,title:'Přejímka změny zadání',authority:null,checkedAt,
   files:[{id:'P1',name:price.old,status:'read',notes:[]},
    {id:'P2',name:price.current,status:'unreadable',notes:['TESTOVACÍ POZNÁMKA NEPATŘÍ DO WORDU']},
    {id:'S2',name:contract.current,status:'read',notes:[]}],
@@ -187,8 +188,9 @@ test('keeps an unreadable replacement as a gap when editing and exporting a save
    requirement:'Zkontrolovat změnu v originálu.',impact:'Dopad na plán realizace.',action:'Prověřit skutečný rozsah.',
    evidence:[{documentId:'D-S2',version:'revize smlouvy',locator:'s. 2',quote:'TESTOVACÍ CITACE NEPATŘÍ DO WORDU'}]}],
   gaps:[gap],rejectedFindings:0};
- const seeded:SavedOffer={...offer,reference:scenario.id,title:snapshot.title,report:snapshot,
+ const seeded:SavedOffer={...offer,reference,title:snapshot.title,report:snapshot,
   draft:'Původní pracovní návrh s neověřenou kalkulací.'};
+ savedOfferSchema.parse(seeded);
  const unsafe:string[]=[];
  await page.setViewportSize({width:320,height:685});
  await page.route('**/*',route=>{
@@ -221,7 +223,7 @@ test('keeps an unreadable replacement as a gap when editing and exporting a save
  await button.click();
  const internal=await withSources;
  const rich=await documentPart(await internal.path());
- expect(internal.suggestedFilename()).toBe('pracovni-nabidka-P26V00000118-interni-kontrola.docx');
+ expect(internal.suggestedFilename()).toBe('pracovni-nabidka-N006-26-V00034418-interni-kontrola.docx');
  expect(rich).toContain(handoff);
  expect(rich).toContain('Nezpracováno: '+price.current+' [P2]');
  expect(rich).toContain('K ručnímu ověření: '+gap);
@@ -234,7 +236,7 @@ test('keeps an unreadable replacement as a gap when editing and exporting a save
  await button.click();
  const clean=await withoutSources;
  const plain=await documentPart(await clean.path());
- expect(clean.suggestedFilename()).toBe('pracovni-nabidka-P26V00000118.docx');
+ expect(clean.suggestedFilename()).toBe('pracovni-nabidka-N006-26-V00034418.docx');
  expect(plain).toContain(handoff);
  expect(plain).not.toContain(contract.current);
  expect(plain).not.toContain(price.current);
