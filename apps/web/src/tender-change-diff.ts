@@ -61,3 +61,23 @@ export function compareTenderLines(original:string,revised:string):LineCompariso
  }
  return result;
 }
+
+/** Plain-text handoff of the displayed snapshot; never reuses or stores input separately. */
+export function buildTenderChangeNote(result:LineComparison) {
+ const changed=result.lines.filter(line=>line.kind!=='unchanged');
+ const summary=[
+  'Tendr | Porovnání změn v zadání',
+  'Interní pracovní přehled pouze vloženého prostého textu. Čísla označují řádky vložených verzí, ne stránky zadavatele.',
+  'Před úpravou nabídky ověřte závazné znění, přílohy a dopad změny v originálu. Přehled nic nepotvrzuje ani nepodává.',
+  '',
+  'Přidáno '+result.added+' · Odebráno '+result.removed+' · Beze změny '+result.unchanged,
+  '',
+ ];
+ if(!changed.length)summary.push('Ve vložených textech nebyly nalezeny rozdílné řádky. To nepotvrzuje shodu úplných podkladů.');
+ else for(const line of changed){
+  const prefix=line.kind==='added'?'[+ nový ř. '+line.revisedLine+'] ':'[− původní ř. '+line.originalLine+'] ';
+  summary.push(prefix+(line.text||'(prázdný řádek)'));
+ }
+ summary.push('', 'DALŠÍ KROK', 'Zdroj a verze v originálu: ', 'Dopad na nabídku a přílohy: ', 'Kdo a do kdy ověří: ', '');
+ return summary.join('\n');
+}

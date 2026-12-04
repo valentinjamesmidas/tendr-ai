@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { toolsPath } from './tools-route';
-import { ArrowLeft, ArrowRight, GitCompareArrows, RotateCcw, ShieldCheck } from 'lucide-react';
-import { compareTenderLines, comparisonIssue, countComparisonLines, maxComparisonCharacters, maxComparisonLines, type LineComparison } from './tender-change-diff';
+import { ArrowLeft, ArrowRight, Download, GitCompareArrows, RotateCcw, ShieldCheck } from 'lucide-react';
+import { buildTenderChangeNote, compareTenderLines, comparisonIssue, countComparisonLines, maxComparisonCharacters, maxComparisonLines, type LineComparison } from './tender-change-diff';
 import './tender-changes.css';
 
 const number=new Intl.NumberFormat('cs-CZ');
@@ -57,6 +57,7 @@ export default function TenderChangesPage() {
  const [revisedIssue,setRevisedIssue]=useState<InputIssue>(null);
  const [result,setResult]=useState<LineComparison|null>(null);
  const [showAll,setShowAll]=useState(false);
+ const [exportFailed,setExportFailed]=useState(false);
  const hasText=original.length>0||revised.length>0;
  const resultHeading=useRef<HTMLHeadingElement>(null);
 
@@ -73,7 +74,20 @@ export default function TenderChangesPage() {
  }
  function compare(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
-  if(hasText&&!originalIssue&&!revisedIssue){setResult(compareTenderLines(original,revised));setShowAll(false);}
+  if(hasText&&!originalIssue&&!revisedIssue){setResult(compareTenderLines(original,revised));setShowAll(false);setExportFailed(false);}
+ }
+ function exportChanges(){
+  if(!result||originalIssue||revisedIssue)return;
+  setExportFailed(false);
+  try {
+   const blob=new Blob([buildTenderChangeNote(result)],{type:'text/plain;charset=utf-8'});
+   const url=URL.createObjectURL(blob);
+   const link=document.createElement('a');
+   link.href=url;
+   link.download='pracovni-prehled-zmen.txt';
+   document.body.append(link);
+   try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
+  } catch {setExportFailed(true);}
  }
  const visible=result?.lines.filter(line=>showAll||line.kind!=='unchanged')??[];
  return <div className="change-tool">
@@ -99,7 +113,7 @@ export default function TenderChangesPage() {
      {(hasText||originalIssue||revisedIssue)&&<button type="button" className="secondary" onClick={()=>fill({original:'',revised:''})}><RotateCcw size={15} aria-hidden="true"/> Vyčistit texty</button>}
     </div>
     <p className="change-tool-result-note">Pokud jednu verzi necháte prázdnou, všechny řádky druhé verze se označí jako přidané nebo odebrané.</p>
-    <p className="change-tool-local"><ShieldCheck size={17} aria-hidden="true"/> Text zůstává v tomto prohlížeči. Nikam ho neodesíláme ani neukládáme.</p>
+    <p className="change-tool-local"><ShieldCheck size={17} aria-hidden="true"/> Tendr vložený text nikam neodesílá ani neukládá. Přehled si můžete stáhnout do svého zařízení.</p>
    </form>
    {result&&<section className="change-tool-results" aria-labelledby="change-tool-results-title">
     <div className="change-tool-result-heading">
@@ -120,6 +134,13 @@ export default function TenderChangesPage() {
      </tr>)}</tbody>
     </table></div>}
     <p className="change-tool-result-note">Nahrazený řádek se počítá jako odebraný a přidaný. Změny mezer uvnitř řádku se počítají také.</p>
+    <div className="change-tool-actions">
+     <button type="button" className="secondary" aria-describedby="change-note-help" onClick={exportChanges}>
+      <Download size={17} aria-hidden="true"/> Stáhnout přehled změn (.txt)
+     </button>
+    </div>
+    <p id="change-note-help" className="change-tool-result-note">Soubor obsahuje text změněných řádků a místo pro interní kontrolu. Před sdílením zkontrolujte jeho obsah.</p>
+    {exportFailed&&<p role="alert" className="changed-passage-error">Přehled se nepodařilo stáhnout. Můžete to zkusit znovu nebo použít výsledky na stránce.</p>}
    </section>}
    <aside className="change-tool-warning"><strong>Pomůcka, ne kontrola zakázky.</strong> Porovnává jen vložený prostý text po řádcích, ne význam, formátování nebo přílohy. Závazné znění a dopad změn ověřte v aktuální dokumentaci zadavatele.</aside>
   </main>

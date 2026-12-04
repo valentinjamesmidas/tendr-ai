@@ -1,4 +1,5 @@
 import { expect,test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test('compares pasted tender versions privately and keeps long inputs within screen width',async({page})=>{
  await page.setViewportSize({width:360,height:800});
@@ -10,9 +11,11 @@ test('compares pasted tender versions privately and keeps long inputs within scr
  const revised=page.getByRole('textbox',{name:'Nové znění'});
  const compare=page.getByRole('button',{name:'Porovnat texty'});
  const changes=page.getByRole('table',{name:'Porovnání řádků'});
+ const exportNote=page.getByRole('button',{name:'Stáhnout přehled změn (.txt)'});
  const requests:string[]=[];
  page.on('request',request=>requests.push(request.url()));
  await expect(compare).toBeDisabled();
+ await expect(exportNote).toHaveCount(0);
  await page.getByRole('button',{name:'Vyzkoušet ukázku'}).click();
  await expect(original).toHaveValue(/dvě reference/u);
  await page.getByRole('button',{name:'Vyčistit texty'}).click();
@@ -33,16 +36,31 @@ test('compares pasted tender versions privately and keeps long inputs within scr
  await expect(changes.getByText('Všichni podepisují.')).toHaveCount(0);
  await page.getByRole('checkbox',{name:'Zobrazit i nezměněné'}).check();
  await expect(changes.locator('tbody tr')).toHaveCount(5);
+ const event=page.waitForEvent('download');
+ await exportNote.focus();await page.keyboard.press('Enter');
+ const download=await event;
+ expect(download.suggestedFilename()).toBe('pracovni-prehled-zmen.txt');
+ const note=await readFile(await download.path(),'utf8');
+ expect(note).toContain('[− původní ř. 2] PŮVODNÍ TAJNÝ TEXT');
+ expect(note).toContain('[+ nový ř. 2] '+html.trimEnd());
+ expect(note).toContain('[+ nový ř. 3] '+line);
+ expect(note).not.toContain('Všichni podepisují.');
+ expect(note).toContain('Zdroj a verze v originálu:');
  expect(await changes.evaluate(table=>table.scrollWidth<=table.clientWidth+1)).toBe(true);
  const resultRegion=page.getByRole('region',{name:'Přehled řádků'});
  expect(await resultRegion.evaluate(region=>region.scrollWidth<=region.clientWidth+1)).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 
+ await revised.fill(await revised.inputValue()+'\nAktualizováno.');
+ await expect(exportNote).toHaveCount(0);
+ await compare.click();
+ await expect(exportNote).toBeVisible();
  await revised.fill('a'.repeat(24_001));
  await expect(page.getByRole('alert')).toContainText('obsah nebyl zkrácen');
  await expect(revised).toHaveValue(/Obsah-/);
  await expect(compare).toBeDisabled();
  await expect(changes).toHaveCount(0);
+ await expect(exportNote).toHaveCount(0);
  expect(requests).toEqual([]);
  await page.reload();
  await expect(original).toHaveValue('');

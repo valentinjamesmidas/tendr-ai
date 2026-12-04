@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { compareTenderLines, comparisonIssue, countComparisonLines, maxComparisonCharacters, maxComparisonLines } from '../../apps/web/src/tender-change-diff';
+import { buildTenderChangeNote, compareTenderLines, comparisonIssue, countComparisonLines, maxComparisonCharacters, maxComparisonLines } from '../../apps/web/src/tender-change-diff';
 
 describe('exact pasted tender line comparison',()=>{
  it('marks modified lines as replacement, adds missing lines, and locates both versions',()=>{
@@ -44,5 +44,29 @@ describe('exact pasted tender line comparison',()=>{
   expect(()=>compareTenderLines(maxLines+'\nDalší','')).toThrow(RangeError);
   const result=compareTenderLines(maxLines,maxLines.replace(/A/gu,'B'));
   expect(result).toMatchObject({added:400,removed:400,unchanged:0});
+ });
+});
+
+describe('downloadable internal change note',()=>{
+ it('copies changed text and exact line locations, omits unchanged text and leaves validation to people',()=>{
+  const text=buildTenderChangeNote(compareTenderLines('Beze změny – interní\nDvě reference.\n\nKonec','Beze změny – interní\nTři reference.\nPřiložte harmonogram.\nKonec'));
+  expect(text).toContain('[− původní ř. 2] Dvě reference.');
+  expect(text).toContain('[− původní ř. 3] (prázdný řádek)');
+  expect(text).toContain('[+ nový ř. 2] Tři reference.');
+  expect(text).toContain('[+ nový ř. 3] Přiložte harmonogram.');
+  expect(text).not.toContain('Beze změny – interní');
+  expect(text).toContain('Zdroj a verze v originálu: ');
+  expect(text).toContain('ne stránky zadavatele');
+ });
+ it('does not imply completeness when the submitted text is identical',()=>{
+  const text=buildTenderChangeNote(compareTenderLines('Stejný text','Stejný text'));
+  expect(text).toContain('nebyly nalezeny rozdílné řádky');
+  expect(text).toContain('nepotvrzuje shodu úplných podkladů');
+  expect(text).not.toContain('Stejný text');
+ });
+ it('never truncates the bounded export; long text and text-like markup stay verbatim',()=>{
+  const line='<img src="local"> =nevyhodnocovat\t ';
+  const raw='Ž'.repeat(maxComparisonCharacters-line.length)+line;
+  expect(buildTenderChangeNote(compareTenderLines('',raw))).toContain('[+ nový ř. 1] '+raw);
  });
 });
