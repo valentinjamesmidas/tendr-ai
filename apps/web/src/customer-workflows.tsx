@@ -312,7 +312,7 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
    {!signedIn&&<div className="saved-offer-feedback"><p className="customer-privacy">Pro uložení v účtu se přihlaste. Návrh můžete stáhnout i bez přihlášení.</p></div>}
   </div>
   <footer className="customer-dialog-actions">
-   <OfferDocxDownload draft={draft} reference={report.reference}/>
+   <OfferDocxDownload draft={draft} reference={report.reference} sourceReport={signedIn?report:undefined}/>
    <button type="button" className="secondary" onClick={downloadDraft} disabled={!draft.trim()}><Download size={17}/> Stáhnout návrh</button>
    <button type="button" className="secondary" onClick={onOrder}>Poptat přípravu <ArrowRight size={17}/></button>
   </footer>

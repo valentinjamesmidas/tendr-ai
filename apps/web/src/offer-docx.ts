@@ -63,7 +63,7 @@ const styles=`${xml}<w:styles xmlns:w="${w}">
  </w:style>
 </w:styles>`;
 
-type DraftParagraph={text:string;style?:string;list?:{id:number;level:number}};
+type DraftParagraph={text:string;style?:string;literal?:boolean;pageBreak?:boolean;list?:{id:number;level:number}};
 type OrderedList={id:number;start:number};
 
 function xmlText(value:string) {
@@ -85,10 +85,11 @@ function textRuns(text:string) {
  }).join('');
 }
 
-function paragraph({text,style,list}:DraftParagraph) {
+function paragraph({text,style,literal,pageBreak,list}:DraftParagraph) {
  const properties=(style?`<w:pStyle w:val="${style}"/>`:'')+
+  (pageBreak?'<w:pageBreakBefore/>':'')+
   (list?`<w:numPr><w:ilvl w:val="${list.level}"/><w:numId w:val="${list.id}"/></w:numPr>`:'');
- return `<w:p>${properties?`<w:pPr>${properties}</w:pPr>`:''}${textRuns(text)}</w:p>`;
+ return `<w:p>${properties?`<w:pPr>${properties}</w:pPr>`:''}${literal?`<w:r><w:t xml:space="preserve">${xmlText(text)}</w:t></w:r>`:textRuns(text)}</w:p>`;
 }
 
 function parseDraft(text:string) {
@@ -147,10 +148,14 @@ function numbering(lists:OrderedList[]) {
  </w:numbering>`;
 }
 
-export async function makeOfferDocx(draft:string) {
+export async function makeOfferDocx(draft:string,sourceAppendix?:readonly string[]) {
  if(!draft.trim())throw new Error('Empty working draft');
  if(draft.length>maxDraftLength)throw new Error('Working draft exceeds size limit');
  const {paragraphs,orderedLists}=parseDraft(draft);
+ if(sourceAppendix?.length) {
+  paragraphs.push({text:'Interní kontrola zadávacích podkladů',style:'Heading1',pageBreak:true});
+  for(const text of sourceAppendix)paragraphs.push({text,literal:true});
+ }
  const document=`${xml}<w:document xmlns:w="${w}" xmlns:r="${officeRel}"><w:body>${paragraphs.map(paragraph).join('')}
  <w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>
  </w:body></w:document>`;
@@ -166,7 +171,7 @@ export async function makeOfferDocx(draft:string) {
  return zip.close();
 }
 
-export function offerDocxFilename(reference:string) {
+export function offerDocxFilename(reference:string,withSources=false) {
  const safe=reference.toUpperCase().replace(/[^A-Z0-9]+/gu,'-').replace(/^-|-$/gu,'');
- return `pracovni-nabidka-${safe||'NEN'}.docx`;
+ return `pracovni-nabidka-${safe||'NEN'}${withSources?'-interni-kontrola':''}.docx`;
 }

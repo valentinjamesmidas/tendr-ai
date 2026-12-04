@@ -11,6 +11,7 @@ test('downloads the edited working draft as a real DOCX without sending it to th
  await page.getByRole('button',{name:/Externí evaluace pro projekt Obec pro všechny.*Otevřít uloženou analýzu/}).click();
  await page.locator('.nen-report .nen-create-offer').click();
  const offer=page.getByRole('dialog',{name:'Pracovní nabídka'});
+ await expect(offer.getByRole('checkbox',{name:'Přidat interní přílohu se zdroji a mezerami'})).toHaveCount(0);
  const draft=offer.getByRole('textbox',{name:'Upravit návrh nabídky'});
  await draft.fill(' ');
  await expect(offer.getByRole('button',{name:'Stáhnout návrh DOCX'})).toBeDisabled();

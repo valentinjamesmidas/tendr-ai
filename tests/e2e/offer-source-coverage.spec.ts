@@ -1,4 +1,15 @@
 import { expect,test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { BlobReader, TextWriter, ZipReader } from '@zip.js/zip.js';
+
+async function documentPart(path:string){
+ const zip=new ZipReader(new BlobReader(new Blob([await readFile(path)])));
+ try{
+  const entry=(await zip.getEntries()).find(part=>part.filename==='word/document.xml');
+  if(!entry||entry.directory)throw Error('Missing document.xml');
+  return await entry.getData(new TextWriter());
+ }finally{await zip.close();}
+}
 import type { NenAnalysis,SavedOffer } from '../../packages/schemas/src/index';
 
 const account={id:'27cd53f6-ec36-4f34-8547-98e716bdf5f0',email:'synthetic@example.test',credits:2};
@@ -82,6 +93,29 @@ for(const width of [320,1440])test(`coverage from the report survives draft edit
  const reopened=[...calls];
  await details.click();
  await expect(coverage.getByText(gap,{exact:true})).toBeVisible();
+ const attach=editor.getByRole('checkbox',{name:'Přidat interní přílohu se zdroji a mezerami'});
+ await expect(attach).not.toBeChecked();
+ const button=editor.getByRole('button',{name:'Stáhnout návrh DOCX'});
+ const cleanEvent=page.waitForEvent('download');
+ await button.click();
+ const clean=await cleanEvent;
+ expect(clean.suggestedFilename()).toBe('pracovni-nabidka-N006-26-V00034418.docx');
+ const plainXml=await documentPart(await clean.path());
+ expect(plainXml).toContain(offer.draft);
+ expect(plainXml).not.toContain('Interní kontrola zadávacích podkladů');
+ await attach.check();
+ const reviewEvent=page.waitForEvent('download');
+ await button.click();
+ const review=await reviewEvent;
+ expect(review.suggestedFilename()).toBe('pracovni-nabidka-N006-26-V00034418-interni-kontrola.docx');
+ const reviewXml=await documentPart(await review.path());
+ expect(reviewXml).toContain(plainXml.split('<w:sectPr>')[0].trim());
+ expect(reviewXml).toContain('Snímek analýzy (UTC): '+checkedAt);
+ expect(reviewXml).toContain('Podmínky.pdf [F1 / F1.1] · Verze: syntetická-verze · Místo: s. 2');
+ expect(reviewXml).toContain('K ručnímu ověření: '+gap);
+ expect(reviewXml).toContain('Nezpracováno: Nečitelná příloha.pdf [F3]');
+ expect(reviewXml).not.toContain(quote);
+ expect(reviewXml).not.toContain(partialNote);
  expect(calls).toEqual(reopened);
  expect(calls.filter(call=>!call.startsWith('GET '))).toEqual(['POST /api/nen/analysis']);
 });
