@@ -6,6 +6,18 @@ import './manual-offer-draft.css';
 const empty:ManualOfferData={title:'',reference:'',authority:'',body:''};
 const filename='rucni-pracovni-nabidka.docx';
 const portableFilename='rucni-pracovni-nabidka.json';
+const starterOutline=[
+ '## Technické řešení',
+ '[Popište nabízené řešení a přiřaďte ho k požadavkům zadání.]',
+ '## Milníky a převzetí',
+ '[Doplňte etapy, výstupy a způsob ověření při převzetí.]',
+ '## Doložené reference',
+ '[Uveďte pouze ověřené reference a související doklady.]',
+ '## Obchodní nabídka',
+ '[Doplňte schválenou cenu, jednotky a podmínky podle zadání.]',
+ '## Podklady k doplnění',
+ '[Sepište chybějící údaje a přílohy a určete, kdo je ověří.]',
+].join('\n\n');
 
 function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  const [data,setData]=useState(empty);
@@ -19,6 +31,7 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  const [copyState,setCopyState]=useState<'ready'|'pending'|'copied'|'manual'>('ready');
  const copyRequest=useRef(0);
  const bodyInput=useRef<HTMLTextAreaElement>(null);
+ const focusOutline=useRef(false);
  const picker=useRef<HTMLInputElement>(null);
  const openPicker=useRef<HTMLButtonElement>(null);
  const cancelImport=useRef<HTMLButtonElement>(null);
@@ -30,6 +43,7 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  const beforeConfirm=useRef<HTMLElement|null>(null);
  const titleId=useId();
  const noteId=useId();
+ const outlineNoteId=useId();
  const hasDraft=Object.values(data).some(value=>value.trim());
  const valid=Boolean(data.title.trim()&&data.body.trim());
  const busy=status==='busy'||reading;
@@ -75,6 +89,25 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
   }catch{
    setCopyState(copyRequest.current===request?'manual':'ready');
   }
+ }
+
+ useLayoutEffect(()=>{
+  if(!focusOutline.current)return;
+  focusOutline.current=false;
+  const input=bodyInput.current;
+  if(!input||data.body!==starterOutline)return;
+  input.focus();
+  input.setSelectionRange(0,0);
+  input.scrollTop=0;
+ },[data.body]);
+
+ function insertOutline(){
+  if(data.body!==''||bodyInput.current?.value!==''||busy||picked||confirmClose)return;
+  focusOutline.current=true;
+  resetCopy();
+  setData(previous=>previous.body===''?{...previous,body:starterOutline}:previous);
+  setPrepared(null);
+  setStatus('ready');
  }
 
  function selectBody(){
@@ -216,6 +249,10 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
     <div className="manual-offer-pair">
      <label>Označení zakázky (volitelné)<input value={data.reference} maxLength={manualOfferFieldLimits.reference} disabled={busy} onChange={event=>update('reference',event.target.value)}/></label>
      <label>Zadavatel (volitelné)<input value={data.authority} maxLength={manualOfferFieldLimits.authority} disabled={busy} onChange={event=>update('authority',event.target.value)}/></label>
+    </div>
+    <div className="manual-offer-actions manual-offer-outline">
+     <button className="secondary" type="button" disabled={data.body!==''||busy||!!picked||confirmClose} aria-describedby={outlineNoteId} onClick={insertOutline}><FileText size={17} aria-hidden="true"/> Vložit osnovu nabídky</button>
+     <p id={outlineNoteId}>Jen do prázdného textu. Osnova je pracovní pomůcka, ne povinný formulář ani úplná nabídka.</p>
     </div>
     <label>Text nabídky<textarea ref={bodyInput} value={data.body} required rows={8} maxLength={manualOfferFieldLimits.body} disabled={busy}
      placeholder="Popište nabízené plnění, cenu nebo další body podle aktuálního zadání."
