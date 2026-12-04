@@ -31,6 +31,10 @@ for(const width of [320,1440])test(`downloads the current internal review handof
  const panel=editor.getByRole('region',{name:'Kontrolní seznam nabídky'});
  const action=panel.getByRole('button',{name:'Stáhnout pro interní kontrolu (.txt)',exact:true});
  const coverage=panel.getByRole('checkbox',{name:/Prověřit úplnost podkladů/});
+ const submit=panel.getByRole('checkbox',{name:/Ověřit lhůtu a způsob podání/});
+ await expect(submit).toHaveAccessibleName(/Zveřejnění v NEN neurčuje, kde ani jak nabídku podat.*předepsaný kanál podání.*rozpor vyjasněte se zadavatelem/);
+ const submitGuide=(await panel.locator('label').filter({has:submit}).innerText()).replace('Ověřit lhůtu a způsob podání','').trim();
+ expect(submitGuide).not.toContain('podat jej v NEN');
  await expect(action).toBeVisible();
  await page.waitForLoadState('networkidle');
  const previousRequests:string[]=[];
@@ -56,7 +60,8 @@ for(const width of [320,1440])test(`downloads the current internal review handof
  expect(text.match(/^Otevřené kroky:/gm)).toEqual(['Otevřené kroky:']);
  expect(text).toContain('Přečteno částečně: Příloha.pdf');
  expect(text).toContain('Mezera uvedená v analýze: Zkontrolujte vysvětlení č. 2.');
- expect(text).toContain('Ověřte v originálu stav řízení, platnou lhůtu a předepsaný kanál; tento přehled nic nepodává.');
+ expect(text).toContain('Další krok: '+submitGuide);
+ expect(text).toContain('Tento přehled nic nepodává.');
  expect(text).not.toContain('podat jej v NEN');
  expect(text).not.toContain('K ověření: Prověřit úplnost podkladů');
  expect(text).not.toContain(offer.draft);
