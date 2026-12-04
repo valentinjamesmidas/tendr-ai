@@ -5,6 +5,7 @@ import { SampleOffer } from './sample-offer';
 import { privacyPath, privacyVersion } from './privacy';
 import { OfferDocxDownload } from './offer-docx-download';
 import { OfferMail } from './offer-mail';
+import { buildOfferReviewHandoff, offerReviewItems } from './offer-review-handoff';
 import './customer-workflows.css';
 import './saved-offers.css';
 
@@ -203,6 +204,7 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
  const [savedVersion,setSavedVersion]=useState(saved);
  const [saving,setSaving]=useState(false);
  const [saveError,setSaveError]=useState('');
+ const [reviewError,setReviewError]=useState('');
  const request=useRef<AbortController|null>(null);
  useEffect(()=>()=>request.current?.abort(),[]);
  const statusId=useId();
@@ -230,12 +232,25 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
    if(!controller.signal.aborted)setSaving(false);
   }
  }
- const items=[
-  ...report.findings.map(finding=>({id:finding.id,title:finding.title,task:finding.action})),
-  {id:'review-documents',title:'Prověřit úplnost podkladů',task:'Projít aktuální dokumentaci, vysvětlení a soubory k ruční kontrole.'},
-  {id:'prepare-price',title:'Doplnit údaje a cenu dodavatele',task:'Použít požadované formuláře, vyplnit nabídkovou cenu a připravit podpis.'},
-  {id:'submit',title:'Ověřit lhůtu a způsob podání',task:'Porovnat hotový balíček se zadávací dokumentací a podat jej v NEN.'},
- ];
+ const items=offerReviewItems(report);
+ function downloadReviewHandoff(){
+  setReviewError('');
+  try{
+   const output=buildOfferReviewHandoff(report,completed,new Date().toISOString());
+   if(!output.ok){
+    setReviewError(output.reason==='too-large'
+     ? 'Přehled je příliš rozsáhlý. Nebyl stažen žádný neúplný soubor. Kontrolní seznam a originály otevřete přímo.'
+     : 'Přehled nelze spolehlivě vytvořit. Zkontrolujte body v editoru a podklady v originálu.');
+    return;
+   }
+   const url=URL.createObjectURL(new Blob([output.text],{type:'text/plain;charset=utf-8'}));
+   const link=document.createElement('a');
+   link.href=url;
+   link.download=`interni-kontrola-${report.reference.replaceAll('/','-')}.txt`;
+   setTimeout(()=>URL.revokeObjectURL(url),1200);
+   link.click();
+  }catch{setReviewError('Přehled se nepodařilo stáhnout. Můžete to zkusit znovu nebo použít kontrolní seznam přímo.');}
+ }
  function downloadDraft() {
   const url=URL.createObjectURL(new Blob([draft],{type:'text/markdown;charset=utf-8'}));
   const link=document.createElement('a');
@@ -268,6 +283,9 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
      const checked=event.target.checked;
      setCompleted(previous=>checked?[...previous,item.id]:previous.filter(id=>id!==item.id));
     }}/><span><strong>{item.title}</strong>{item.task}</span></label>)}
+    <p className="customer-privacy">Přehled pro interního kolegu obsahuje otevřené kroky a podklady z analýzy. Neobsahuje váš text nabídky a nic neodesílá.</p>
+    <div><button type="button" className="secondary" onClick={downloadReviewHandoff}><Download size={17} aria-hidden="true"/> Stáhnout pro interní kontrolu (.txt)</button></div>
+    {reviewError&&<p role="alert" className="error">{reviewError}</p>}
    </section>}
    {view==='mail'&&<OfferMail report={report} draft={draft}/>}
    {!signedIn&&<div className="saved-offer-feedback"><p className="customer-privacy">Pro uložení v účtu se přihlaste. Návrh můžete stáhnout i bez přihlášení.</p></div>}

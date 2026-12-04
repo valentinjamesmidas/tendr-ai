@@ -30,3 +30,19 @@ for (const [route, metadata] of Object.entries(pages)) {
  await writeFile(entry, shell(metadata.title + ' | tendr.ai', metadata.description));
  log('Guide metadata: ' + route);
 }
+
+// Production crawl URLs must use the owned Worker hostname, not the product name.
+const publicOrigin = 'https://tendr-ai.valentinjamesmidas.workers.dev';
+const publicRoutes = ['/', '/nastroje', '/ukazka-nabidky', ...Object.keys(pages)];
+const sitemapUrl = new URL('/sitemap.xml', publicOrigin).href;
+const sitemap = [
+ '<?xml version="1.0" encoding="UTF-8"?>',
+ '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+ ...publicRoutes.map(route => '  <url><loc>' + escapeHtml(new URL(route, publicOrigin).href) + '</loc></url>'),
+ '</urlset>',
+ '',
+].join('\n');
+await Promise.all([
+ writeFile(new URL('./robots.txt', dist), ['User-agent: *', 'Sitemap: ' + sitemapUrl, ''].join('\n')),
+ writeFile(new URL('./sitemap.xml', dist), sitemap),
+]);
