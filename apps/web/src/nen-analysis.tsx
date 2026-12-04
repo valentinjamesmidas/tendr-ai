@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
  ArrowRight, ArrowUpRight, CalendarClock, Check, ChevronDown, CircleAlert, Download, FileCheck2,
  FilePenLine, FileSearch, FileText, ListChecks, LoaderCircle, Search, ShieldAlert, TriangleAlert, X,
 } from 'lucide-react';
 import { nenAnalysisEventSchema, type NenAnalysis, type NenAnalysisEvent, type NenFinding } from '@tendr/schemas';
 import { AnalysisChecklist } from './analysis-checklist';
-import { parseNenInput } from './nen-reference';
+import { isManualProfileHint, parseNenInput } from './nen-reference';
+import { workspacePaths } from './workspace-route';
 import './nen-analysis.css';
 
 const categories: Record<NenFinding['category'],string> = {
@@ -255,17 +257,18 @@ interface NenIntakeProps {
  onCreateOffer:CreateOffer;
  onOpenAccount?:()=>void;
  onOpenPricing?:()=>void;
+ onGoToManual?:()=>void;
  onAnalysisFinished?:()=>void;
  exampleReport?:NenAnalysis|null;
  onCloseExample?:()=>void;
 }
 
-export function NenIntake({offerMode=false,examplesHref='#ukazky',onCreateOffer,onOpenAccount,onOpenPricing,onAnalysisFinished,exampleReport,onCloseExample}:NenIntakeProps) {
+export function NenIntake({offerMode=false,examplesHref='#ukazky',onCreateOffer,onOpenAccount,onOpenPricing,onGoToManual,onAnalysisFinished,exampleReport,onCloseExample}:NenIntakeProps) {
  const [reference,setReference] = useState('');
  const [available,setAvailable] = useState<boolean|null>(null);
  const [indexedThrough,setIndexedThrough] = useState<string|null>(null);
  const [progress,setProgress] = useState<AnalysisProgress|null>(null);
- const [error,setError] = useState<{message:string;reference?:string;status?:number}|null>(null);
+ const [error,setError] = useState<{message:string;reference?:string;status?:number;manualHint?:boolean}|null>(null);
  const [report,setReport] = useState<NenAnalysis|null>(null);
  const displayedReport = exampleReport??report;
  const active = useRef<AbortController|null>(null);
@@ -293,7 +296,9 @@ export function NenIntake({offerMode=false,examplesHref='#ukazky',onCreateOffer,
   const parsed = parseNenInput(reference);
   if (!parsed.success) {
    setReport(null);
-   setError({message:'Zadejte číslo ve formátu N006/26/V00018665 nebo platný odkaz z NEN.'});
+   setError(isManualProfileHint(reference)
+    ?{message:'Toto označení není číslo NEN. Pokud máte zadání z E-ZAK nebo jiného profilu, pokračujte ručně. Analýza se nespustila a označení se nepřenese.',manualHint:true}
+    :{message:'Zadejte číslo ve formátu N006/26/V00018665 nebo platný odkaz z NEN.'});
    return;
   }
   const controller = new AbortController();
@@ -325,7 +330,7 @@ export function NenIntake({offerMode=false,examplesHref='#ukazky',onCreateOffer,
   <form className="reference-form" onSubmit={submit}>
    <label htmlFor="reference">Číslo veřejné zakázky <span className="bid-noto-select">nebo odkaz z NEN</span></label>
    <div className="reference-field">
-    <div className="reference-input"><Search size={18}/><input id="reference" value={reference} onChange={event=>setReference(event.target.value)} placeholder="N006/26/V00018665" autoComplete="off" maxLength={256} disabled={!!progress}/></div>
+    <div className="reference-input"><Search size={18}/><input id="reference" value={reference} onChange={event=>{setReference(event.target.value);if(error?.manualHint)setError(null);}} placeholder="N006/26/V00018665" autoComplete="off" maxLength={256} disabled={!!progress}/></div>
     <button className="primary" type="submit" disabled={!!progress}>{offerMode?'Zpracovat podklady k nabídce':'Zanalyzovat zakázku'} <ArrowRight size={17}/></button>
    </div>
   </form>
@@ -339,7 +344,11 @@ export function NenIntake({offerMode=false,examplesHref='#ukazky',onCreateOffer,
    </ol>
    <p role="status"><LoaderCircle className="spin" size={17}/>{progress.detail}</p>
   </div>}
-  {error&&(error.status===401||error.status===402?<div className="nen-form-message">
+  {error&&(error.manualHint?<div className="nen-form-message">
+   <p role="alert">{error.message}</p>
+   {onGoToManual?<button type="button" className="secondary" onClick={onGoToManual}>Přejít k ruční nabídce <ArrowRight size={17} aria-hidden="true"/></button>
+    :<Link className="secondary" to={workspacePaths.newOffer}>Možnosti ruční nabídky <ArrowRight size={17} aria-hidden="true"/></Link>}
+  </div>:error.status===401||error.status===402?<div className="nen-form-message">
    <p role="alert">{error.message}</p>
    {error.status===401&&onOpenAccount&&<button type="button" className="primary" onClick={onOpenAccount}>Přihlásit se <ArrowRight size={17}/></button>}
    {error.status===402&&(onOpenPricing?<button type="button" className="primary" onClick={onOpenPricing}>Poptat kredit <ArrowRight size={17}/></button>:<a className="primary" href="#pricing">Zobrazit ceník <ArrowRight size={17}/></a>)}

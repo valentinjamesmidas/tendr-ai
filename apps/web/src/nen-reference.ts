@@ -13,3 +13,9 @@ export function parseNenInput(value:string) {
  } catch { /* An incomplete URL should use the existing field validation message. */ }
  return direct;
 }
+
+// A compact public profile identifier is a routing hint, not a verified E-ZAK tender.
+// Never interpret pasted URLs or search for the token inside other text.
+export function isManualProfileHint(value:string) {
+ return /^P\d{2}V\d{8}$/i.test(value.trim());
+}

@@ -107,6 +107,7 @@
 }
 
 .nen-form-message .primary {text-decoration: none;}
+.nen-form-message .secondary {text-decoration:none; max-inline-size:100%; min-height:44px; white-space:normal; text-align:center;}
 
 .nen-report {
  --report-line: var(--bid-line);
