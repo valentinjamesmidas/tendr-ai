@@ -6,6 +6,7 @@ const packageRel='http://schemas.openxmlformats.org/package/2006/relationships';
 const officeRel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const maxDraftLength=1_000_000;
+const defaultTitle='Pracovní nabídka';
 const workspaceNotice='Pracovní dokument. Před podáním ověřte aktuální zadávací podklady a doplňte požadované formuláře.';
 
 const contentTypes=`${xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -14,6 +15,7 @@ const contentTypes=`${xml}<Types xmlns="http://schemas.openxmlformats.org/packag
  <Override PartName="/word/document.xml" ContentType="${docxMimeType.replace(/\.document$/u,'.document.main+xml')}"/>
  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
  <Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>
+ <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
 </Types>`;
 const rootRelationships=`${xml}<Relationships xmlns="${packageRel}">
  <Relationship Id="rId1" Type="${officeRel}/officeDocument" Target="word/document.xml"/>
@@ -21,7 +23,18 @@ const rootRelationships=`${xml}<Relationships xmlns="${packageRel}">
 const documentRelationships=`${xml}<Relationships xmlns="${packageRel}">
  <Relationship Id="rId1" Type="${officeRel}/styles" Target="styles.xml"/>
  <Relationship Id="rId2" Type="${officeRel}/numbering" Target="numbering.xml"/>
+ <Relationship Id="rId3" Type="${officeRel}/footer" Target="footer1.xml"/>
 </Relationships>`;
+
+const footer=`${xml}<w:ftr xmlns:w="${w}"><w:p>
+ <w:pPr><w:pStyle w:val="Footer"/></w:pPr>
+ <w:r><w:t xml:space="preserve">Strana </w:t></w:r>
+ <w:r><w:fldChar w:fldCharType="begin"/></w:r>
+ <w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
+ <w:r><w:fldChar w:fldCharType="separate"/></w:r>
+ <w:r><w:t>1</w:t></w:r>
+ <w:r><w:fldChar w:fldCharType="end"/></w:r>
+</w:p></w:ftr>`;
 
 const headingStyles=[18,15,13,12].map((size,index)=>{
  const name=index===0?'Title':`Heading${index}`;
@@ -43,6 +56,10 @@ const styles=`${xml}<w:styles xmlns:w="${w}">
  </w:style>
  <w:style w:type="paragraph" w:styleId="WorkspaceNotice"><w:name w:val="Poznámka k pracovnímu návrhu"/><w:basedOn w:val="Normal"/>
   <w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:i/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>
+ </w:style>
+ <w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/>
+  <w:pPr><w:spacing w:after="0"/><w:jc w:val="center"/></w:pPr>
+  <w:rPr><w:color w:val="475569"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr>
  </w:style>
 </w:styles>`;
 
@@ -79,20 +96,22 @@ function parseDraft(text:string) {
  const orderedLists:OrderedList[]=[];
  let expectedNumber:number|null=null;
  let numberedId=0;
- let hasTitle=false;
- let noticePending=true;
  for(const line of text.replace(/\r\n?/gu,'\n').split('\n')) {
   if(!line.trim())continue; // Paragraph styles provide space instead of repeated empty lines.
   const heading=/^\s*(#{1,6})\s+(.+)$/u.exec(line);
+  if(!paragraphs.length){
+   // Promote only a proper first ATX H1; all other source lines still pass through the body parser.
+   if(heading&&heading[1]==='#'&&/^ {0,3}#[ \t]/u.test(line)&&heading[2].trim()&&!/^#+$/u.test(heading[2].trim())){
+    paragraphs.push({text:heading[2],style:'Title'},{text:workspaceNotice,style:'WorkspaceNotice'});
+    continue;
+   }
+   paragraphs.push({text:defaultTitle,style:'Title'},{text:workspaceNotice,style:'WorkspaceNotice'});
+  }
   if(heading){
-   const style=!hasTitle&&heading[1].length===1?'Title':`Heading${Math.min(3,Math.max(1,heading[1].length-1))}`;
-   paragraphs.push({text:heading[2],style});
-   hasTitle=true;
+   paragraphs.push({text:heading[2],style:`Heading${Math.min(3,Math.max(1,heading[1].length-1))}`});
    expectedNumber=null;
-   if(noticePending){paragraphs.push({text:workspaceNotice,style:'WorkspaceNotice'});noticePending=false;}
    continue;
   }
-  if(noticePending){paragraphs.push({text:workspaceNotice,style:'WorkspaceNotice'});noticePending=false;hasTitle=true;}
   const number=/^(\d{1,8})[.)][ \t]+(.+)$/u.exec(line);
   if(number){
    const value=Number(number[1]);
@@ -132,13 +151,15 @@ export async function makeOfferDocx(draft:string) {
  if(!draft.trim())throw new Error('Empty working draft');
  if(draft.length>maxDraftLength)throw new Error('Working draft exceeds size limit');
  const {paragraphs,orderedLists}=parseDraft(draft);
- const document=`${xml}<w:document xmlns:w="${w}"><w:body>${paragraphs.map(paragraph).join('')}
- <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>
+ const document=`${xml}<w:document xmlns:w="${w}" xmlns:r="${officeRel}"><w:body>${paragraphs.map(paragraph).join('')}
+ <w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>
  </w:body></w:document>`;
- const zip=new ZipWriter(new BlobWriter(docxMimeType),{useWebWorkers:false});
+ // ZIP requires a DOS date per part. Use its fixed minimum instead of the user’s export time.
+ const zip=new ZipWriter(new BlobWriter(docxMimeType),{useWebWorkers:false,lastModDate:new Date(1980,0,1),extendedTimestamp:false});
  await zip.add('[Content_Types].xml',new TextReader(contentTypes));
  await zip.add('_rels/.rels',new TextReader(rootRelationships));
  await zip.add('word/document.xml',new TextReader(document));
+ await zip.add('word/footer1.xml',new TextReader(footer));
  await zip.add('word/_rels/document.xml.rels',new TextReader(documentRelationships));
  await zip.add('word/styles.xml',new TextReader(styles));
  await zip.add('word/numbering.xml',new TextReader(numbering(orderedLists)));
