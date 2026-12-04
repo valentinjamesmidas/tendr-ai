@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, CircleAlert, Download, FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { makeOfferDocx } from './offer-docx';
@@ -30,12 +30,24 @@ export default function PublicOfferExamplePage() {
  const [edited,setEdited]=useState<string[]>(()=>publicOfferDraft.map(section=>section.text));
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
+ const firstField=useRef<HTMLTextAreaElement>(null);
  useEffect(()=>{
   const previousTitle=document.title;
   document.title=exampleTitle;
   window.scrollTo(0,0);
   return ()=>{document.title=previousTitle;};
  },[]);
+
+ function startEditing(event:MouseEvent<HTMLAnchorElement>){
+  if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  // Preserve the native fragment/navigation; focus the actual field after its anchor has scrolled.
+  requestAnimationFrame(()=>{
+   const field=firstField.current;
+   if(!field)return;
+   field.focus({preventScroll:true});
+   field.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+  });
+ }
 
  async function download() {
   setError('');
@@ -65,7 +77,7 @@ export default function PublicOfferExamplePage() {
      <h1>Ukázková pracovní nabídka</h1>
      <p>Podívejte se, jak lze ze zadání připravit pracovní text, dohledatelné požadavky a seznam toho, co dodavatel ještě musí doložit. Text si můžete upravit a stáhnout ve Wordu.</p>
      <div className="example-actions">
-      <a className="primary" href="#pracovni-text">Upravit a stáhnout ve Wordu <ArrowRight size={17} aria-hidden="true"/></a>
+      <a className="primary" href="#pracovni-text" onClick={startEditing}>Začít upravovat ukázku <ArrowRight size={17} aria-hidden="true"/></a>
       <a className="example-text-link" href="#pozadavky">Přejít k požadavkům</a>
      </div>
     </div>
@@ -83,15 +95,20 @@ export default function PublicOfferExamplePage() {
     <div className="example-editor">
      {publicOfferDraft.map((section,index)=><div key={section.id} className="example-editor-section">
       <label htmlFor={`sample-${section.id}`}>{section.title}</label>
-      <textarea id={`sample-${section.id}`} value={edited[index]} maxLength={5000} rows={4} onChange={event=>{
+      <textarea id={`sample-${section.id}`} ref={index===0?firstField:undefined} value={edited[index]} maxLength={5000} rows={4} onChange={event=>{
        const next=event.target.value;setEdited(values=>values.map((value,i)=>index===i?next:value));
       }}/>
+      {index===0&&<>
+       <div className="example-actions example-edit-actions">
+        <button type="button" className="primary" disabled={busy} onClick={()=>void download()}><Download size={17} aria-hidden="true"/> {busy?'Připravuji Word…':'Stáhnout ukázku ve Wordu (.docx)'}</button>
+        <p className="example-download-note">Word obsahuje aktuální text všech polí.</p>
+       </div>
+       {error&&<p role="alert" className="error">{error}</p>}
+      </>}
      </div>)}
      <div className="example-actions example-edit-actions">
-      <button type="button" className="primary" disabled={busy} onClick={()=>void download()}><Download size={17} aria-hidden="true"/> {busy?'Připravuji Word…':'Stáhnout ukázku ve Wordu (.docx)'}</button>
       <button type="button" className="secondary" disabled={busy} onClick={()=>{setEdited(publicOfferDraft.map(section=>section.text));setError('');}}>Obnovit výchozí text</button>
      </div>
-     {error&&<p role="alert" className="error">{error}</p>}
     </div>
    </section>
 
