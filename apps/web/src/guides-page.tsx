@@ -1,3 +1,4 @@
+import {SecondReviewerExercise} from './guide-checklist-review';
 import {AmendmentXlsxCard} from './guide-amendment-xlsx';
 import {DualCaseCards,DualHandoffWorksheet} from './guide-dual';
 import {dualSlug} from './guide-dual-content';
@@ -143,6 +144,7 @@ export default function GuidesPage() {
      {item.id==='scenare-ceny' && <PricingScenarios/>}
      {item.id==='historicke-ceny-it' && <PricingCases/>}
      {item.id==='cenova-sablona' && <PricingWorksheet/>}
+     {item.id==='druhy-par-oci' && <SecondReviewerExercise/>}
      {item.id==='priklad' && <EvidenceTable/>}
      {item.id==='historicky-priklad' && <AmendmentExample/>}
      {item.id==='revize-cenoveho-listu' && <AmendmentXlsxCard/>}
