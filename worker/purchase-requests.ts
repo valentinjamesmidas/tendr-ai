@@ -7,7 +7,7 @@ const reply = (body:object,status:number) => Response.json(body,{status,headers:
 
 export async function handlePurchaseRequest(request:Request, db:D1Database, rateLimit:RateLimit) {
  if(request.method!=='POST')return reply({message:'Poptávku odešlete přes formulář.'},405);
- if(request.headers.get('Origin')!==new URL(request.url).origin)return reply({message:'Požadavek musí přijít z tendr.ai.'},403);
+ if(request.headers.get('Origin')!==new URL(request.url).origin)return reply({message:'Vraťte se do aplikace Tendr a zkuste akci znovu.'},403);
  if(request.headers.get('Content-Type')?.split(';')[0].trim()!=='application/json')return reply({message:'Formulář musí být ve formátu JSON.'},415);
  const quota=await rateLimit.limit({key:`purchase:${request.headers.get('CF-Connecting-IP')??'local'}`});
  if(!quota.success)return reply({message:'Zkuste poptávku poslat za chvíli znovu.'},429);
