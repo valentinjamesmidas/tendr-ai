@@ -17,7 +17,7 @@ export function parseCard(source){
  const card=blank();
  for(const key of fields){
   const value=parsed[key];
-  if(typeof value!=='string'||/[\u0000-\u001f\u007f]/u.test(value)||value.length>(key==='publicFact'?600:320))throw Error('Zkontrolujte délku a formát údajů.');
+  if(typeof value!=='string'||[...value].some(char=>char.charCodeAt(0)<32||char.charCodeAt(0)===127)||value.length>(key==='publicFact'?600:320))throw Error('Zkontrolujte délku a formát údajů.');
   card[key]=value.trim();
  }
  if(card.subject&&!roles.includes(card.subject))throw Error('Vyberte, čí zkušenost se má doložit.');
