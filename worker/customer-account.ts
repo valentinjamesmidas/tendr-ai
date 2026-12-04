@@ -135,7 +135,7 @@ export async function handleCustomerAccount(request:Request,db:D1Database,rateLi
  try {
   if (request.method==='GET') return json({customer:await getCustomer(request,db)});
   if (request.method!=='POST') return json({message:'Použijte formulář účtu.'},405);
-  if (request.headers.get('Origin')!==new URL(request.url).origin) return json({message:'Požadavek musí přijít z tendr.ai.'},403);
+  if (request.headers.get('Origin')!==new URL(request.url).origin) return json({message:'Vraťte se do aplikace Tendr a zkuste akci znovu.'},403);
   if (request.headers.get('Content-Type')?.split(';')[0].trim()!=='application/json')
    return json({message:'Použijte formulář účtu.'},415);
   const quota = await rateLimit.limit({key:request.headers.get('CF-Connecting-IP')??'local'});
@@ -194,7 +194,7 @@ export async function handleCustomerPrivacy(request:Request,db:D1Database,rateLi
   const method = request.method;
   if (method!=='GET'&&method!=='DELETE') return json({message:'Použijte nastavení ochrany osobních údajů.'},405);
   const url = new URL(request.url);
-  if (method==='DELETE'&&request.headers.get('Origin')!==url.origin) return json({message:'Požadavek musí přijít z tendr.ai.'},403);
+  if (method==='DELETE'&&request.headers.get('Origin')!==url.origin) return json({message:'Vraťte se do aplikace Tendr a zkuste akci znovu.'},403);
   const customer = await getCustomer(request,db);
   if (!customer) return json({message:'Přihlaste se ke svému účtu.'},401);
   const quota = await rateLimit.limit({key:`privacy:${request.headers.get('CF-Connecting-IP')??'local'}`});

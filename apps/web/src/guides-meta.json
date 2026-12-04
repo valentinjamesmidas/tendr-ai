@@ -43,6 +43,10 @@
     "/pruvodce/jak-pripravit-nabidku-s-pevnou-cenou": {
       "title": "Jak připravit nabídku s pevnou cenou",
       "description": "Na příkladu webové analýzy MMR oddělte pevnou cenu, kvalitu metodiky a testování, nabízené hodiny i skutečnou kapacitu týmu."
+    },
+    "/pruvodce/jak-nacenit-it-podporu-a-praci-na-vyzadani": {
+      "title": "Jak nacenit IT podporu a práci na vyžádání",
+      "description": "Oddělte cenu podpory za celé období od čerpání člověkodnů. Dva modelové scénáře a pracovní list vycházejí z datovaných podkladů GFŘ."
     }
   }
 }

@@ -1,3 +1,5 @@
+import {SupportPricingWorksheet,SupportVolumeExercise} from './guide-support-pricing';
+import {supportPricingSlug} from './guide-support-pricing-content';
 import {SubmissionChannelExercise} from './guide-submission-channel';
 import {SecondReviewerExercise} from './guide-checklist-review';
 import {AmendmentXlsxCard} from './guide-amendment-xlsx';
@@ -84,6 +86,7 @@ export default function GuidesPage() {
  const hub = path === guidesPath;
  const isAmendments = guide?.slug === amendmentsSlug;
  const isDual = guide?.slug === dualSlug;
+ const isSupportPricing = guide?.slug === supportPricingSlug;
  const isFixedPrice = guide?.slug === fixedPriceSlug;
  const isDevelopment = guide?.slug === developmentSlug;
  const isDns = guide?.slug === dnsSlug;
@@ -133,6 +136,8 @@ export default function GuidesPage() {
      {item.id==='rozhodovaci-sablona' && <BidDecisionWorksheet/>}
      {item.id==='dve-nabidky-archiv' && <DualCaseCards/>}
      {item.id==='dve-nabidky-list' && <DualHandoffWorksheet/>}
+     {item.id==='podpora-cerpani' && <SupportVolumeExercise/>}
+     {item.id==='podpora-predani' && <SupportPricingWorksheet/>}
      {item.id==='pevna-cena-kapacita' && <FixedPriceExercise/>}
      {item.id==='pevna-cena-list' && <FixedPriceWorksheet/>}
      {item.id==='vyvoj-prenos-reference' && <ReferenceTransfer/>}
@@ -157,9 +162,9 @@ export default function GuidesPage() {
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && !isFixedPrice && <SampleAside/>}
+    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && !isFixedPrice && !isSupportPricing && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     {isFixedPrice ? <>
+     {isSupportPricing ? <Link className="primary" to={`${guidesPath}/jak-nacenit-it-nabidku`}>Srovnat s naceněním IT nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isFixedPrice ? <>
       <Link className="primary" to="/app/nova">Začít pracovní návrh nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={`${guidesPath}/${developmentSlug}`}>Srovnat s hodinovou cenou v případu LF MU <ArrowRight size={16} aria-hidden="true"/></Link>
      </> : isDual ? <>
