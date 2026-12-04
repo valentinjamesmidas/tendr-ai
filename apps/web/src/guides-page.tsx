@@ -1,3 +1,5 @@
+import {EzakRevisionExercise} from './guide-ezak';
+import {ezakSlug} from './guide-ezak-content';
 import {ReferenceReuseExercise,ReferenceReuseWorksheet} from './guide-reference-reuse';
 import {SupportPricingWorksheet,SupportVolumeExercise} from './guide-support-pricing';
 import {supportPricingSlug} from './guide-support-pricing-content';
@@ -92,6 +94,7 @@ export default function GuidesPage() {
  const isFixedPrice = guide?.slug === fixedPriceSlug;
  const isDevelopment = guide?.slug === developmentSlug;
  const isDns = guide?.slug === dnsSlug;
+ const isEzak = guide?.slug === ezakSlug;
  const isPricing = guide?.slug === pricingSlug;
  const isBidDecision = guide?.slug === bidDecisionSlug;
  const heading = guide?.title ?? (hub ? metadata.pages[guidesPath].title : 'Tento návod jsme nenašli');
@@ -147,6 +150,7 @@ export default function GuidesPage() {
      {item.id==='vyvoj-prenos-reference' && <ReferenceTransfer/>}
      {item.id==='vyvoj-mesice' && <MonthOverlap/>}
      {item.id==='vyvoj-predani' && <DevelopmentWorksheet/>}
+     {item.id==='ezak-stres' && <EzakRevisionExercise/>}
      {item.id==='dns-overeni' && <DnsGate/>}
      {item.id==='dns-archiv' && <DnsArchive/>}
      {item.id==='dns-soubory' && <DnsFileHelp/>}
@@ -167,9 +171,12 @@ export default function GuidesPage() {
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && !isFixedPrice && !isSupportPricing && <SampleAside/>}
+    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && !isFixedPrice && !isSupportPricing && !isEzak && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     {isSupportPricing ? <Link className="primary" to={`${guidesPath}/jak-nacenit-it-nabidku`}>Srovnat s naceněním IT nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isFixedPrice ? <>
+     {isEzak ? <>
+      <Link className="primary" to="/app/nova">Otevřít ruční návrh nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="guide-action-link" to="/mapa-priloh">Přiřadit odpovědnost za přílohy <ArrowRight size={16} aria-hidden="true"/></Link>
+     </> : isSupportPricing ? <Link className="primary" to={`${guidesPath}/jak-nacenit-it-nabidku`}>Srovnat s naceněním IT nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isFixedPrice ? <>
       <Link className="primary" to="/app/nova">Začít pracovní návrh nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={`${guidesPath}/${developmentSlug}`}>Srovnat s hodinovou cenou v případu LF MU <ArrowRight size={16} aria-hidden="true"/></Link>
      </> : isDual ? <>
