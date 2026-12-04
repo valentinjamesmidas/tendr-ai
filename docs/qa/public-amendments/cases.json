@@ -1,0 +1,106 @@
+[
+  {
+    "id": "P26V00000103",
+    "name": "Opravená cenová příloha, nová lhůta",
+    "sources": {
+      "profile": "https://mfcr.ezak.cz/contract_display_4203.html",
+      "notice": "https://mfcr.ezak.cz/contract_display_inbox_29166.html",
+      "pdf": "https://mfcr.ezak.cz/document_45551/02b5ff48e563480bf63029e6a89760fd-vysvetleni-zadavacich-podminek-i-signed-pdf#page=1"
+    },
+    "previousLocal": "2026-10-07T09:00:00+02:00",
+    "profileLocal": "2026-10-13T09:00:00+02:00",
+    "deadlineEffect": "changed",
+    "replacements": [
+      {
+        "key": "price",
+        "old": "Příloha 3 / původní XLSX",
+        "current": "Příloha 3 / oprava 30. 9. 2026 / XLSX"
+      }
+    ],
+    "checks": [
+      {
+        "key": "price",
+        "role": "pricing",
+        "locator": "PDF s. 1, odpověď 1 a příloha",
+        "required": "Zkontrolovat položku 4 aktuálního oficiálního souboru; odstranit interní odkaz na starý součet."
+      },
+      {
+        "key": "deadline",
+        "role": "coordinator",
+        "locator": "PDF s. 1, obě lhůty + hlavní profil",
+        "required": "Porovnat lhůtu z oznámení s profilem a přepsat pouze interní harmonogram."
+      }
+    ]
+  },
+  {
+    "id": "P26V00000118",
+    "name": "Smlouva i cena nahrazeny souběžně",
+    "sources": {
+      "profile": "https://mfcr.ezak.cz/contract_display_4218.html",
+      "notice": "https://mfcr.ezak.cz/contract_display_inbox_29296.html",
+      "pdf": "https://mfcr.ezak.cz/document_45779/88a519e81913857850151870ac37c9b3-vysvetleni-zadavacich-podminek-i-pdf#page=2"
+    },
+    "previousLocal": "2026-10-27T09:00:00+01:00",
+    "profileLocal": "2026-11-05T09:00:00+01:00",
+    "deadlineEffect": "changed",
+    "replacements": [
+      {
+        "key": "contract",
+        "old": "Příloha 1 / původní DOCX",
+        "current": "Příloha 1 / oprava 23. 10. 2026 / PDF"
+      },
+      {
+        "key": "price",
+        "old": "Příloha 3 / původní XLSX",
+        "current": "Příloha 3 / oprava 23. 10. 2026 / XLSX"
+      }
+    ],
+    "checks": [
+      {
+        "key": "contract",
+        "role": "delivery",
+        "locator": "PDF s. 1–2, odpověď 1 a čl. 8",
+        "required": "Zkontrolovat místo plnění v návrhu a plán implementace. Neoznačovat pracovní DOCX za nový originální formulář."
+      },
+      {
+        "key": "price",
+        "role": "pricing",
+        "locator": "PDF s. 2, aktualizovaný odst. 10.2",
+        "required": "Použít aktualizované vstupní listy podle zadavatele; neupravovat souhrnný list. Samostatně zkontrolovat počet položek a kalkulaci."
+      },
+      {
+        "key": "deadline",
+        "role": "coordinator",
+        "locator": "PDF s. 2, obě lhůty + hlavní profil",
+        "required": "Druhý člověk ověří nový čas také proti kartě řízení."
+      }
+    ]
+  },
+  {
+    "id": "P26V00000142",
+    "name": "Obsahově významné vysvětlení bez posunu lhůty",
+    "sources": {
+      "profile": "https://mfcr.ezak.cz/contract_display_4242.html",
+      "notice": "https://mfcr.ezak.cz/contract_display_inbox_29485.html",
+      "pdf": "https://mfcr.ezak.cz/document_46107/9e675060f54bd299a5566b7539511f91-vysvetleni-zadavacich-podminek-i-_signed-pdf#page=1"
+    },
+    "previousLocal": null,
+    "profileLocal": "2026-12-04T09:00:00+01:00",
+    "deadlineEffect": "unchanged",
+    "replacements": [],
+    "checks": [
+      {
+        "key": "scope",
+        "role": "delivery",
+        "locator": "PDF s. 1, odpověď 1",
+        "required": "Znovu posoudit kalkulaci paušálu: příslušné legislativní aktualizace jsou podle odpovědi v paušálu, nikoli odečítané z fondu ad hoc člověkodnů."
+      },
+      {
+        "key": "deadline",
+        "role": "coordinator",
+        "locator": "Zpráva E-ZAK 26. 11., řádek o nezměněné lhůtě + hlavní profil",
+        "required": "Zachovat termín doložený profilem; nedopočítávat původní datum z data vysvětlení."
+      }
+    ]
+  }
+]
