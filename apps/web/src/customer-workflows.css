@@ -90,6 +90,12 @@
 .customer-dialog-actions:has(.offer-docx-download) { flex-wrap: wrap; }
 .offer-docx-download { max-width: 100%; }
 .offer-docx-download p { margin-top: 5px; }
+.offer-docx-download:has(.offer-docx-source-choice) { min-width:0; flex:1 1 270px; }
+.offer-docx-source-choice { display:flex; align-items:center; gap:9px; min-height:44px; padding:4px 8px; border:1px solid var(--bid-line); border-radius:9px; background:#fff; color:var(--bid-ink); cursor:pointer; font-size:13px; font-weight:650; }
+.offer-docx-source-choice > input { flex:none; margin:0; width:17px; height:17px; accent-color:var(--bid-blue-dark); }
+.offer-docx-source-choice > span { min-width:0; overflow-wrap:anywhere; }
+.offer-docx-source-choice:focus-within { outline:2px solid var(--bid-blue-dark,#174481); outline-offset:2px; }
+.offer-docx-source-choice + p { margin:5px 0 8px; line-height:1.35; }
 .customer-dialog { max-height:min(90dvh,890px); border-radius:16px; }
 .customer-dialog-wide { width:min(940px,calc(100% - 24px)); }
 .customer-dialog-sample { width:min(1180px,calc(100% - 24px)); max-height:91dvh; }
