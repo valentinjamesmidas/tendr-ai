@@ -1,41 +1,41 @@
-.attachment-map-tool { min-height: 100vh; background: #f8f6ee; color: #203d2f; }
-.attachment-map-width { max-width: 1030px; width: calc(100% - 44px); margin-inline: auto; }
-.attachment-map-top { min-height: 62px; display: flex; align-items: center; border-bottom: 1px solid #d5dfd1; background: #fcfcf6; }
+.attachment-map-tool {  background: var(--bid-paper); color: var(--bid-ink); }
+.attachment-map-width { max-width: 1130px; width: calc(100% - 44px); margin-inline: auto; }
+.attachment-map-top { min-height: 44px; display: flex; align-items: center; background: var(--bid-paper); }
 .attachment-map-home { display: inline-flex; gap: .55rem; align-items: center; text-decoration: none; font-weight: 720; }
 .attachment-map-home:hover { text-decoration: underline; }
 .attachment-map-main { padding: clamp(24px,5vw,56px) 0 52px; }
 .attachment-map-hero { display:flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
-.attachment-map-icon { display:grid; place-items:center; background:#e2eee2; border: 1px solid #c1d5c3; border-radius: 12px; height: 48px; flex: 0 0 48px; }
-.attachment-map-kicker { color:#41684e; font-weight: 740; font-size: .73rem; letter-spacing: .14em; }
+.attachment-map-icon { color:var(--bid-blue-dark); display:grid; place-items:center; background:var(--bid-soft); border: 1px solid var(--bid-line); border-radius: 12px; height: 48px; flex: 0 0 48px; }
+.attachment-map-kicker { color:var(--bid-blue-dark); font-weight: 740; font-size: .73rem; letter-spacing: .14em; }
 .attachment-map-hero h1 { font-size: clamp(2.2rem,7vw,4.2rem); line-height: 1.05; letter-spacing: -.05em; margin: 3px 0 9px; }
-.attachment-map-hero p:last-child { color:#465d50; font-size: clamp(.95rem,2.4vw,1.14rem); max-width: 640px; }
-.attachment-map-note { border-left: 3px solid #849d87; background: #eef2e8; color:#3e5548; padding: 11px 14px; margin-bottom: 13px; overflow-wrap: anywhere; }
+.attachment-map-hero p:last-child { color:var(--bid-quiet); font-size: clamp(.95rem,2.4vw,1.14rem); max-width: 640px; }
+.attachment-map-note { border-left: 3px solid var(--bid-blue); background: var(--bid-soft); color:var(--bid-quiet); padding: 11px 14px; margin-bottom: 13px; overflow-wrap: anywhere; }
 .attachment-map-note a,.attachment-map-row-data a { text-decoration: underline; text-underline-offset: 3px; }
 .attachment-map-example { margin: 0 0 14px; }
-.attachment-map-panel { border: 1px solid #cbd9ce; border-radius: 15px; background: #fffefa; padding: clamp(15px,3vw,25px); margin-bottom: 16px; min-width: 0; }
+.attachment-map-panel { border: 1px solid var(--bid-line); border-radius: 15px; background: var(--bid-white); padding: clamp(15px,3vw,25px); margin-bottom: 16px; min-width: 0; }
 .attachment-map-panel h2 { font-size: 1.48rem; }
-.attachment-map-subtitle,.attachment-map-status { color: #4a6054; font-size: .9rem; }
+.attachment-map-subtitle,.attachment-map-status { color: var(--bid-quiet); font-size: .9rem; }
 .attachment-map-fields { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px 14px; margin-top: 16px; }
 .attachment-map-fields label { display:grid; gap: 4px; font-size: .88rem; font-weight: 670; align-content: end; min-width: 0; }
-.attachment-map-fields :is(input,select) { width: 100%; color: #20352b; background: #fff; border: 1px solid #bdcfc2; border-radius: 8px; min-height: 40px; padding: 7px 9px; font: inherit; font-weight: 480; }
-.attachment-map-fields input::placeholder { opacity: 1; color:#576b60; }
+.attachment-map-fields :is(input,select) { width: 100%; color: var(--bid-ink); background: #fff; border: 1px solid #aebdd4; border-radius: 8px; min-height: 44px; padding: 7px 9px; font: inherit; font-weight: 480; }
+.attachment-map-fields input::placeholder { opacity: 1; color:var(--bid-quiet); }
 .attachment-map-error { color: #8d2927; font-weight: 660; margin-top: 8px; }
 .attachment-map-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
 .attachment-map-list-head,.attachment-map-row-head { display:flex; justify-content: space-between; align-items:flex-start; flex-wrap: wrap; gap: 10px 12px; }
-.attachment-map-tool button { min-height: 39px; }
+.attachment-map-tool button { min-height: 44px; }
 .attachment-map-tool button:disabled { cursor: not-allowed; }
 .attachment-map-status:not(:empty) { margin-top: 6px; }
 .attachment-map-undo { margin-top: 6px; }
 .attachment-map-rows { list-style:none; padding: 0; margin: 12px 0 0; display:grid; gap: 10px; }
-.attachment-map-row { border: 1px solid #d6e0d5; border-radius: 9px; padding: 12px; background:#fbfcf8; overflow-wrap: anywhere; }
+.attachment-map-row { border: 1px solid var(--bid-line); border-radius: 9px; padding: 12px; background:var(--bid-paper); overflow-wrap: anywhere; }
 .attachment-map-row h3 { font-size: 1.08rem; margin-bottom: 5px; }
-.attachment-map-tag { display: inline-block; background: #edf2eb; color:#314c3d; border-radius: 5px; font-size: .8rem; font-weight: 680; padding: 2px 6px; margin: 0 5px 3px 0; }
+.attachment-map-tag { display: inline-block; background: var(--bid-soft); color:var(--bid-blue-dark); border-radius: 5px; font-size: .8rem; font-weight: 680; padding: 2px 6px; margin: 0 5px 3px 0; }
 .attachment-map-tag[data-stage=selection] { background:#e9ecf8; color:#32467c; }
 .attachment-map-tag[data-stage=verification] { background:#f7eedc; color:#6f4f17; }
 .attachment-map-checkbox { display:inline-flex; gap: 5px; align-items: center; min-height: 34px; font-size: .88rem; font-weight: 660; }
-.attachment-map-checkbox input { width: 16px; height: 16px; accent-color: #285d46; }
+.attachment-map-checkbox input { width: 16px; height: 16px; accent-color: var(--bid-blue); }
 .attachment-map-row-data { display:grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 7px 0; }
-.attachment-map-row-data dt { color: #495f54; font-size: .79rem; }
+.attachment-map-row-data dt { color: var(--bid-quiet); font-size: .79rem; }
 .attachment-map-row-data dd { margin: 2px 0 0; font-size: .89rem; }
 .attachment-map-row-data svg,.attachment-map-note svg { display: inline-block; vertical-align: middle; }
 @media (max-width: 700px) {

@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useNavigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, ArrowRight, FileText, ShieldCheck, Building2, Check, CheckCircle2, ChevronRight, Download, X, CircleAlert, Layers3, Calculator, LayoutDashboard, ListChecks, MessageSquareText, FolderOpen, ExternalLink, LoaderCircle, Copy, Printer, Coins } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, FileText, ShieldCheck, Building2, Check, CheckCircle2, ChevronRight, Download, X, CircleAlert, Calculator, LayoutDashboard, ListChecks, MessageSquareText, FolderOpen, ExternalLink, LoaderCircle, Copy, Printer, Coins } from 'lucide-react';
 import { fixtures, formatMoney, runAudit, calculateExposure } from '@tendr/domain';
 import { customerAccountSchema, nenAnalysisSchema, singleOfferPriceMinor, type CustomerAccount, type NenAnalysis, type PurchaseSelection, type SavedOffer, type Tender, type SourceDocument } from '@tendr/schemas';
 import { createOfferDraft, getOfferRequirements } from './offer-draft';
@@ -13,7 +13,8 @@ import { toolsPath } from './tools-route';
 import { AccountWorkspace, WorkspaceGate, workspaceOffersKey, workspacePaths, type WorkspaceView } from './account-workspace';
 import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SavedOffersDialog, SubscriptionDialog } from './customer-workflows';
 import { SampleOffer } from './sample-offer';
-import { BillingDetails, PrivacyNotice, privacyPath } from './privacy';
+import { PrivacyNotice, privacyPath } from './privacy';
+import { PublicFooter, PublicFrame, PublicHeader } from './public-shell';
 import '@fontsource-variable/geist';
 import './styles.css';
 
@@ -173,24 +174,10 @@ function App(){
  function generateDraft(){if(!tender||!report)return;setDraft(`Věc: Žádost o vysvětlení zadávací dokumentace – ${tender.reference}\n\nVážení,\n\nv souvislosti se zakázkou „${tender.title}“ si dovolujeme požádat o vysvětlení následujících bodů zadávací dokumentace:\n\n${report.findings.map((f,i)=>`${i+1}. ${f.title}\n${f.action}\nPodklad: ${f.evidence.map(e=>`${tender.documents.find(d=>d.id===e.documentId)?.name ?? e.documentId}, ${e.locator}: „${e.quote}“`).join('; ')}`).join('\n\n')}\n\nDěkujeme za upřesnění.\n\n[Jméno a společnost]\n\nPRACOVNÍ NÁVRH – syntetická demo data. Před odesláním ověřte věcnou správnost, právní základ a lhůtu. Tento návrh nebyl odeslán.`);setTab('clarification');}
  return <>
  <a className="offer-skip" href="#obsah">Přeskočit na obsah</a>
- {!workspaceView&&<header className="topbar">
-  <div className="topbar-inner">
-   <button className="brand" onClick={home} aria-label="tendr.ai úvod"><span className="brand-mark"><Layers3 size={20}/></span>tendr<span>.ai</span></button>
-   <nav aria-label="Hlavní navigace">
-    <Link to="/#postup">Jak to funguje</Link>
-    <Link to="/#ukazka-nabidky">Ukázka nabídky</Link>
-     <Link to="/#analyza">Analýza</Link>
-    <Link to="/#pricing">Poptávka</Link>
-    <Link to={toolsPath}>Nástroje</Link>
-     <Link to={guidesPath} aria-current={isGuide?'page':undefined}>Průvodce</Link>
-   </nav>
-   <div className="customer-account-controls">
-    <button className="customer-account-button" type="button" onClick={()=>customer?setAccountOpen(true):enterWorkspace()}>{customer?<><Coins size={16}/> {customer.credits} {customer.credits===1?'kredit':customer.credits>=2&&customer.credits<=4?'kredity':'kreditů'}</>:'Přihlásit se'}</button>
-    {customer&&<Link className="customer-account-button saas-header-link" to={workspacePaths.overview}>Pracovní prostor</Link>}
-    <Link className="primary header-cta" to="/#nabidka">Připravit nabídku <ArrowUpRight size={16}/></Link>
-   </div>
-  </div>
- </header>}
+ {!workspaceView&&<PublicHeader key={location.pathname} onHome={home} account={<>
+  <button className="customer-account-button" type="button" onClick={()=>customer?setAccountOpen(true):enterWorkspace()}>{customer?<><Coins size={16}/> {customer.credits} {customer.credits===1?'kredit':customer.credits>=2&&customer.credits<=4?'kredity':'kreditů'}</>:'Přihlásit se'}</button>
+  {customer&&<Link className="customer-account-button saas-header-link" to={workspacePaths.overview}>Pracovní prostor</Link>}
+ </>}/>}
  {!workspaceView&&tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
  {workspaceView?(customer?<AccountWorkspace key={customer.id} view={workspaceView} customer={customer} onOpenOffer={openSavedOffer} onCreateOffer={showOffer}
   onOpenAccount={()=>setAccountOpen(true)} onReauthenticate={signInWorkspace} onBuyCredit={buyCredit} onAnalysisFinished={()=>void queryClient.invalidateQueries({queryKey:accountQueryKey})}
@@ -226,12 +213,7 @@ function App(){
  {tab==='checklist'&&<section className="panel"><div className="panel-title"><CheckCircle2 size={19}/><h2>Checklist přípravy nabídky</h2></div><p className="panel-copy">Váš pracovní postup pro tuto relaci. Zaškrtnutí neověřuje splnění zadávacích podmínek.</p>{checklist.map((item,i)=><label className="checklist-row" key={`${i}-${item}`}><input type="checkbox" checked={checked.includes(String(i))} onChange={()=>setChecked(c=>c.includes(String(i))?c.filter(x=>x!==String(i)):[...c,String(i)])}/><span>{item}</span></label>)}<button className="secondary" onClick={()=>download('checklist.md',`# Checklist – ${tender.reference}\n\nSyntetická ukázka; vyžaduje ruční kontrolu.\n\n${checklist.map((x,i)=>`- [${checked.includes(String(i))?'x':' '}] ${x}`).join('\n')}`,'text/markdown;charset=utf-8')}><Download size={16}/> Export checklistu</button></section>}
  <div className="report-footnote"><ShieldCheck size={16}/><div><strong>Transparentní podklady, odborné rozhodnutí.</strong><p>Zdrojová shoda potvrzuje dohledatelnost pasáže, nikoli správnost právního výkladu. Demo report není právním posudkem. AI: {report.model}; pravidla: {report.ruleVersion}; vytvořeno: {date(report.createdAt)}.</p></div></div></>}
  </main>}
- {!workspaceView&&<footer className="site-footer">
-  <div className="offer-footer-identity"><button className="brand footer-brand" onClick={home}>tendr<span>.ai</span></button>
-  <p>AI příprava nabídek pro veřejné zakázky</p></div>
-  <BillingDetails/>
-  <div className="footer-links"><Link to={toolsPath}>Nástroje</Link><Link to={guidesPath}>Průvodce</Link><Link to="/#faq">Časté dotazy</Link><Link to={privacyPath}>Ochrana osobních údajů</Link></div>
- </footer>}
+ {!workspaceView&&<PublicFooter onHome={home}/>}
  {sampleOpen&&<SampleOfferDialog onClose={()=>setSampleOpen(false)} onStart={()=>{
   setSampleOpen(false);navigate('/#nabidka');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
  }}/>}
@@ -259,11 +241,11 @@ function App(){
 const TenderChangesPage=React.lazy(()=>import('./tender-changes'));
 const queryClient=new QueryClient({defaultOptions:{queries:{retry:false}}});
 createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><BrowserRouter><Routes>
- <Route path={toolsPath} element={<Suspense fallback={<p role="status">Načítáme nástroje…</p>}><OfferToolsPage/></Suspense>}/>
- <Route path="/mapa-priloh" element={<React.Suspense fallback={<p role="status">Načítám mapu příloh…</p>}><AttachmentMapPage/></React.Suspense>}/>
- <Route path="/ukazka-nabidky" element={<Suspense fallback={<p role="status">Načítáme ukázku…</p>}><PublicOfferExamplePage/></Suspense>}/>
+ <Route path={toolsPath} element={<PublicFrame><Suspense fallback={<p role="status">Načítáme nástroje…</p>}><OfferToolsPage/></Suspense></PublicFrame>}/>
+ <Route path="/mapa-priloh" element={<PublicFrame><React.Suspense fallback={<p role="status">Načítám mapu příloh…</p>}><AttachmentMapPage/></React.Suspense></PublicFrame>}/>
+ <Route path="/ukazka-nabidky" element={<PublicFrame><Suspense fallback={<p role="status">Načítáme ukázku…</p>}><PublicOfferExamplePage/></Suspense></PublicFrame>}/>
  <Route path="/ukazka-nabidky/tisk" element={<SampleOffer exportView onStart={()=>{}} onDownload={()=>{}}/>}/>
- <Route path={privacyPath} element={<PrivacyNotice/>}/>
- <Route path="/porovnani-zmen" element={<React.Suspense fallback={<p role="status">Načítám porovnání…</p>}><TenderChangesPage/></React.Suspense>}/>
+ <Route path={privacyPath} element={<PublicFrame><PrivacyNotice/></PublicFrame>}/>
+ <Route path="/porovnani-zmen" element={<PublicFrame><React.Suspense fallback={<p role="status">Načítám porovnání…</p>}><TenderChangesPage/></React.Suspense></PublicFrame>}/>
  <Route path="*" element={<App/>}/>
 </Routes></BrowserRouter></QueryClientProvider></React.StrictMode>);
