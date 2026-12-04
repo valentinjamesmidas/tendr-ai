@@ -1,0 +1,64 @@
+.tendr-public-pricing {
+  --price-ink: var(--bid-ink, #17243a);
+  --price-quiet: var(--bid-quiet, #526077);
+  --price-blue: var(--bid-blue, #224e93);
+  --price-blue-dark: var(--bid-blue-dark, #16386e);
+  --price-line: var(--bid-line, #dce1ea);
+  --price-soft: var(--bid-soft, #edf2fa);
+  --price-white: var(--bid-white, #fff);
+  width: min(1120px, calc(100% - clamp(32px, 8vw, 112px)));
+  margin-inline: auto;
+  padding-block: clamp(2.5rem, 7vw, 6rem);
+  color: var(--price-ink);
+}
+.tendr-public-pricing :is(h1, h2, h3, p) { margin: 0; }
+.tendr-public-pricing h1 { font-size: clamp(2.125rem, 6vw, 4.5rem); letter-spacing: -.05em; line-height: 1.03; text-wrap: balance; }
+.tendr-public-pricing h2 { font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.035em; line-height: 1.2; margin-bottom: 1rem; }
+.tendr-public-pricing h3 { font-size: 1.125rem; line-height: 1.25; }
+.tendr-public-pricing p { color: var(--price-quiet); line-height: 1.6; }
+.tendr-public-pricing__intro { max-width: 46rem; margin-bottom: clamp(2rem, 5vw, 4rem); }
+.tendr-public-pricing .tendr-public-pricing__intro > * + * { margin-top: 1rem; }
+.tendr-public-pricing .tendr-public-pricing__label { color: var(--price-blue-dark); font-size: .82rem; font-weight: 720; letter-spacing: .08em; text-transform: uppercase; }
+.tendr-public-pricing__options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .875rem; }
+.tendr-public-pricing__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: clamp(1rem, 2.45vw, 1.55rem);
+  min-width: 0;
+  border: 1px solid var(--price-line);
+  border-radius: 12px;
+  background: var(--price-white);
+}
+.tendr-public-pricing__card--assisted { background: var(--price-soft); border-color: var(--price-blue); }
+.tendr-public-pricing .tendr-public-pricing__price { color: var(--price-ink); font-size: clamp(1.2rem, 2vw, 1.55rem); line-height: 1.25; font-weight: 720; }
+.tendr-public-pricing__price small { color: var(--price-quiet); display: block; font-size: .83rem; font-weight: 500; margin-top: .2rem; }
+.tendr-public-pricing__action {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  max-width: 100%;
+  margin-top: auto;
+  color: var(--price-blue-dark);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.tendr-public-pricing__action svg { flex: 0 0 auto; }
+.tendr-public-pricing__action--primary {
+  padding: .5rem .75rem;
+  border-radius: 8px;
+  background: var(--price-blue);
+  color: var(--price-white);
+  text-decoration: none;
+}
+.tendr-public-pricing__action--primary:hover { background: var(--price-blue-dark); color: var(--price-white); }
+.tendr-public-pricing :is(a, summary):focus-visible { outline: 2px solid var(--price-blue); outline-offset: 3px; }
+.tendr-public-pricing .tendr-public-pricing__note { font-size: .875rem; }
+.tendr-public-pricing__faq { margin-top: clamp(2.25rem, 6vw, 4.5rem); max-width: 47rem; }
+.tendr-public-pricing__faq details { border-top: 1px solid var(--price-line); }
+.tendr-public-pricing__faq details:last-child { border-bottom: 1px solid var(--price-line); }
+.tendr-public-pricing__faq summary { cursor: pointer; min-height: 44px; padding: .8rem 0; color: var(--price-ink); font-weight: 700; }
+.tendr-public-pricing__faq details p { padding-bottom: 1rem; }

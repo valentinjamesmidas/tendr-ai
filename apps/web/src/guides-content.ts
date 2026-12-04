@@ -1,3 +1,4 @@
+import {referenceReuseGuide} from './guide-reference-reuse-content';
 import {supportPricingGuide} from './guide-support-pricing-content';
 import {dualGuide} from './guide-dual-content';
 import {fixedPriceGuide} from './guide-fixed-price-content';
@@ -234,4 +235,5 @@ export const guides:Guide[] = [
  dualGuide,
  fixedPriceGuide,
  supportPricingGuide,
+ referenceReuseGuide,
 ];
