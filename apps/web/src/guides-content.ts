@@ -202,6 +202,14 @@ export const guides:Guide[] = [
     ],
    },
    {
+    id:'kontrola-listu-ceniku',
+    title:'Zkontrolovat všechny požadované listy ceníku',
+    paragraphs:[
+     'Správná verze souboru ještě neznamená, že jsou zkontrolované všechny požadované listy. Zapište si podle pokynů zadavatele konkrétní revizi a název každého požadovaného listu. Samotná existence listu neříká, že se musí vyplnit.',
+     'V tomto smyšleném příkladu má jeden sešit tři požadované listy. Začněte s již zkontrolovanou Podporou a doplňte kontrolu obou produktových skupin.',
+    ],
+   },
+   {
     id:'evidence-zmen',
     title:'Zkopírujte si evidenci změn',
     paragraphs:[
