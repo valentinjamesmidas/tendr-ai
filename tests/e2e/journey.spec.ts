@@ -140,7 +140,7 @@ test('the public bid sample and quote-only pricing lead to the expected actions'
  await expect(page.getByRole('region',{name:'Příprava nabídky s asistencí'})).toContainText('Formulář nezahajuje online platbu.');
  await expect(page.getByRole('article',{name:'Business',exact:true})).toHaveCount(0);
  await page.getByRole('textbox',{name:'Číslo NEN nebo odkaz pro poptávku'}).fill('N006/26/V00015697');
- await page.getByRole('button',{name:'Poptat přípravu nabídky',exact:true}).click();
+ await page.getByRole('button',{name:'Pokračovat k poptávce',exact:true}).click();
  const register=page.getByRole('dialog',{name:'Vytvořit účet'});
  await register.getByLabel('Jméno a příjmení',{exact:true}).fill('Alex Evaluační');
  await register.getByLabel('IČO',{exact:true}).fill('99112230');
