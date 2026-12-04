@@ -1,3 +1,4 @@
+import {SubmissionChannelExercise} from './guide-submission-channel';
 import {SecondReviewerExercise} from './guide-checklist-review';
 import {AmendmentXlsxCard} from './guide-amendment-xlsx';
 import {DualCaseCards,DualHandoffWorksheet} from './guide-dual';
@@ -144,6 +145,7 @@ export default function GuidesPage() {
      {item.id==='scenare-ceny' && <PricingScenarios/>}
      {item.id==='historicke-ceny-it' && <PricingCases/>}
      {item.id==='cenova-sablona' && <PricingWorksheet/>}
+     {item.id==='kanal-podani' && <SubmissionChannelExercise/>}
      {item.id==='druhy-par-oci' && <SecondReviewerExercise/>}
      {item.id==='priklad' && <EvidenceTable/>}
      {item.id==='historicky-priklad' && <AmendmentExample/>}
