@@ -127,15 +127,17 @@ export function Landing({
     <section className="offer-pricing" id="pricing" aria-labelledby="offer-pricing-title">
       <div className="site-width offer-pricing-inner">
         <div><h2 id="offer-pricing-title">Příprava nabídky s asistencí</h2>
-          <p>Pošlete poptávku. Rozsah a termín přípravy potvrdíme po domluvě. Formulář nezahajuje online platbu.</p>
+          <p>Rozsah a termín přípravy potvrdíme po domluvě. Formulář nezahajuje online platbu.</p>
         </div>
         <div className="price-action">
           <form onSubmit={requestQuote} className="offer-quote-form" noValidate>
             <label htmlFor="offer-quote-reference">Číslo NEN nebo odkaz pro poptávku</label>
-            <input id="offer-quote-reference" value={quoteReference} onChange={event => { setQuoteReference(event.target.value); setQuoteError(false); }} placeholder="N006/26/V00015697" required maxLength={256} aria-invalid={quoteError || undefined} aria-describedby={quoteError ? 'offer-quote-error' : undefined}/>
+            <input id="offer-quote-reference" value={quoteReference} onChange={event => { setQuoteReference(event.target.value); setQuoteError(false); }} placeholder="N006/26/V00015697" required maxLength={256} aria-invalid={quoteError || undefined} aria-describedby={quoteError ? 'offer-quote-next offer-quote-error' : 'offer-quote-next'}/>
+            <p className="offer-quote-next" id="offer-quote-next">Teď poptávku ještě neodesíláte. K odeslání potřebujete účet.</p>
             {quoteError && <p id="offer-quote-error" role="alert">Zadejte platné číslo zakázky nebo odkaz z NEN.</p>}
-            <button type="submit" className="primary">Poptat přípravu nabídky <ArrowRight size={17} aria-hidden="true"/></button>
+            <button type="submit" className="primary" aria-describedby="offer-quote-next">Pokračovat k poptávce <ArrowRight size={17} aria-hidden="true"/></button>
           </form>
+          <Link className="offer-quote-example" to="/ukazka-nabidky">Vyzkoušet upravitelnou ukázku bez účtu <ArrowRight size={16} aria-hidden="true"/></Link>
         </div>
       </div>
     </section>

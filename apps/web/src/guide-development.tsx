@@ -40,3 +40,44 @@ export function MonthOverlap(){
 export function DevelopmentWorksheet(){
  return <a className="secondary guide-template-button" href="/pruvodce-materialy/nabidka-vyvoj-softwaru.md" download><ArrowDownToLine size={17} aria-hidden="true"/> Stáhnout pracovní list</a>;
 }
+
+const referenceExamples={
+ education:{
+  name:'Výuková platforma',
+  facts:'Dokončený návrh a vývoj výukové platformy v roce 2024 za 620 000 Kč bez DPH. Bez servisní podpory. Práce konkrétního člena týmu není doložena.',
+  faculty:'Kandidát ke kontrole: odpovídá typ, hodnota i období.',
+  person:'Neověřeno: firemní zakázka nedokládá vlastní zkušenost osoby, praxi ani životopis.',
+  state:'Nesedí: chybí servisní podpora a hodnota nedosahuje 800 000 Kč.',
+ },
+ support:{
+  name:'Servis evidence majetku',
+  facts:'Běžící zakázka od roku 2025 s doloženým plněním za 900 000 Kč bez DPH. Zahrnuje podporu systému, nové funkce, operativní aktualizace a opravy i testování. Práce konkrétního člena týmu není doložena.',
+  faculty:'Nesedí: nejde o návrh a vývoj výukové webové platformy.',
+  person:'Neověřeno: chybí doložená činnost osoby na webových aplikacích, praxe a životopis.',
+  state:'Kandidát ke kontrole: doložený rozsah a hodnota už poskytnutých služeb odpovídají modelu. Pouhá hodnota smlouvy by nestačila.',
+ },
+} as const;
+
+export function ReferenceTransfer(){
+ const [choice,setChoice]=useState<keyof typeof referenceExamples>('education');
+ const example=referenceExamples[choice];
+ return <div className="guide-decision">
+  <fieldset>
+   <legend><ListChecks size={20} aria-hidden="true"/> Srovnejte stejnou referenci ve dvou zadáních</legend>
+   <div className="guide-decision-check">
+    <label htmlFor="vyvoj-reference-example">Smyšlený projekt</label>
+    <select id="vyvoj-reference-example" value={choice} onChange={event=>setChoice(event.target.value==='support'?'support':'education')}>
+     <option value="education">{referenceExamples.education.name}</option>
+     <option value="support">{referenceExamples.support.name}</option>
+    </select>
+   </div>
+  </fieldset>
+  <div className="guide-decision-result" role="status" aria-atomic="true">
+   <p>{example.facts}</p>
+   <p><strong>LF MU, firma:</strong> {example.faculty}</p>
+   <p><strong>LF MU, osoba:</strong> {example.person}</p>
+   <p><strong>ÚZSVM, firma:</strong> {example.state}</p>
+  </div>
+  <p>Ověřte <a href="https://zakazky.muni.cz/document_154215/ce91b25c19db2fd926f410d2c4491876-1-4-formular-nabidky-docx">formulář LF MU, bod 4 (DOCX)</a> a <a href="https://nen.nipez.cz/file?id=4504101070#page=3">výzvu ÚZSVM, § 6.4, str. 3–4 (PDF)</a>. „Kandidát ke kontrole“ není potvrzení kvalifikace. Volba zůstává jen v prohlížeči a nic nepodává.</p>
+ </div>;
+}
