@@ -22,13 +22,33 @@ test('downloads the edited working draft as a real DOCX without sending it to th
  const data=await readFile(await download.path());
  const zip=new ZipReader(new BlobReader(new Blob([data])));
  try{
-  const entry=(await zip.getEntries()).find(part=>part.filename==='word/document.xml');
+  const entries=await zip.getEntries();
+  const entry=entries.find(part=>part.filename==='word/document.xml');
+  const footer=entries.find(part=>part.filename==='word/footer1.xml');
+  if(!footer||footer.directory)throw Error('DOCX footer part not found');
+  expect(await footer.getData(new TextWriter())).toContain('> PAGE </w:instrText>');
   if(!entry||entry.directory)throw new Error('DOCX document part not found');
   const contents=await entry.getData(new TextWriter());
   expect(contents).toContain('Aktuální úprava &amp; rozpočet.');
   expect(contents).toContain('Podklad – vzor.pdf');
   expect(contents).toContain('Nabídka – Žďár');
+  expect(contents).not.toContain('>Pracovní nabídka</w:t>');
  } finally {await zip.close();}
+ await draft.fill('Úvod bez vlastního titulku & text.\n# Pozdější nadpis');
+ const fallbackDownloading=page.waitForEvent('download');
+ await offer.getByRole('button',{name:'Stáhnout návrh DOCX'}).click();
+ const fallback=await fallbackDownloading;
+ const fallbackZip=new ZipReader(new BlobReader(new Blob([await readFile(await fallback.path())])));
+ try{
+  const fallbackPart=(await fallbackZip.getEntries()).find(part=>part.filename==='word/document.xml');
+  if(!fallbackPart||fallbackPart.directory)throw Error('DOCX document part not found');
+  const xml=await fallbackPart.getData(new TextWriter());
+  expect(xml).toContain('>Pracovní nabídka</w:t>');
+  expect(xml).toContain('Úvod bez vlastního titulku &amp; text.');
+  expect(xml).toContain('Pozdější nadpis');
+  expect(xml.match(/w:val="Title"/g)).toHaveLength(1);
+  expect(xml.match(/w:val="WorkspaceNotice"/g)).toHaveLength(1);
+ }finally{await fallbackZip.close();}
  const markdown=page.waitForEvent('download');
  await offer.getByRole('button',{name:'Stáhnout návrh',exact:true}).click();
  expect((await markdown).suggestedFilename()).toBe('nabidka-N006-26-V00015697.md');
