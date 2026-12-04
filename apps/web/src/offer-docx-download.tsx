@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Download } from 'lucide-react';
 import type { NenAnalysis } from '../../../packages/schemas/src/index';
 
@@ -6,6 +6,7 @@ export function OfferDocxDownload({draft,reference,sourceReport}:{draft:string;r
  const [pending,setPending]=useState(false);
  const [failure,setFailure]=useState('');
  const [includeSources,setIncludeSources]=useState(false);
+ const sourceHelp=useId();
 
  async function download() {
   if(pending||!draft.trim())return;
@@ -35,15 +36,23 @@ export function OfferDocxDownload({draft,reference,sourceReport}:{draft:string;r
    setTimeout(()=>URL.revokeObjectURL(url),5000);
   } catch {
    setFailure('DOCX se nepodařilo vytvořit. Zkuste to znovu nebo stáhněte Markdown.');
-  } finally {setPending(false);}
+  } finally {
+   if(withSources)setIncludeSources(false);
+   setPending(false);
+  }
  }
 
  return <div className="offer-docx-download">
-  {sourceReport&&<label className="customer-privacy">
-   <input type="checkbox" checked={includeSources} disabled={pending} onChange={event=>{setIncludeSources(event.target.checked);setFailure('');}}/>
-   Přidat interní přílohu se zdroji a mezerami
-  </label>}
-  <button type="button" className="secondary" disabled={pending||!draft.trim()} onClick={()=>void download()}>
+  {sourceReport&&<>
+   <label className="offer-docx-source-choice">
+    <input type="checkbox" checked={includeSources} disabled={pending} aria-describedby={sourceHelp}
+     onChange={event=>{setIncludeSources(event.target.checked);setFailure('');}}/>
+    <span>Přidat interní přílohu se zdroji a mezerami</span>
+   </label>
+   <p className="customer-privacy" id={sourceHelp}>Platí pro jedno stažení. Příloha je pro interní kontrolu, ne k podání.</p>
+  </>}
+  <button type="button" className="secondary" disabled={pending||!draft.trim()}
+   aria-describedby={sourceReport&&includeSources?sourceHelp:undefined} onClick={()=>void download()}>
    <Download size={17} aria-hidden="true"/> {pending?'Připravuji DOCX…':'Stáhnout návrh DOCX'}
   </button>
   {failure&&<p role="alert" className="customer-privacy">{failure}</p>}

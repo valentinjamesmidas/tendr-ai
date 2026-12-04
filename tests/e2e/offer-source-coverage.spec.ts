@@ -31,8 +31,8 @@ const report:NenAnalysis={reference,title:'Zkušební veřejná zakázka',author
 const offer:SavedOffer={id:'621cf789-cb93-43a7-b515-ebc6ba4ca6b7',reference,title:report.title,updatedAt:'2026-12-03T08:00:00Z',
  revision:2,draft:'Uložený pracovní text bez údajů o pokrytí.',report,completed:[]};
 
-for(const width of [320,1440])test(`coverage from the report survives draft edits and reopen at ${width}px`,async({page})=>{
- await page.setViewportSize({width,height:width===320?568:900});
+for(const width of [320,390,1440])test(`coverage from the report survives draft edits and reopen at ${width}px`,async({page})=>{
+ await page.setViewportSize({width,height:width===320?568:width===390?844:900});
  const calls:string[]=[];
  await page.route('**/api/**',route=>{
   const request=route.request();
@@ -103,7 +103,17 @@ for(const width of [320,1440])test(`coverage from the report survives draft edit
  const plainXml=await documentPart(await clean.path());
  expect(plainXml).toContain(offer.draft);
  expect(plainXml).not.toContain('Interní kontrola zadávacích podkladů');
- await attach.check();
+ await expect(attach).toHaveAccessibleDescription('Platí pro jedno stažení. Příloha je pro interní kontrolu, ne k podání.');
+ const label=editor.locator('.offer-docx-source-choice');
+ const box=await label.boundingBox();
+ expect(box?.height).toBeGreaterThanOrEqual(44);
+ expect(box?.x).toBeGreaterThanOrEqual(0);
+ expect((box?.x??0)+(box?.width??0)).toBeLessThanOrEqual(width);
+ await attach.focus();
+ await page.keyboard.press('Space');
+ await expect(attach).toBeChecked();
+ await expect(label).toHaveCSS('outline-style','solid');
+ await expect(button).toHaveAccessibleDescription('Platí pro jedno stažení. Příloha je pro interní kontrolu, ne k podání.');
  const reviewEvent=page.waitForEvent('download');
  await button.click();
  const review=await reviewEvent;
@@ -116,6 +126,12 @@ for(const width of [320,1440])test(`coverage from the report survives draft edit
  expect(reviewXml).toContain('Nezpracováno: Nečitelná příloha.pdf [F3]');
  expect(reviewXml).not.toContain(quote);
  expect(reviewXml).not.toContain(partialNote);
+ await expect(attach).not.toBeChecked();
+ const nextEvent=page.waitForEvent('download');
+ await button.click();
+ const plainAgain=await nextEvent;
+ expect(plainAgain.suggestedFilename()).toBe(clean.suggestedFilename());
+ expect(await documentPart(await plainAgain.path())).toBe(plainXml);
  expect(calls).toEqual(reopened);
  expect(calls.filter(call=>!call.startsWith('GET '))).toEqual(['POST /api/nen/analysis']);
 });
