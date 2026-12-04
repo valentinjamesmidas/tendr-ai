@@ -63,9 +63,15 @@ test('a manual non-NEN offer has no API or storage side effects and exports an a
  expect(emitted).toBe(1);
  expect(file.suggestedFilename()).toBe('rucni-pracovni-nabidka.docx');
  const zip=new ZipReader(new Uint8ArrayReader(await readFile(await file.path())));
- const entry=(await zip.getEntries()).find(e=>e.filename==='word/document.xml');
- if(!entry||entry.directory)throw Error('Missing Word document XML');
+ const entries=await zip.getEntries();
+ const entry=entries.find(e=>e.filename==='word/document.xml');
+ const footer=entries.find(e=>e.filename==='word/footer1.xml');
+ if(!entry||entry.directory||!footer||footer.directory)throw Error('Missing Word document or footer XML');
  const xml=await entry.getData(new TextWriter());
+ expect(await footer.getData(new TextWriter())).toContain('> PAGE </w:instrText>');
+ expect(xml.match(/w:val="Title"/g)).toHaveLength(1);
+ expect(xml.match(/w:val="WorkspaceNotice"/g)).toHaveLength(1);
+ expect(xml).not.toContain('>Pracovní nabídka</w:t>');
  await zip.close();
  expect(xml).toContain('Ruční test zakázky &amp; &lt;ověření&gt; „ČR“ '+ 'X'.repeat(160));
  expect(xml).toContain('E-ZAK soubor M-428 &amp; &lt;revize&gt; '+ 'R'.repeat(60));

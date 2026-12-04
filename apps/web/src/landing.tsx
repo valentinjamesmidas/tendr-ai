@@ -1,5 +1,5 @@
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, Check, ClipboardCheck, FilePenLine, FileText,
+  ArrowRight, ArrowUpRight, Check, ClipboardCheck, FilePenLine, FileText,
   HeartPulse, ListChecks, TriangleAlert,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -83,7 +83,7 @@ export function Landing({
         <p>Z podkladů v NEN připravíte upravitelný návrh nabídky a seznam dokladů. U každého doloženého požadavku vidíte zdroj a víte, co ještě doplnit.</p>
         <div className="offer-hero-actions">
           <Link className="primary" to="/#nabidka">Začít přípravu nabídky <ArrowRight size={18} aria-hidden="true"/></Link>
-          <a className="offer-text-action" href="#postup">Jak příprava funguje <ArrowDown size={16} aria-hidden="true"/></a>
+          <Link className="offer-text-action" to="/ukazka-nabidky">Vyzkoušet Word bez účtu <ArrowRight size={16} aria-hidden="true"/></Link>
         </div>
         <p className="offer-note">Pro české dodavatele. Návrh kontrolujete a podáváte vy.</p>
       </div>
