@@ -42,6 +42,8 @@ test('reference transfer compares two archived requirements without certifying a
  await page.goto('/pruvodce/jak-pripravit-nabidku-na-vyvoj-softwaru');
  await page.getByRole('link',{name:'Můžu stejnou referenci použít u jiného zadavatele?'}).click();
  const exercise=page.getByRole('region',{name:'Můžu stejnou referenci použít u jiného zadavatele?'});
+ await expect(exercise).toContainText('v posledních pěti letech před zahájením řízení');
+ await expect(exercise).toContainText('alespoň pět let relevantní praxe');
  await expect(exercise).toContainText('300 000 Kč bez DPH');
  await expect(exercise).toContainText('800 000 Kč bez DPH');
  const choice=exercise.getByRole('combobox',{name:'Smyšlený projekt'});

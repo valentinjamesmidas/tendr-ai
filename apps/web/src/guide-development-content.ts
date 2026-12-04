@@ -26,7 +26,7 @@ export const developmentGuide:Guide={
   ]},
   {id:'vyvoj-prenos-reference',title:'Můžu stejnou referenci použít u jiného zadavatele?',paragraphs:[
    'Přenést můžete fakta o projektu, ne závěr o kvalifikaci. Podmínky ukazují dvě ukončené zakázky: LF MU P26V00000326 a ÚZSVM N006/26/V00017454. Příklady níže jsou smyšlené a neposuzují žádného skutečného dodavatele ani člena týmu.',
-   'LF MU u firmy požadovala návrh a vývoj výukové webové platformy za nejméně 500 000 Kč bez DPH za pět let před zahájením řízení. Zvlášť každý člen týmu dokládal vlastní zkušenost s návrhem a vývojem webových aplikací za nejméně 300 000 Kč bez DPH ve stejném období, alespoň pět let relevantní praxe a životopis; platily i další podmínky formuláře.',
+   'LF MU u firmy požadovala návrh a vývoj výukové webové platformy za nejméně 500 000 Kč bez DPH v posledních pěti letech před zahájením řízení. Zvlášť každý člen týmu dokládal vlastní zkušenost s návrhem a vývojem webových aplikací za nejméně 300 000 Kč bez DPH ve stejném období, alespoň pět let relevantní praxe a životopis; platily i další podmínky formuláře.',
    'ÚZSVM požadoval alespoň jednu referenci z období tří let před zahájením řízení v hodnotě nejméně 800 000 Kč bez DPH, která společně pokrývala servisní podporu informačního systému, rozvoj nových funkcí, operativní aktualizace systému či zavádění oprav i testování nových funkcí a aktualizací. U běžící smlouvy se v tomto případě posuzoval už dodaný rozsah, nikoli budoucí příslib.',
   ]},
   {id:'vyvoj-mesice',title:'Nepočítejte překrývající se měsíce dvakrát',paragraphs:[
