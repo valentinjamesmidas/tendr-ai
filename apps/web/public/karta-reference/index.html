@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Karta reference | Tendr</title>
+<link rel="stylesheet" href="/karta-reference/karta.css">
+<script type="module" src="/karta-reference/karta.mjs"></script>
+</head>
+<body>
+<main>
+<h1>Karta veřejného požadavku na referenci</h1>
+<p>Uložte si odkaz, přesné místo v zadání a roli, která podklad ověří. Nepřepisujte sem údaje o svých zakázkách, kontaktech, životopisech nebo neveřejných dokladech.</p>
+<p><strong>Jen v této stránce:</strong> bez účtu, odesílání na server a automatického ukládání. Po načtení nepotřebujete připojení. Odkazy neotvíráme. Rozpracovanou kartu zavřením ztratíte; pokud ji chcete uchovat, stáhněte JSON. Nástroj neposuzuje splnění kvalifikace. Změna role vyprázdní předchozí údaje; nejdřív si je případně stáhněte.</p>
+<form id="card" autocomplete="off">
+<label>Čí zkušenost se má doložit?
+<select name="subject">
+<option value="">Vyberte roli</option>
+<option value="bidder">Dodavatel (firma)</option>
+<option value="person">Konkrétní osoba v týmu</option>
+</select></label>
+<p id="role-hint">Začněte výběrem role. Firemní doklad není doklad práce konkrétní osoby.</p>
+<label>Odkaz na veřejný originál (HTTPS)<input name="origin" type="url" maxlength="320" spellcheck="false" autocomplete="off"></label>
+<label>Název zveřejněného dokumentu<input name="document" maxlength="320" autocomplete="off"></label>
+<label>Strana, bod nebo pole<input name="locator" maxlength="320" autocomplete="off"></label>
+<label>Datum zveřejněné revize, pokud je známé<input name="revision" type="date" autocomplete="off"></label>
+<label>Veřejný požadavek vlastními slovy<textarea name="publicFact" rows="3" maxlength="600" autocomplete="off"></textarea></label>
+<label>Odpovědná role (bez jména)
+<select name="ownerRole"><option value="">Nevybráno</option><option value="bid">Zpracovatel nabídky</option><option value="review">Kontrolor podkladů</option><option value="team">Vedoucí týmu</option></select>
+</label>
+<label class="confirm"><input id="public-only" type="checkbox"> Ověřil(a) jsem, že karta obsahuje jen veřejné údaje ze zadání a obecnou roli.</label>
+<div class="actions"><button type="button" id="export-card">Stáhnout kartu JSON</button><button type="button" class="secondary" id="clear-card">Vyprázdnit kartu</button></div>
+</form>
+<p id="card-status" role="status" aria-live="polite"></p>
+<details>
+<summary>Obnovit kartu z textu JSON</summary>
+<p>Vložte pouze text vlastní uložené karty, ne dokumenty ani údaje o osobách. Načtení vyplní prázdnou kartu jen po kontrole formátu.</p>
+<label>Text karty JSON<textarea id="import-json" rows="5" maxlength="8192" autocomplete="off" spellcheck="false"></textarea></label>
+<button id="import-card" type="button">Načíst do prázdné karty</button>
+</details>
+</main>
+</body>
+</html>
