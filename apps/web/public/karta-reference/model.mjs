@@ -1,3 +1,4 @@
+/* global URL */
 export const version=1;
 export const fields=['subject','origin','document','locator','revision','publicFact','ownerRole'];
 export const roles=['bidder','person'];

@@ -1,3 +1,4 @@
+/* global document, URL, Blob, setTimeout */
 import {blank,fields,parseCard,serializeCard} from './model.mjs';
 
 const form=document.querySelector('#card');

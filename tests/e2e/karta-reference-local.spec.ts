@@ -27,7 +27,9 @@ test('public evidence card exports and imports offline without conflating roles'
  await downloadButton.click();
  const download=await waiting;
  expect(download.suggestedFilename()).toBe('tendr-karta-reference.json');
- const previous=await readFile((await download.path())!,'utf8');
+ const downloadedPath=await download.path();
+ if(!downloadedPath)throw Error('Missing local download');
+ const previous=await readFile(downloadedPath,'utf8');
  expect(JSON.parse(previous)).toMatchObject({subject:'bidder',document:'Výzva GFŘ',version:1});
  await role.selectOption('person');
  await expect(doc).toHaveValue('');
