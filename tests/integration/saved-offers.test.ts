@@ -8,7 +8,7 @@ import worker from '../../worker/index';
 
 const collection='/api/customer-offers';
 const password='private-local-test-password';
-const html403={message:'Požadavek musí přijít z tendr.ai.'};
+const html403={message:'Vraťte se do aplikace Tendr a zkuste akci znovu.'};
 
 describe('saved offers Worker and local SQLite persistence',()=>{
  let sqlite:DatabaseSync;
@@ -123,6 +123,29 @@ describe('saved offers Worker and local SQLite persistence',()=>{
   expect((await call(collection,'POST',a,{id:randomUUID(),report,draft:'Další',completed:[]})).status).toBe(429);
   expect((await call(collection,'GET',a)).status).toBe(200);
   expect(reads).toBe(10);
+ });
+
+ it('offers neutral recovery copy from guarded account, purchase, mail and analysis endpoints',async()=>{
+  for(const [path,method] of [
+   ['/api/account','POST'], ['/api/account/privacy','DELETE'], ['/api/subscription-requests','POST'],
+   ['/api/mail/connect','POST'], ['/api/nen/analysis','POST'],
+  ] as const){
+   const response=await call(path,method,a,{},'https://different.test');
+   expect(response.status,path).toBe(403);
+   expect(response.headers.get('Cache-Control'),path).toBe('no-store');
+   expect(await response.json(),path).toEqual(html403);
+  }
+  env.MAIL_PUBLIC_ORIGIN='https://tendr.test';
+  env.MAIL_TOKEN_ENCRYPTION_KEY=Buffer.alloc(32).toString('base64');
+  const appForm=await worker.fetch(new Request('https://tendr.test/api/mail/connect',{
+   method:'POST',headers:{Origin:'https://tendr.test',Cookie:a,'Content-Type':'text/plain'},body:'local-test-form',
+  }),env,{waitUntil:()=>{}});
+  expect(appForm.status).toBe(415);
+  expect(await appForm.json()).toEqual({message:'Použijte formulář přímo v aplikaci Tendr.'});
+  const callback=await call('/api/mail/callback?state='+'a'.repeat(43)+'&code=synthetic-code');
+  expect(callback.status).toBe(200);
+  expect(await callback.text()).toContain('<noscript><p>Propojení vyžaduje JavaScript. Vraťte se do aplikace Tendr a zkuste to znovu.</p></noscript>');
+  expect(sqlite.prepare('SELECT count(*) AS count FROM customer_purchase_requests').get()?.count).toBe(0);
  });
 
  it('requires same-origin writes, validates inputs, and enforces a per-account quota',async()=>{

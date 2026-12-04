@@ -1,3 +1,4 @@
+import {supportPricingGuide} from './guide-support-pricing-content';
 import {dualGuide} from './guide-dual-content';
 import {fixedPriceGuide} from './guide-fixed-price-content';
 import metadata from './guides-meta.json';
@@ -224,4 +225,5 @@ export const guides:Guide[] = [
  developmentGuide,
  dualGuide,
  fixedPriceGuide,
+ supportPricingGuide,
 ];
