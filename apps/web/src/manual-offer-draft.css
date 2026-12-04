@@ -31,3 +31,7 @@
 .manual-offer-copy button svg { flex:none; }
 .manual-offer-copy p { flex-basis:100%; }
 .manual-offer-copy p:empty { position:absolute; }
+
+.manual-offer-outline button { min-width:0; max-width:100%; white-space:normal; text-align:left; }
+.manual-offer-outline button svg { flex:none; }
+.manual-offer-outline p { flex:1 1 270px; min-width:0; }
