@@ -1,0 +1,25 @@
+body .public-header .brand { text-decoration:none; white-space:nowrap; }
+body .public-header nav a { color:var(--bid-quiet); }
+body .public-header nav a[aria-current] { color:var(--bid-blue-dark); text-decoration:underline; text-underline-offset:5px; }
+body .public-header .customer-account-button { text-decoration:none; }
+.public-header .public-menu-toggle { display:none; }
+.public-header .customer-account-controls { order:3; }
+.standalone-public .site-footer .footer-brand { margin:0; text-decoration:none; }
+.standalone-public .site-footer .billing-details { color:var(--bid-quiet); }
+.standalone-public .site-footer .billing-details strong { color:var(--bid-ink); }
+.standalone-public .privacy-page { color:var(--bid-ink); }
+.standalone-public .privacy-page :is(.privacy-back,section a) { color:var(--bid-blue-dark); }
+.standalone-public .privacy-page :is(header,section) { border-color:var(--bid-line); }
+.standalone-public .privacy-page :is(header,section) p { color:var(--bid-quiet); }
+.standalone-public .privacy-icon { background:var(--bid-soft); color:var(--bid-blue-dark); }
+.standalone-public .example-nav { border-width:0; }
+.standalone-public .example-nav nav { padding-block:4px; }
+@media (max-width:1050px) {
+ body .public-header .topbar-inner { flex-wrap:wrap; justify-content:space-between; gap:0 6px; padding-block:8px; }
+ body .public-header .public-menu-toggle { display:inline-flex; align-items:center; gap:5px; min-height:44px; padding-inline:7px; color:var(--bid-blue-dark); font-weight:690; }
+ body .public-header .customer-account-controls { order:0; }
+ body .public-header nav { display:none; }
+ body .public-header nav[data-open=true] { display:grid; order:4; flex:1 0 100%; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; padding-top:5px; margin-top:5px; border-top:1px solid var(--bid-line); }
+ body .public-header nav a { display:flex; align-items:center; min-height:44px; white-space:normal; }
+ body .public-header .customer-account-controls .header-cta { display:none; }
+}
