@@ -10,7 +10,7 @@ export function offerReviewItems(report:NenAnalysis):ReviewItem[]{
   ...report.findings.map(finding=>({id:finding.id,title:finding.title,task:finding.action,evidence:finding.evidence})),
   {id:'review-documents',title:'Prověřit úplnost podkladů',task:'Projít aktuální dokumentaci, vysvětlení a soubory k ruční kontrole.'},
   {id:'prepare-price',title:'Doplnit údaje a cenu dodavatele',task:'Použít požadované formuláře, vyplnit nabídkovou cenu a připravit podpis.'},
-  {id:'submit',title:'Ověřit lhůtu a způsob podání',task:'Porovnat hotový balíček se zadávací dokumentací a podat jej v NEN.'},
+  {id:'submit',title:'Ověřit lhůtu a způsob podání',task:'Zveřejnění v NEN neurčuje, kde ani jak nabídku podat. V aktuálním originálu zadání a jeho změnách ověřte stav řízení, platnou lhůtu a předepsaný kanál podání. Pokud se údaje liší, rozpor vyjasněte se zadavatelem před podáním.'},
  ];
 }
 
@@ -55,7 +55,7 @@ export function buildOfferReviewHandoff(report:NenAnalysis,completed:readonly st
   field('Analýza z (UTC)',report.checkedAt);
   field('Přehled vytvořen (UTC)',generatedAt);
   add('',
-   'Interní pracovní přehled, nikoli nabídka k podání ani potvrzení úplnosti či aktuálnosti.',
+   'Interní pracovní přehled, nikoli nabídka k podání ani potvrzení úplnosti či aktuálnosti. Tento přehled nic nepodává.',
    'Stav vychází z otevřeného kontrolního seznamu a může zahrnovat neuložené změny.',
    'Citace a pokračování převzatých polí jsou uvedeny znakem |.',
    'Zaškrtnutí není nezávislé ověření. Před podáním zkontrolujte aktuální originály na profilu.',
@@ -64,7 +64,7 @@ export function buildOfferReviewHandoff(report:NenAnalysis,completed:readonly st
   if(!open.length)add('Žádný nezaškrtnutý krok v tomto seznamu. Nejde o potvrzení připravenosti.');
   for(const item of open){
    field('K ověření',item.title);
-   field('Další krok',item.id==='submit'?'Ověřte v originálu stav řízení, platnou lhůtu a předepsaný kanál; tento přehled nic nepodává.':item.task);
+   field('Další krok',item.task);
    for(const evidence of item.evidence??[]){
     const matches=report.bibliography.filter(source=>source.id===evidence.documentId&&source.version===evidence.version);
     if(matches.length===1){

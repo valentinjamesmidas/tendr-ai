@@ -31,7 +31,12 @@ describe('internal offer review handoff',()=>{
   expect(text).toContain('Podklad: Výzva.pdf\nIdentifikátor souboru: original-2\nIdentifikátor dokumentu: zd-1\nVerze v analýze: verze 2\nUmístění: str. 7\nCitace zaznamenaná v analýze:\n'+quoted);
   expect(text).toContain('Přečteno částečně: Příloha.pdf');
   expect(text).toContain('Mezera uvedená v analýze: Zkontrolujte vysvětlení č. 2.');
-  expect(text).toContain('Ověřte v originálu stav řízení, platnou lhůtu a předepsaný kanál; tento přehled nic nepodává.');
+  const submit=offerReviewItems(report).find(item=>item.id==='submit');
+  expect(submit?.task).toContain('Zveřejnění v NEN neurčuje, kde ani jak nabídku podat.');
+  expect(submit?.task).toContain('V aktuálním originálu zadání a jeho změnách ověřte stav řízení, platnou lhůtu a předepsaný kanál podání.');
+  expect(submit?.task).toContain('Pokud se údaje liší, rozpor vyjasněte se zadavatelem před podáním.');
+  expect(text).toContain('Další krok: '+submit?.task);
+  expect(downloaded(report,['submit'])).toContain('Tento přehled nic nepodává.');
   expect(text).not.toContain('podat jej v NEN');
   expect(text).toContain('nikoli nabídka k podání');
  });
