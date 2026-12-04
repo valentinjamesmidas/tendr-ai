@@ -1,6 +1,7 @@
 import { expect,test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { BlobReader, TextWriter, ZipReader } from '@zip.js/zip.js';
+import publicAmendments from '../../docs/qa/public-amendments/cases.json';
 
 async function documentPart(path:string){
  const zip=new ZipReader(new BlobReader(new Blob([await readFile(path)])));
@@ -165,4 +166,77 @@ test('older empty reports and read files without known gaps do not imply complet
  await expect(coverage).toContainText('Úplnost ani aktuální verzi zadání tento snímek nepotvrzuje.');
  await expect(coverage.locator('summary')).toHaveCount(0);
  expect(writes).toEqual([]);
+});
+
+test('keeps an unreadable replacement as a gap when editing and exporting a saved working offer',async({page})=>{
+ const scenario=publicAmendments.find(fixture=>fixture.id==='P26V00000118');
+ if(!scenario)throw new Error('Public amendment fixture missing');
+ const price=scenario.replacements.find(row=>row.key==='price');
+ const contract=scenario.replacements.find(row=>row.key==='contract');
+ if(!price||!contract)throw new Error('Expected two separate replacement documents');
+ const gap='Aktualizovanou cenovou přílohu nelze přečíst. Kalkulaci ověřte v originálu.';
+ // Deliberately incomplete, mocked record. This app test does not retrieve the public tender.
+ const snapshot:NenAnalysis={reference:scenario.id,title:'Přejímka změny zadání',authority:null,checkedAt,
+  files:[{id:'P1',name:price.old,status:'read',notes:[]},
+   {id:'P2',name:price.current,status:'unreadable',notes:['TESTOVACÍ POZNÁMKA NEPATŘÍ DO WORDU']},
+   {id:'S2',name:contract.current,status:'read',notes:[]}],
+  bibliography:[{id:'D-P1',fileId:'P1',name:price.old,version:'starý snímek',locator:'list 1'},
+   {id:'D-S2',fileId:'S2',name:contract.current,version:'revize smlouvy',locator:'s. 2'}],
+  findings:[{id:'AM-01',method:'source_rule',category:'contract',severity:'low',title:'Prověřit změnu v návrhu smlouvy',
+   requirement:'Zkontrolovat změnu v originálu.',impact:'Dopad na plán realizace.',action:'Prověřit skutečný rozsah.',
+   evidence:[{documentId:'D-S2',version:'revize smlouvy',locator:'s. 2',quote:'TESTOVACÍ CITACE NEPATŘÍ DO WORDU'}]}],
+  gaps:[gap],rejectedFindings:0};
+ const seeded:SavedOffer={...offer,reference:scenario.id,title:snapshot.title,report:snapshot,
+  draft:'Původní pracovní návrh s neověřenou kalkulací.'};
+ const unsafe:string[]=[];
+ await page.setViewportSize({width:320,height:685});
+ await page.route('**/*',route=>{
+  const req=route.request(), url=new URL(req.url());
+  if(url.origin!=='http://127.0.0.1:5173'||req.method()!=='GET'){
+   unsafe.push(req.method()+' '+url.pathname);return route.abort();
+  }
+  if(url.pathname==='/api/account')return route.fulfill({json:{customer:account}});
+  if(url.pathname==='/api/customer-offers')return route.fulfill({json:{offers:[seeded]}});
+  if(url.pathname==='/api/customer-offers/'+seeded.id)return route.fulfill({json:seeded});
+  if(url.pathname.startsWith('/api/')){unsafe.push('GET '+url.pathname);return route.abort();}
+  return route.continue();
+ });
+ await page.goto('/app/nabidky');
+ await page.getByRole('button',{name:'Otevřít '+seeded.title}).click();
+ const editor=page.getByRole('dialog',{name:'Pracovní nabídka'});
+ const coverage=editor.getByRole('region',{name:'Rozsah převzatých podkladů'});
+ const textbox=editor.getByRole('textbox',{name:'Upravit návrh nabídky'});
+ await expect(textbox).toHaveValue(seeded.draft);
+ await page.waitForLoadState('networkidle');
+ const handoff='Cena zůstává otevřená; kalkulant musí ověřit aktuální originál.';
+ await textbox.fill(handoff);
+ await coverage.locator('summary').click();
+ await expect(coverage).toContainText('Nezpracováno: '+price.current);
+ await expect(coverage).toContainText(gap);
+ const button=editor.getByRole('button',{name:'Stáhnout návrh DOCX'});
+ const optIn=editor.getByRole('checkbox',{name:'Přidat interní přílohu se zdroji a mezerami'});
+ await optIn.check();
+ const withSources=page.waitForEvent('download');
+ await button.click();
+ const internal=await withSources;
+ const rich=await documentPart(await internal.path());
+ expect(internal.suggestedFilename()).toBe('pracovni-nabidka-P26V00000118-interni-kontrola.docx');
+ expect(rich).toContain(handoff);
+ expect(rich).toContain('Nezpracováno: '+price.current+' [P2]');
+ expect(rich).toContain('K ručnímu ověření: '+gap);
+ expect(rich).toContain(contract.current+' [S2 / D-S2] · Verze: revize smlouvy');
+ expect(rich).not.toContain('TESTOVACÍ');
+ expect(rich).not.toContain('[P1 / D-P1] · Verze');
+ expect(rich).not.toContain(seeded.draft);
+ await expect(optIn).not.toBeChecked();
+ const withoutSources=page.waitForEvent('download');
+ await button.click();
+ const clean=await withoutSources;
+ const plain=await documentPart(await clean.path());
+ expect(clean.suggestedFilename()).toBe('pracovni-nabidka-P26V00000118.docx');
+ expect(plain).toContain(handoff);
+ expect(plain).not.toContain(contract.current);
+ expect(plain).not.toContain(price.current);
+ expect(plain).not.toContain('Interní kontrola zadávacích podkladů');
+ expect(unsafe).toEqual([]);
 });
