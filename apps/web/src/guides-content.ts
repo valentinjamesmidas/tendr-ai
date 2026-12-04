@@ -71,10 +71,18 @@ export const guides:Guide[] = [
     ],
    },
    {
+    id:'kanal-podani',
+    title:'Zveřejněno v NEN neznamená podáváno přes NEN',
+    paragraphs:[
+     'Veřejný profil ukazuje, kde jsou dokumenty. Způsob podání hledejte v konkrétní výzvě, zadávací dokumentaci a následných vysvětleních. Obecné sdělení o rovnocennosti portálů samo neurčuje kanál konkrétní nabídky.',
+     'Srovnejte dva doložené příklady. Cvičení popisuje jen uvedená znění dokumentů, nesleduje živý stav ani lhůty a nic nepodává.',
+    ],
+   },
+   {
     id:'podani',
     title:'Podání je samostatný krok. Nechte si rezervu',
     paragraphs:[
-     'Předem si ověřte, kdo má v NEN roli potřebnou k podání a zda konkrétní řízení vyžaduje podpis či šifrování. Oficiální příručka NEN popisuje kontrolu příloh, vyplnění ceny a různé způsoby podání. Řiďte se stavem a požadavky své zakázky, ne zvyklostí z předchozího tendru.',
+     'Pokud se podává elektronicky přes NEN, ověřte, kdo má potřebnou roli a zda konkrétní řízení vyžaduje podpis nebo šifrování. U jiného kanálu postupujte podle platných pokynů zadavatele. Oficiální příručka NEN popisuje kontrolu příloh, vyplnění ceny a různé způsoby podání. Řiďte se stavem a požadavky své zakázky, ne zvyklostí z předchozího tendru.',
      'Těsně před podáním porovnejte seznam přiložených souborů se seznamem finálních výstupů. Po podání zkontrolujte stav v použitém nástroji a uložte potvrzení, pokud je k dispozici. Rozpracovaný koncept ani pracovní export z přípravného nástroje nejsou podáním.',
     ],
    },
