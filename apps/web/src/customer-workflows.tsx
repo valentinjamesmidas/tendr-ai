@@ -194,6 +194,26 @@ export function SavedOffersDialog({ onClose,onOpen }: {onClose:()=>void;onOpen:(
  </WorkspaceDialog>;
 }
 
+function OfferSourceCoverage({report}:{report:NenAnalysis}) {
+ const heading=useId();
+ const incomplete=report.files.filter(file=>file.status!=='read');
+ const hasDetails=Boolean(incomplete.length||report.gaps.length||report.rejectedFindings);
+ return <section className="customer-intro" aria-labelledby={heading} style={{overflowWrap:'anywhere'}}>
+  <h3 id={heading}>Rozsah převzatých podkladů</h3>
+  <p className="customer-privacy">Snímek analýzy: <time dateTime={report.checkedAt}>{offerDate.format(new Date(report.checkedAt))}</time></p>
+  <p>{hasDetails?'Ve snímku zůstaly mezery k ruční kontrole.':report.files.length?'Ve snímku nejsou zaznamenané mezery.':'Snímek neobsahuje přehled souborů.'} Úplnost ani aktuální verzi zadání tento snímek nepotvrzuje.</p>
+  {!report.findings.length&&<p>Z dostupného rozsahu se nepodařilo doložit žádný bod. To neznamená, že zakázka nemá požadavky ani povinné přílohy.</p>}
+  {hasDetails&&<details>
+   <summary>Co ověřit v podkladech</summary>
+   <ul>
+    {incomplete.map((file,index)=><li key={index}><strong>{file.status==='partial'?'Částečně zpracováno':'Nezpracováno'}: {file.name}</strong>{file.notes.length>0&&<p>{file.notes.join(' ')}</p>}</li>)}
+    {report.gaps.map((gap,index)=><li key={'gap-'+index}>{gap}</li>)}
+    {report.rejectedFindings>0&&<li>Některá zjištění neměla ověřitelný podklad a nejsou v přehledu.</li>}
+   </ul>
+  </details>}
+ </section>;
+}
+
 export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, saved }: {
  report:NenAnalysis; open:boolean; onClose:()=>void; onOrder:()=>void; signedIn:boolean; saved?:SavedOffer;
 }) {
@@ -271,6 +291,7 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
   <div className="customer-dialog-body">
    <div className="customer-offer-title"><span className="customer-dialog-icon"><FileText size={23}/></span><div><h3>{report.title}</h3><a href={`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${report.reference.replaceAll('/','-')}`} target="_blank" rel="noreferrer">{report.reference} v NEN <ArrowUpRight size={14}/></a></div></div>
    <p className="customer-intro">Doplňte údaje firmy a cenu plnění. Před podáním ověřte požadavky a použijte formuláře zadavatele.</p>
+   {signedIn&&<OfferSourceCoverage report={report}/>}
    <div className="customer-view-buttons" role="group" aria-label="Zobrazení nabídky">
     <button type="button" aria-pressed={view==='draft'} onClick={()=>setView('draft')}><FileText size={16}/> Návrh nabídky</button>
     <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ClipboardCheck size={16}/> Kontrolní seznam <span>{completed.length}/{items.length}</span></button>
