@@ -21,8 +21,13 @@ export const developmentGuide:Guide={
    'Historická výzva nevyžadovala přiložit návrh smlouvy k nabídce. Její závazky přesto patří do kontroly ceny a kapacity. U nové výzvy si ověřte, co se skutečně přikládá.',
   ]},
   {id:'vyvoj-reference',title:'Reference firmy, zkušenost osoby a body navíc',paragraphs:[
-   'Formulář rozlišoval nejméně jednu odpovídající firemní referenci na vývoj webové aplikace ve vzdělávání za alespoň 500 000 Kč bez DPH a vlastní odpovídající zkušenost každého člena týmu za alespoň 300 000 Kč bez DPH. U obou se kontrolovalo požadované pětileté období; u lidí navíc nejméně pět let praxe v návrhu a vývoji webových aplikací a životopis.',
+   'Formulář posuzoval zvlášť, co dodala firma a co prokazatelně dělal každý člen týmu. Firemní reference sama o sobě nedokládá vlastní zkušenost konkrétního člověka.',
    'Ke každé uváděné zkušenosti přiřaďte skutečného člověka, jeho roli, období, plnění a ověřitelný podklad. Povinnou kvalifikaci nepleťte s body navíc za doložené specializace. Nepřidávejte nepravdivé údaje ani cizí životopisy.',
+  ]},
+  {id:'vyvoj-prenos-reference',title:'Můžu stejnou referenci použít u jiného zadavatele?',paragraphs:[
+   'Přenést můžete fakta o projektu, ne závěr o kvalifikaci. Podmínky ukazují dvě ukončené zakázky: LF MU P26V00000326 a ÚZSVM N006/26/V00017454. Příklady níže jsou smyšlené a neposuzují žádného skutečného dodavatele ani člena týmu.',
+   'LF MU u firmy požadovala návrh a vývoj výukové webové platformy za nejméně 500 000 Kč bez DPH v posledních pěti letech před zahájením řízení. Zvlášť každý člen týmu dokládal vlastní zkušenost s návrhem a vývojem webových aplikací za nejméně 300 000 Kč bez DPH ve stejném období, alespoň pět let relevantní praxe a životopis; platily i další podmínky formuláře.',
+   'ÚZSVM požadoval alespoň jednu referenci z období tří let před zahájením řízení v hodnotě nejméně 800 000 Kč bez DPH, která společně pokrývala servisní podporu informačního systému, rozvoj nových funkcí, operativní aktualizace systému či zavádění oprav i testování nových funkcí a aktualizací. U běžící smlouvy se v tomto případě posuzoval už dodaný rozsah, nikoli budoucí příslib.',
   ]},
   {id:'vyvoj-mesice',title:'Nepočítejte překrývající se měsíce dvakrát',paragraphs:[
    'U historických specializací se překrývající se měsíce nesčítaly. Níže je jednoduchý model pro jednu smyšlenou osobu a jeden rok. Výsledek neověřuje důkazy, nezapočítává jiné členy týmu a neurčuje body ani šanci na výhru.',
@@ -44,5 +49,6 @@ export const developmentGuide:Guide={
   {label:'Zadávací dokumentace: evidence práce, kvalifikace a podání, s. 8–9',href:pdf+'#page=8'},
   {label:'Původní chráněný formulář: cena § 3 a kvalifikace § 4 (DOCX)',href:form},
   {label:'Původní návrh rámcové smlouvy (DOCX)',href:contract},
+  {label:'NEN ÚZSVM: archivovaná zakázka N006/26/V00017454',href:'https://nen.nipez.cz/verejne-zakazky/detail-zakazky/N006-26-V00017454'},
  ],
 };

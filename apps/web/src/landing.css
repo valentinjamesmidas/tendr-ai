@@ -159,7 +159,7 @@ body .offer-skip:focus { transform:none; }
 .offer-quote-form input { width:100%; min-height:44px; padding:8px 11px; color:var(--bid-ink); background:var(--bid-white); border:1px solid #aebdd4; border-radius:8px; }
 .offer-quote-form input::placeholder { color:var(--bid-quiet); }
 .offer-quote-form input[aria-invalid] { border-color:#ffd0a7; }
-.offer-led .offer-quote-form p { margin:0; color:#ffe0a6; font-size:.9rem; }
+.offer-led .offer-quote-form [role=alert] { margin:0; color:#ffe0a6; font-size:.9rem; }
 .offer-led .offer-quote-form .primary { justify-self:start; margin-top:4px; max-width:100%; }
 
 body .customer-account-button {
@@ -214,3 +214,8 @@ body .nen-intake .reference-field .primary { min-height:48px; padding-inline:14p
 .offer-compare-link strong { font-size: 1.05rem; }
 .offer-compare-link p { font-size: .88rem; color: #4a6355; }
 .offer-compare-link a { text-decoration: none; min-height: 40px; }
+
+.offer-led .offer-quote-form .offer-quote-next { margin:2px 0 0; color:#d5e0f0; font-size:.94rem; line-height:1.45; }
+.offer-quote-example { display:inline-flex; align-items:center; gap:7px; min-height:44px; margin-top:7px; color:#e4edfc; text-decoration:underline; text-underline-offset:3px; }
+.offer-quote-example svg { flex:none; }
+.offer-quote-example:focus-visible { outline:2px solid #fff; outline-offset:3px; }

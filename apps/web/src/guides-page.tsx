@@ -6,7 +6,7 @@ import {fixedPriceSlug} from './guide-fixed-price-content';
 import { useEffect } from 'react';
 import { ArrowDownToLine, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, ClipboardList, FileText } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import {MonthOverlap,DevelopmentWorksheet} from './guide-development';
+import {MonthOverlap,DevelopmentWorksheet,ReferenceTransfer} from './guide-development';
 import {developmentSlug} from './guide-development-content';
 import {DnsGate,DnsArchive,DnsWorksheet} from './guide-dns';
 import {DnsFileHelp} from './guide-dns-file-help';
@@ -133,6 +133,7 @@ export default function GuidesPage() {
      {item.id==='dve-nabidky-list' && <DualHandoffWorksheet/>}
      {item.id==='pevna-cena-kapacita' && <FixedPriceExercise/>}
      {item.id==='pevna-cena-list' && <FixedPriceWorksheet/>}
+     {item.id==='vyvoj-prenos-reference' && <ReferenceTransfer/>}
      {item.id==='vyvoj-mesice' && <MonthOverlap/>}
      {item.id==='vyvoj-predani' && <DevelopmentWorksheet/>}
      {item.id==='dns-overeni' && <DnsGate/>}
