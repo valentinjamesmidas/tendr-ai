@@ -81,3 +81,67 @@ test('first-run workspace links both paths and authenticated navigation never st
  await expect(page.getByRole('region',{name:'Začněte vlastní zakázkou z NEN'})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+for(const viewport of [{width:320,height:568},{width:1440,height:900}])test(`new offer entry explains both real paths before and after authentication at ${viewport.width}px`,async({page})=>{
+ await page.setViewportSize(viewport);
+ let signedIn=false;
+ const writes:string[]=[];
+ const apiPaths:string[]=[];
+ await page.route('**/api/**',route=>{
+  const request=route.request();
+  const path=new URL(request.url()).pathname;
+  apiPaths.push(path);
+  if(request.method()!=='GET'){
+   writes.push(request.method()+' '+path);
+   return route.abort();
+  }
+  if(path==='/api/account')return route.fulfill({json:{customer:signedIn?customer:null}});
+  if(path==='/api/nen/analysis')return route.fulfill({json:{available:true}});
+  return route.abort();
+ });
+ await page.goto('/app/nova');
+ const gate=page.getByRole('main');
+ const affordances=gate.getByRole('list',{name:'Způsoby přípravy nabídky'});
+ await expect(gate.getByRole('heading',{name:'Pracovní prostor',exact:true})).toBeVisible();
+ await expect(affordances.getByRole('listitem')).toHaveCount(2);
+ await expect(affordances.getByRole('listitem').nth(0)).toContainText('AI pomůže připravit návrh z dostupných podkladů. Analýza využívá kredity.');
+ await expect(affordances.getByRole('listitem').nth(1)).toContainText('Začnete vlastním textem bez kreditu. Do účtu se neukládá. Word nebo zálohu JSON stáhnete ručně.');
+ await expect(gate).toContainText('Text ani údaje z veřejné ukázky se nepřenášejí. Kontrolu a podání zajišťujete vy.');
+ const signIn=gate.getByRole('button',{name:'Přihlásit se',exact:true});
+ await expect(signIn).toBeVisible();
+ await signIn.focus();
+ await expect(signIn).toBeFocused();
+ await expect(gate.getByRole('button',{name:'Začít ruční nabídku'})).toHaveCount(0);
+ await expect(gate.getByRole('button',{name:'Zpracovat podklady k nabídce'})).toHaveCount(0);
+ await page.waitForLoadState('networkidle');
+ expect(apiPaths.length).toBeGreaterThan(0);
+ expect(apiPaths.every(path=>path==='/api/account')).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+
+ signedIn=true;
+ await page.reload();
+ await expect(page).toHaveURL(/\/app\/nova$/);
+ await expect(gate.getByRole('heading',{name:'Nová nabídka',exact:true})).toBeVisible();
+ await expect(gate).toContainText('nebo začněte ruční nabídkou');
+ await expect(gate.getByRole('textbox',{name:/Číslo veřejné zakázky/})).toHaveValue('');
+ await expect(gate.getByRole('button',{name:'Zpracovat podklady k nabídce'})).toBeVisible();
+ await expect(gate.getByRole('dialog')).toHaveCount(0);
+ await page.waitForLoadState('networkidle');
+ const expectedReads=[...apiPaths];
+ const startManual=gate.getByRole('button',{name:'Začít ruční nabídku',exact:true});
+ await startManual.focus();
+ await page.keyboard.press('Enter');
+ const manual=page.getByRole('dialog',{name:'Ruční pracovní nabídka'});
+ await expect(manual.getByRole('textbox',{name:'Text nabídky',exact:true})).toHaveValue('');
+ await expect(manual).toContainText('nečerpá kredit');
+ await expect(manual.getByRole('button',{name:'Stáhnout zálohu JSON'})).toBeDisabled();
+ await expect(manual.getByRole('button',{name:'Připravit Word ke stažení'})).toBeDisabled();
+ expect(await manual.evaluate(dialog=>dialog.scrollWidth<=dialog.clientWidth+1)).toBe(true);
+ await page.keyboard.press('Escape');
+ await expect(manual).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+ expect(expectedReads).toContain('/api/nen/analysis');
+ expect(expectedReads.every(path=>['/api/account','/api/nen/analysis'].includes(path))).toBe(true);
+ expect(apiPaths).toEqual(expectedReads);
+ expect(writes).toEqual([]);
+});

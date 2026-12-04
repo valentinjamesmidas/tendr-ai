@@ -2,6 +2,7 @@ import {SupportPricingWorksheet,SupportVolumeExercise} from './guide-support-pri
 import {supportPricingSlug} from './guide-support-pricing-content';
 import {SubmissionChannelExercise} from './guide-submission-channel';
 import {SecondReviewerExercise} from './guide-checklist-review';
+import {PriceSheetsExercise} from './guide-price-sheets';
 import {AmendmentXlsxCard} from './guide-amendment-xlsx';
 import {DualCaseCards,DualHandoffWorksheet} from './guide-dual';
 import {dualSlug} from './guide-dual-content';
@@ -155,6 +156,7 @@ export default function GuidesPage() {
      {item.id==='priklad' && <EvidenceTable/>}
      {item.id==='historicky-priklad' && <AmendmentExample/>}
      {item.id==='revize-cenoveho-listu' && <AmendmentXlsxCard/>}
+     {item.id==='kontrola-listu-ceniku' && <PriceSheetsExercise/>}
      {item.id==='evidence-zmen' && <><AmendmentWorksheet/><Link className="guide-action-link" to="/porovnani-zmen">Porovnat dvě znění <ArrowRight size={15} aria-hidden="true"/></Link></>}
     </section>)}
     <section className="guide-sources" id="zdroje" aria-labelledby="guide-sources-title">
