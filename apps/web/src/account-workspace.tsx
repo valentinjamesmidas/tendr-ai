@@ -78,6 +78,7 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
  const pending=useRef<AbortController|null>(null);
  const heading=useRef<HTMLHeadingElement>(null);
  const searchInput=useRef<HTMLInputElement>(null);
+ const manualStart=useRef<HTMLButtonElement>(null);
  const searchHelp='saas-search-help';
  useEffect(()=>{
   heading.current?.focus({preventScroll:true});
@@ -138,9 +139,9 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
     <p className="saas-kicker">KROK 1 · ZADÁNÍ</p><h2 id="saas-intake-title">Najděte zakázku v NEN</h2>
     <p>Použijte vlastní číslo zakázky nebo odkaz na její detail v NEN. Samotné otevření stránky nezahajuje analýzu ani nevytváří návrh.</p>
     <p className="saas-start-note">Dokončená analýza stojí jeden kredit. Návrh se do účtu uloží, až v editoru zvolíte <strong>Uložit nabídku</strong>.</p>
-    <NenIntake offerMode onCreateOffer={onCreateOffer} onOpenAccount={onReauthenticate} onOpenPricing={onBuyCredit} onAnalysisFinished={onAnalysisFinished} examplesHref="/#ukazky"/>
+    <NenIntake offerMode onCreateOffer={onCreateOffer} onOpenAccount={onReauthenticate} onOpenPricing={onBuyCredit} onAnalysisFinished={onAnalysisFinished} onGoToManual={()=>manualStart.current?.focus()} examplesHref="/#ukazky"/>
    </section>
-   <ManualOfferEntry/>
+   <ManualOfferEntry startRef={manualStart}/>
    </>:<>
     {view==='overview'&&<div className="saas-metrics" aria-label="Přehled účtu">
      <div className="saas-card saas-metric"><FileText size={19} aria-hidden="true"/><span>Uložené návrhy</span><strong>{visible?formatCount.format(visible.length):'–'}</strong></div>

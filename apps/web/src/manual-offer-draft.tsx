@@ -1,4 +1,4 @@
-import {useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
+import {useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent,type Ref} from 'react';
 import {Copy, Download, FileText, FolderOpen, ShieldCheck, X} from 'lucide-react';
 import {manualOfferFieldLimits,maxManualOfferFileBytes,parseManualOfferFile,serializeManualOffer,type ManualOfferData} from './manual-offer-file';
 import './manual-offer-draft.css';
@@ -275,13 +275,13 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  </dialog>;
 }
 
-export function ManualOfferEntry() {
+export function ManualOfferEntry({startRef}:{startRef?:Ref<HTMLButtonElement>}={}) {
  const [open,setOpen]=useState(false);
  const heading=useId();
  return <section className="saas-card saas-manual-entry" aria-labelledby={heading}>
   <h2 id={heading}>Máte zakázku mimo NEN?</h2>
   <p>Pro E-ZAK a jiné profily můžete sepsat vlastní návrh bez analýzy a bez kreditu. Návrh můžete stáhnout ve Wordu nebo uložit do souboru JSON pro pozdější úpravy. Do účtu se neukládá.</p>
-  <button className="secondary" type="button" onClick={()=>setOpen(true)}><FileText size={17} aria-hidden="true"/> Začít ruční nabídku</button>
+  <button ref={startRef} className="secondary" type="button" onClick={()=>setOpen(true)}><FileText size={17} aria-hidden="true"/> Začít ruční nabídku</button>
   {open&&<ManualOfferDraft onClose={()=>setOpen(false)}/>}
  </section>;
 }
