@@ -10,6 +10,7 @@ test('public NEN guide distinguishes paper from electronic filing without networ
  const choice=section.getByRole('combobox',{name:'Porovnat zadání'});
  const status=section.getByRole('status');
  await expect(section).toContainText('Obecné sdělení o rovnocennosti portálů');
+ await expect(page.getByRole('region',{name:'Podání je samostatný krok. Nechte si rezervu'})).toContainText('ověřte doručení způsobem odpovídajícím kanálu');
  await expect(status).toContainText('Listinné podání');
  await expect(status).toContainText('kopie na datovém nosiči');
  await expect(section.getByRole('link',{name:/čl. 10 na str. 5/})).toHaveAttribute('href','https://nen.nipez.cz/file?id=4774960331#page=5');

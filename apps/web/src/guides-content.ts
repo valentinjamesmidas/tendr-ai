@@ -83,7 +83,7 @@ export const guides:Guide[] = [
     title:'Podání je samostatný krok. Nechte si rezervu',
     paragraphs:[
      'Pokud se podává elektronicky přes NEN, ověřte, kdo má potřebnou roli a zda konkrétní řízení vyžaduje podpis nebo šifrování. U jiného kanálu postupujte podle platných pokynů zadavatele. Oficiální příručka NEN popisuje kontrolu příloh, vyplnění ceny a různé způsoby podání. Řiďte se stavem a požadavky své zakázky, ne zvyklostí z předchozího tendru.',
-     'Těsně před podáním porovnejte seznam přiložených souborů se seznamem finálních výstupů. Po podání zkontrolujte stav v použitém nástroji a uložte potvrzení, pokud je k dispozici. Rozpracovaný koncept ani pracovní export z přípravného nástroje nejsou podáním.',
+     'Těsně před podáním porovnejte seznam přiložených souborů se seznamem finálních výstupů. Po podání ověřte doručení způsobem odpovídajícím kanálu a uložte potvrzení, pokud je k dispozici. Rozpracovaný koncept ani pracovní export z přípravného nástroje nejsou podáním.',
     ],
    },
   ],
