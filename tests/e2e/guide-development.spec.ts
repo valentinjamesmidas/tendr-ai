@@ -25,7 +25,7 @@ test('development guide counts unique months and distinguishes source form and a
  await page.reload();
  await expect(result).toContainText('Jedinečné měsíce: 11');
  await expect(page.getByRole('link',{name:/Původní chráněný formulář/})).toHaveAttribute('href',/document_154215/);
- await expect(page.getByText(/500 000 Kč bez DPH/)).toContainText('300 000 Kč bez DPH');
+ await expect(page.locator('#vyvoj-prenos-reference')).toContainText('500 000 Kč bez DPH');
  const download=page.waitForEvent('download');
  await page.getByRole('link',{name:'Stáhnout pracovní list',exact:true}).click();
  const artifact=await download;
@@ -42,6 +42,8 @@ test('reference transfer compares two archived requirements without certifying a
  await page.goto('/pruvodce/jak-pripravit-nabidku-na-vyvoj-softwaru');
  await page.getByRole('link',{name:'Můžu stejnou referenci použít u jiného zadavatele?'}).click();
  const exercise=page.getByRole('region',{name:'Můžu stejnou referenci použít u jiného zadavatele?'});
+ await expect(exercise).toContainText('300 000 Kč bez DPH');
+ await expect(exercise).toContainText('800 000 Kč bez DPH');
  const choice=exercise.getByRole('combobox',{name:'Smyšlený projekt'});
  const result=exercise.getByRole('status');
  await expect(result).toContainText('LF MU, firma: Kandidát ke kontrole');
