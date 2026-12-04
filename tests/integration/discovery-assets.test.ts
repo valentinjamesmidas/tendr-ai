@@ -36,7 +36,7 @@ test('emits crawler files and exact public routes into the Vite artifact',async(
   parser.on('closetag',()=>{insideLocation=false;});
   parser.on('text',data=>{if(insideLocation)urls.push(data);});
   parser.write(xml).close();
-  expect(urls).toEqual(['/', '/nastroje', '/ukazka-nabidky', ...Object.keys(metadata.pages)].map(path=>origin+path));
+  expect(urls).toEqual(['/', '/nastroje', '/ukazka-nabidky', '/cenik', ...Object.keys(metadata.pages)].map(path=>origin+path));
   expect(new Set(urls).size).toBe(urls.length);
   const html=await readFile(join(root,'dist','pruvodce','jak-pripravit-nabidku-s-pevnou-cenou.html'),'utf8');
   expect(html).toContain('<title>Jak připravit nabídku s pevnou cenou | tendr.ai</title>');

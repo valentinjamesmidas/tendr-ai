@@ -1,3 +1,4 @@
+import {ReferenceReuseExercise,ReferenceReuseWorksheet} from './guide-reference-reuse';
 import {SupportPricingWorksheet,SupportVolumeExercise} from './guide-support-pricing';
 import {supportPricingSlug} from './guide-support-pricing-content';
 import {SubmissionChannelExercise} from './guide-submission-channel';
@@ -137,6 +138,8 @@ export default function GuidesPage() {
      {item.id==='rozhodovaci-sablona' && <BidDecisionWorksheet/>}
      {item.id==='dve-nabidky-archiv' && <DualCaseCards/>}
      {item.id==='dve-nabidky-list' && <DualHandoffWorksheet/>}
+     {item.id==='reuse-posouzeni' && <ReferenceReuseExercise/>}
+     {item.id==='reuse-karta' && <><ReferenceReuseWorksheet/><Link className="guide-action-link" to={`${guidesPath}/${developmentSlug}`}>Navázat přípravou nabídky na vývoj softwaru <ArrowRight size={15} aria-hidden="true"/></Link></>}
      {item.id==='podpora-cerpani' && <SupportVolumeExercise/>}
      {item.id==='podpora-predani' && <SupportPricingWorksheet/>}
      {item.id==='pevna-cena-kapacita' && <FixedPriceExercise/>}
