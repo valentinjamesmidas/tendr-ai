@@ -1,7 +1,6 @@
 import { expect,test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { BlobReader, TextWriter, ZipReader } from '@zip.js/zip.js';
-import publicAmendments from '../../docs/qa/public-amendments/cases.json';
 
 async function documentPart(path:string){
  const zip=new ZipReader(new BlobReader(new Blob([await readFile(path)])));
@@ -169,6 +168,8 @@ test('older empty reports and read files without known gaps do not imply complet
 });
 
 test('keeps an unreadable replacement as a gap when editing and exporting a saved working offer',async({page})=>{
+ type PublicAmendment={id:string; replacements:{key:string;old:string;current:string}[]};
+ const publicAmendments:PublicAmendment[]=JSON.parse(await readFile(new URL('../../docs/qa/public-amendments/cases.json',import.meta.url),'utf8'));
  const scenario=publicAmendments.find(fixture=>fixture.id==='P26V00000118');
  if(!scenario)throw new Error('Public amendment fixture missing');
  const price=scenario.replacements.find(row=>row.key==='price');
