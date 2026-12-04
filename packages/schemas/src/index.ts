@@ -31,6 +31,15 @@ export const nenProfileDetailsSchema = z.object({
  procedureStatus:z.string().min(1).max(100).optional(),
 });
 
+export const nenAttachmentCandidateLimit = 16;
+export const nenAttachmentCandidateSchema = evidenceSchema.extend({
+ quote:z.string().min(8).max(330),
+ supportingQuote:z.string().min(8).max(330).optional(),
+ kind:z.literal('content').optional(),
+ condition:z.literal('conditional').optional(),
+}).refine(value=>value.quote.length>=20||Boolean(value.supportingQuote),{message:'A short attachment item requires a supporting source passage.'});
+export type NenAttachmentCandidate = z.infer<typeof nenAttachmentCandidateSchema>;
+
 export const nenAnalysisSchema = z.object({
  reference:referenceSchema,
  title:z.string(),
@@ -43,8 +52,15 @@ export const nenAnalysisSchema = z.object({
   name:z.string(),
   status:z.enum(['read','partial','unreadable']),
   notes:z.array(z.string()),
+  publication:z.object({
+   kind:z.enum(['documentation','clarification','amendment','other']),
+   publishedAt:z.iso.datetime({offset:true,local:true}).optional(),
+   contentVersion:z.string().regex(/^[a-f0-9]{64}$/),
+  }).optional(),
+  sameContentAs:z.string().optional(),
  })),
  findings:z.array(nenFindingSchema),
+ attachmentCandidates:z.array(nenAttachmentCandidateSchema).max(nenAttachmentCandidateLimit).optional(),
  gaps:z.array(z.string()),
  rejectedFindings:z.number().int().nonnegative(),
 });

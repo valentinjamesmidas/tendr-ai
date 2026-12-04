@@ -173,3 +173,43 @@ test('a real public report opens without a credit and tracks its checklist',asyn
  await expect(report.getByRole('progressbar',{name:'Postup checklistu'})).toHaveAttribute('value','1');
  expect(freshAnalysisRequests).toBe(0);
 });
+
+test('attachment suggestions reveal exact source evidence but do not become checklist tasks',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ const quote='Výpis z obchodního rejstříku, pokud právní předpis zápis vyžaduje.';
+ const context='Dodavatel prokáže splnění profesní způsobilosti doložením:';
+ const shortQuote='2. Návrh smlouvy.';
+ const shortContext='Povinné součásti nabídky:';
+ await page.route('**/nen-examples/15697.json',async route=>{
+  const response=await route.fetch();
+  const report=await response.json();
+  report.bibliography.push({id:'B1.1',fileId:'B1',name:'Podmínky.pdf',version:'review-example',locator:'Strana 4'});
+  const contentVersion='a'.repeat(64);
+  report.files.push({id:'B0',name:'Původní oznámení.pdf',status:'read',notes:[],publication:{kind:'clarification',publishedAt:'2026-07-01T15:01:00+02:00',contentVersion}});
+  report.files.push({id:'B1',name:'Podmínky.pdf',status:'read',notes:[],sameContentAs:'B0',publication:{kind:'documentation',publishedAt:'2026-07-01T15:07:00+02:00',contentVersion}});
+  report.attachmentCandidates=[{documentId:'B1.1',version:'review-example',locator:'Strana 4',quote,supportingQuote:context,condition:'conditional'},
+   {documentId:'B1.1',version:'review-example',locator:'Strana 4',quote:shortQuote,supportingQuote:shortContext}];
+  await route.fulfill({response,json:report});
+ });
+ await page.goto('/#ukazky');
+ await page.getByRole('button',{name:/Externí evaluace pro projekt Obec pro všechny.*Otevřít uloženou analýzu/}).click();
+ const candidates=page.getByRole('region',{name:'Možné přílohy k ověření'});
+ await expect(candidates).toContainText('ne o potvrzené povinnosti');
+ const files=page.getByRole('region',{name:'Přehled souborů'});
+ await expect(files.getByText('Typ publikace: Vysvětlení', {exact:false})).toBeVisible();
+ await expect(files.getByText('Typ publikace: Zadávací dokumentace', {exact:false})).toBeVisible();
+ const source=candidates.locator('summary').first();
+ await expect(source).toContainText('Podmínky.pdf · Strana 4');
+ await source.focus();
+ await page.keyboard.press('Enter');
+ await expect(candidates.getByText(quote,{exact:true})).toBeVisible();
+ await expect(candidates.getByText(context,{exact:true})).toBeVisible();
+ await expect(candidates.getByText('Podmíněné. Ověřte, zda se na vás podmínka vztahuje.')).toBeVisible();
+ await candidates.locator('summary').nth(1).click();
+ await expect(candidates.getByText(shortQuote,{exact:true})).toBeVisible();
+ await expect(candidates.getByText(shortContext,{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Checklist před podáním'}).click();
+ await expect(candidates).toHaveCount(0);
+ await expect(page.getByRole('checkbox',{name:/Výpis z obchodního rejstříku|2\. Návrh smlouvy\./})).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

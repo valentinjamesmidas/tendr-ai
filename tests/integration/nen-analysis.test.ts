@@ -45,6 +45,75 @@ const aiFinding={
 afterEach(()=>vi.unstubAllGlobals());
 
 describe('NEN ingestion',()=>{
+ it('keeps exact candidate evidence with provenance even without a model finding',async()=>{
+  const quote='V nabídce dodavatel předkládá doklady k prokázání kvalifikace.';
+  const insurance='Kopii pojistky předloží vybraný dodavatel po výběru, nikoli v nabídce.';
+  const remote=vi.fn(async (url:URL)=>url.href.startsWith(source)
+   ?manifest([{name:'Podmínky.txt',downloadUrl:'https://nen.nipez.cz/file?id=111'}])
+   :new Response(`${quote} ${insurance}`));
+  vi.stubGlobal('fetch',remote);
+  const report=nenAnalysisSchema.parse(await analyzeNen(reference,{providerUrl:source},async()=>({findings:[]}),async()=>{},new AbortController().signal));
+  expect(report.attachmentCandidates).toEqual([expect.objectContaining({quote,documentId:'F1.1'})]);
+  const candidate=report.attachmentCandidates![0];
+  expect(report.bibliography).toContainEqual({name:'Podmínky.txt',fileId:'F1',id:candidate.documentId,version:candidate.version,locator:candidate.locator});
+  expect(report.findings.flatMap(item=>item.evidence).map(item=>item.quote)).not.toContain(quote);
+ });
+ it('uses an explicitly documented publication for attachment evidence of identical bytes without moving verified findings',async()=>{
+  const quote='Nabídka musí obsahovat vyplněný krycí list dle přílohy č. 1.';
+  const names=['prvni-uvedena.txt','pozdeji-datovana.txt','pruvodni-vysvetleni.txt'];
+  const manifestEntries=names.map((name,index)=>({
+   name,downloadUrl:`https://nen.nipez.cz/file?id=${index+1}&typ=.txt`,
+   publishedAt:['2026-07-01T15:07:00+02:00','2026-07-02T15:07:00+02:00','2026-07-01T15:01:00+02:00'][index],
+   kind:index===2?'clarification':'documentation',
+  }));
+  vi.stubGlobal('fetch',vi.fn(async (url:URL)=>url.hostname==='resolver.example'
+   ?manifest(manifestEntries):new Response(`${quote} ${due}`)));
+  const report=nenAnalysisSchema.parse(await analyzeNen(reference,{providerUrl:source},async()=>({
+   findings:[{...aiFinding,evidence:[{documentId:'F1.1',quote:due}]}],
+  }),async()=>{},new AbortController().signal));
+  const found=report.attachmentCandidates;
+  expect(found).toEqual([expect.objectContaining({documentId:'F3.1',quote})]);
+  const version=found![0].version;
+  expect(report.files).toEqual([
+   expect.objectContaining({id:'F1',publication:{kind:'clarification',publishedAt:'2026-07-01T15:01:00+02:00',contentVersion:version}}),
+   expect.objectContaining({id:'F2',sameContentAs:'F1',publication:{kind:'documentation',publishedAt:'2026-07-02T15:07:00+02:00',contentVersion:version}}),
+   expect.objectContaining({id:'F3',sameContentAs:'F1',publication:{kind:'documentation',publishedAt:'2026-07-01T15:07:00+02:00',contentVersion:version}}),
+  ]);
+  expect(report.bibliography).toEqual([
+   expect.objectContaining({id:'F1.1',name:names[2],fileId:'F1',version}),
+   expect.objectContaining({id:'F3.1',name:names[0],fileId:'F3',version}),
+  ]);
+  expect(report.findings[0].evidence[0].documentId).toBe('F1.1');
+ });
+
+ it('does not promote a clarification merely because identical bytes have a primary-sounding filename or missing/unknown role',async()=>{
+  const quote='Nabídka musí obsahovat vyplněný krycí list dle přílohy č. 1.';
+  const common='https://nen.nipez.cz/file?id=';
+  vi.stubGlobal('fetch',vi.fn(async (url:URL)=>url.hostname==='resolver.example' ?manifest([
+   {name:'Vysvětlení.txt',downloadUrl:common+'1',kind:'clarification'},
+   {name:'Hlavní zadávací dokumentace.txt',downloadUrl:common+'2'},
+   {name:'Závazná výzva.txt',downloadUrl:common+'3',kind:'other'},
+   {name:'Dokumentace.txt',downloadUrl:common+'4',kind:'documentation'},
+  ]):new Response(url.searchParams.get('id')==='4'?'Nesouvisející verze.':quote)));
+  const report=await analyzeNen(reference,{providerUrl:source},async()=>({findings:[]}),async()=>{},new AbortController().signal);
+  expect(report.attachmentCandidates).toEqual([]);
+  expect(report.files.filter(file=>file.sameContentAs==='F1').map(file=>file.publication?.kind)).toEqual(['other','other']);
+ });
+
+ it('returns terse items and their exact mandatory list anchor from normalized source, not cover-sheet fields',async()=>{
+  const header='Povinné součásti nabídky:';
+  const fields='Dodavatel musí v nabídce uvést cenu a kontakt v krycím listu.';
+  const text=`${fields} ${header} 1. Krycí list; 2. Návrh smlouvy.`;
+  vi.stubGlobal('fetch',vi.fn(async (url:URL)=>url.hostname==='resolver.example'
+   ?manifest([{name:'Výzva.txt',downloadUrl:'https://nen.nipez.cz/file?id=321&typ=.txt',kind:'documentation'}])
+   :new Response(text)));
+  const report=nenAnalysisSchema.parse(await analyzeNen(reference,{providerUrl:source},async()=>({findings:[]}),async()=>{},new AbortController().signal));
+  expect(report.attachmentCandidates).toEqual(['1. Krycí list;','2. Návrh smlouvy.'].map(quote=>expect.objectContaining({quote,supportingQuote:header,locator:'Obsah souboru'})));
+  expect(report.bibliography).toContainEqual(expect.objectContaining({id:report.attachmentCandidates![0].documentId,version:report.attachmentCandidates![0].version}));
+  // A short quote is intentionally invalid without the exact contextual anchor.
+  expect(nenAnalysisSchema.safeParse({...report,attachmentCandidates:[{...report.attachmentCandidates![0],supportingQuote:undefined}]}).success).toBe(false);
+ });
+
  it('uses only URLs belonging to the exact tender in the official XML and reports rejected links',()=>{
   const result=parseNenProfileXml(profileXml,reference);
   expect(result).toMatchObject({reference,title:'Knihovna',authority:'Ministerstvo',complete:false,profile:{deadline:'2026-12-18T09:00:00',procedureStatus:'dokončen'}});
