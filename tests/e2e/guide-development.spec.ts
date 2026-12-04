@@ -35,3 +35,30 @@ test('development guide counts unique months and distinguishes source form and a
  await page.getByRole('link',{name:'Do ruční nabídky'}).click();
  await expect(page).toHaveURL(/\/app\/nova$/);
 });
+
+test('reference transfer compares two archived requirements without certifying a person',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ await page.route('**/api/account',route=>route.fulfill({json:{customer:null}}));
+ await page.goto('/pruvodce/jak-pripravit-nabidku-na-vyvoj-softwaru');
+ await page.getByRole('link',{name:'Můžu stejnou referenci použít u jiného zadavatele?'}).click();
+ const exercise=page.getByRole('region',{name:'Můžu stejnou referenci použít u jiného zadavatele?'});
+ const choice=exercise.getByRole('combobox',{name:'Smyšlený projekt'});
+ const result=exercise.getByRole('status');
+ await expect(result).toContainText('LF MU, firma: Kandidát ke kontrole');
+ await expect(result).toContainText('LF MU, osoba: Neověřeno');
+ await expect(result).toContainText('ÚZSVM, firma: Nesedí');
+ await choice.focus();
+ await page.keyboard.press('ArrowDown');
+ await expect(choice).toHaveValue('support');
+ await expect(choice).toBeFocused();
+ await expect(result).toContainText('LF MU, firma: Nesedí');
+ await expect(result).toContainText('LF MU, osoba: Neověřeno');
+ await expect(result).toContainText('ÚZSVM, firma: Kandidát ke kontrole');
+ await expect(exercise.getByRole('link',{name:/formulář LF MU/})).toHaveAttribute('href',/document_154215/);
+ await expect(exercise.getByRole('link',{name:/výzvu ÚZSVM/})).toHaveAttribute('href','https://nen.nipez.cz/file?id=4504101070#page=3');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ await page.setViewportSize({width:1440,height:950});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+ await page.reload();
+ await expect(choice).toHaveValue('education');
+});
