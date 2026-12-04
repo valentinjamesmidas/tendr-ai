@@ -1,0 +1,17 @@
+:root{color:#15243b;background:#f7f8fb;color-scheme:light;font:16px/1.5 system-ui,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+main{width:min(100% - 2rem,48rem);margin:2.5rem auto 4rem}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;letter-spacing:-.03em}
+form,details{padding:clamp(.85rem,3vw,1.4rem);background:white;border:1px solid #d5deeb;border-radius:.85rem}
+label{display:block;font-weight:650;margin-bottom:.75rem}
+label input:not([type=checkbox]),label textarea,label select{display:block;width:100%;margin-top:.25rem;font:inherit;font-weight:400;border:1px solid #8195b0;border-radius:.35rem;padding:.45rem;background:white;color:inherit}
+.confirm{display:flex;align-items:flex-start;gap:.45rem;font-weight:500}
+.confirm input{margin:.35rem 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:.55rem}
+button{font:inherit;font-weight:650;border:1px solid #21467c;border-radius:.35rem;padding:.5rem .75rem;background:#21467c;color:white;cursor:pointer}
+button.secondary{color:#21467c;background:white}
+summary{font-weight:700;cursor:pointer}
+:focus-visible{outline:3px solid #376bbb;outline-offset:3px}
+#role-hint,#card-status{color:#3a506e}
+#card-status:not(:empty){border-left:3px solid #21467c;padding:.35rem .65rem;background:#e8f0fc}
