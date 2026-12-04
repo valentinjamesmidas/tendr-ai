@@ -122,6 +122,13 @@ export const guides:Guide[] = [
     ],
    },
    {
+    id:'druhy-par-oci',
+    title:'Druhý pár očí: správný cenový list nestačí',
+    paragraphs:[
+     'V ukončené zakázce ÚZSVM N006/26/V00017454 zadavatel opravil cenové listy a později zveřejnil nový návrh smlouvy. V tomto smyšleném předání cenový list odpovídá opravě, ale ve složce k podání zůstala stará smlouva.',
+    ],
+   },
+   {
     id:'priklad',
     title:'Příklad: dva různé termíny, které nelze zaměnit',
     paragraphs:[
