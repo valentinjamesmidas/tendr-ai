@@ -1,3 +1,4 @@
+import {WordOriginalHelp} from './word-original-help';
 import {useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent,type Ref} from 'react';
 import {Copy, Download, FileText, FolderOpen, ShieldCheck, X} from 'lucide-react';
 import {manualOfferFieldLimits,maxManualOfferFileBytes,parseManualOfferFile,serializeManualOffer,type ManualOfferData} from './manual-offer-file';
@@ -44,6 +45,7 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
  const titleId=useId();
  const noteId=useId();
  const outlineNoteId=useId();
+ const wordOriginalId=useId();
  const hasDraft=Object.values(data).some(value=>value.trim());
  const valid=Boolean(data.title.trim()&&data.body.trim());
  const busy=status==='busy'||reading;
@@ -259,11 +261,12 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
      onChange={event=>update('body',event.target.value)}/></label>
     <div className="manual-offer-actions manual-offer-word">
      {prepared
-      ? <a ref={download} className="primary" href={prepared} download={filename}><Download size={17} aria-hidden="true"/> Stáhnout pracovní návrh ve Wordu</a>
-      : <button className="primary" type="submit" disabled={!valid||busy}><Download size={17} aria-hidden="true"/> {status==='busy'?'Připravuji Word…':'Připravit Word ke stažení'}</button>}
+      ? <a ref={download} className="primary" href={prepared} download={filename} aria-describedby={wordOriginalId}><Download size={17} aria-hidden="true"/> Stáhnout pracovní návrh ve Wordu</a>
+      : <button className="primary" type="submit" disabled={!valid||busy} aria-describedby={wordOriginalId}><Download size={17} aria-hidden="true"/> {status==='busy'?'Připravuji Word…':'Připravit Word ke stažení'}</button>}
      <p role="status">{prepared?'Word je připravený. Po stažení ověřte soubor ve Stažených souborech.':hasDraft?'Pracovní text v této stránce není uložený.':''}</p>
     </div>
     {status==='error'&&<p role="alert" className="error">Word se nepodařilo vytvořit. Zkuste to znovu.</p>}
+    <WordOriginalHelp id={wordOriginalId}/>
     <div className="manual-offer-actions manual-offer-copy">
      <button className="secondary" type="button" disabled={!data.body.trim()||busy} aria-disabled={copyState==='pending'||undefined} onClick={()=>void copyBody()}><Copy size={17} aria-hidden="true"/> Zkopírovat jen text nabídky</button>
      {copyState==='manual'&&<button className="secondary" type="button" disabled={busy} onClick={selectBody}>Označit text pro ruční kopírování</button>}

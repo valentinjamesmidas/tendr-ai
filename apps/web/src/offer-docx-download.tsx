@@ -1,3 +1,4 @@
+import {WordOriginalHelp} from './word-original-help';
 import { useId, useState } from 'react';
 import { Download } from 'lucide-react';
 import type { NenAnalysis } from '../../../packages/schemas/src/index';
@@ -7,6 +8,7 @@ export function OfferDocxDownload({draft,reference,sourceReport}:{draft:string;r
  const [failure,setFailure]=useState('');
  const [includeSources,setIncludeSources]=useState(false);
  const sourceHelp=useId();
+ const wordOriginalId=useId();
 
  async function download() {
   if(pending||!draft.trim())return;
@@ -52,9 +54,10 @@ export function OfferDocxDownload({draft,reference,sourceReport}:{draft:string;r
    <p className="customer-privacy" id={sourceHelp}>Platí pro jedno stažení. Příloha je pro interní kontrolu, ne k podání.</p>
   </>}
   <button type="button" className="secondary" disabled={pending||!draft.trim()}
-   aria-describedby={sourceReport&&includeSources?sourceHelp:undefined} onClick={()=>void download()}>
+   aria-describedby={sourceReport&&includeSources?`${sourceHelp} ${wordOriginalId}`:wordOriginalId} onClick={()=>void download()}>
    <Download size={17} aria-hidden="true"/> {pending?'Připravuji DOCX…':'Stáhnout návrh DOCX'}
   </button>
   {failure&&<p role="alert" className="customer-privacy">{failure}</p>}
+  <WordOriginalHelp id={wordOriginalId}/>
  </div>;
 }

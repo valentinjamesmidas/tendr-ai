@@ -1,0 +1,9 @@
+# Working Word and the buyer's pricing workbook
+
+Design decision: explain the distinction at the export action, rather than adding another standalone guide, blocking downloads with a checkbox, or inspecting buyer files. The two editor surfaces share a short accessible description and a keyboard-operable three-step disclosure. It does not open a new tab or destroy a local draft.
+
+The copy intentionally does not assume that every procedure has an XLSX attachment. For example, [SPCSS VZ2024035 §9.1, p. 14](https://mfcr.ezak.cz/document_38668/89a105f9d615a183a9a031a423dca069-spcss_zd_vz2024035_salto_komplet_240801_signed-pdf#page=14) asks for a particular Excel file with edits restricted to specified cells; [NIPEZ's supplier manual, item-based bids](https://podpora.nipez.cz/cs/dodavatel/latest/podani-nabidky-predbezne-nabidky-zadosti-o-ucast#Podánínabídky,předběžnénabídky,žádostioúčastadalší-Podánínabídkypojednotlivýchpoložkách) describes price fields and an optional export/import workflow when that mode was configured. Neither source sets a universal procedure. The on-screen part B numbers are synthetic and are not tied to either source.
+
+Boundary: no file selection, upload, parsing, edits, calculation or readiness flag. The existing credit, API, save, transfer, source-appendix and DOCX flows are unchanged; the explanation is UI only. Keep the primary Word action first in the tab order. After the disclosure, test that the same draft is present and the existing download is still actionable.
+
+Acceptance: the existing manual and saved-offer Playwright tests exercise the disclosure at 320, 390 and 1440 CSS pixels. In addition to keyboard, target size, wording and overflow, they verify that the example amounts do not become part of the native Word XML. This is a review candidate, not an assertion about deployment.

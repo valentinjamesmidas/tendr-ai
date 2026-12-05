@@ -113,7 +113,7 @@ for(const width of [320,390,1440])test(`coverage from the report survives draft 
  await page.keyboard.press('Space');
  await expect(attach).toBeChecked();
  await expect(label).toHaveCSS('outline-style','solid');
- await expect(button).toHaveAccessibleDescription('Platí pro jedno stažení. Příloha je pro interní kontrolu, ne k podání.');
+ await expect(button).toHaveAccessibleDescription('Platí pro jedno stažení. Příloha je pro interní kontrolu, ne k podání. Word je pracovní text. Pokud zadavatel vyžaduje vlastní cenovou tabulku, Word ji nenahrazuje.');
  const reviewEvent=page.waitForEvent('download');
  await button.click();
  const review=await reviewEvent;

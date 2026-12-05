@@ -1,0 +1,25 @@
+.word-original-help {
+ margin-top:8px;
+ min-width:0;
+ color:var(--bid-quiet,#4e5e78);
+ font-size:13px;
+ line-height:1.55;
+}
+.word-original-help > p { margin:0; }
+.word-original-help details { margin-top:1px; }
+.word-original-help summary {
+ box-sizing:border-box;
+ min-height:44px;
+ padding:11px 2px;
+ color:var(--bid-blue-dark,#174481);
+ font-weight:700;
+ cursor:pointer;
+}
+.word-original-help summary:focus-visible {
+ outline:2px solid var(--bid-blue-dark,#174481);
+ outline-offset:2px;
+ border-radius:4px;
+}
+.word-original-help ol { margin:0; padding-inline-start:20px; }
+.word-original-help li+li { margin-top:5px; }
+.word-original-help details > p { margin:8px 0 0; }
