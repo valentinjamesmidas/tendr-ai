@@ -12,13 +12,15 @@ import { guidesPath } from './guides-route';
 import { toolsPath } from './tools-route';
 import { WorkspaceGate, WorkspaceLoading, WorkspaceLoadBoundary } from './workspace-entry';
 import { workspaceOffersKey, workspacePaths, type WorkspaceView } from './workspace-route';
-import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SavedOffersDialog, SubscriptionDialog } from './customer-workflows';
+import { AccountDialog, SampleOfferDialog, SavedOffersDialog, SubscriptionDialog } from './customer-workflows';
+import { EditorLoading, EditorLoadBoundary } from './customer-dialog';
 import { SampleOffer } from './sample-offer';
 import { PrivacyNotice, privacyPath } from './privacy';
 import { PublicFooter, PublicFrame, PublicHeader } from './public-shell';
 import '@fontsource-variable/geist';
 import './styles.css';
 
+const LiveOfferDialog = lazy(() => import('./live-offer-dialog').then(module=>({default:module.LiveOfferDialog})));
 const AccountWorkspace = lazy(() => import('./account-workspace').then(module=>({default:module.AccountWorkspace})));
 const GuidesPage = lazy(() => import('./guides-page'));
 const OfferToolsPage = lazy(() => import('./offer-tools'));
@@ -66,6 +68,8 @@ function App(){
  const [exampleError,setExampleError]=useState('');
  const exampleRequest=useRef<AbortController|null>(null);
  const [offerOpen,setOfferOpen]=useState(false);
+ const offerTrigger=useRef<HTMLElement|null>(null);
+ function rememberOfferTrigger(){offerTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;}
  const ref=new URLSearchParams(location.search).get('reference');const tender=import.meta.env.DEV?fixtures.find((t:Tender)=>t.reference===ref):undefined;
  const [tab,setTab]=useState('offer');const [filter,setFilter]=useState('all');const [paywall,setPaywall]=useState(false);const [source,setSource]=useState<SourceDocument|null>(null);const [days,setDays]=useState(30);const [checked,setChecked]=useState<string[]>([]);const [draft,setDraft]=useState('');const [copied,setCopied]=useState(false);
  const [editedOffer,setEditedOffer]=useState<string|null>(null);
@@ -87,6 +91,7 @@ function App(){
  const checklist=tender&&result?checklistItems(tender,result.requirements):[];
 
  function showOffer(report:NenAnalysis){
+  if(!offerOpen)rememberOfferTrigger();
   if(report.reference===liveOffer?.reference&&report.checkedAt===liveOffer.checkedAt&&!savedOffer&&liveOfferOwner===(customer?.id??null)){ setOfferOpen(true);return; }
   setSavedOffer(null);setLiveOffer(report);setLiveOfferOwner(customer?.id??null);setOfferEpoch(previous=>previous+1);setOfferOpen(true);
  }
@@ -99,6 +104,7 @@ function App(){
  }
  function openSavedOffer(offer:SavedOffer){
   if(!customer)return;
+  if(!offerOpen)rememberOfferTrigger();
   setSavedOffersOpen(false);setSavedOffer({offer,owner:customer.id});setLiveOffer(offer.report);setLiveOfferOwner(customer.id);
   setOfferEpoch(previous=>previous+1);setOfferOpen(true);
  }
@@ -114,6 +120,7 @@ function App(){
   setWorkspaceSignIn(true);setAccountOpen(true);
  }
  const refreshWorkspace=()=>void queryClient.invalidateQueries({queryKey:workspaceOffersKey});
+ const closeOffer=()=>{setOfferOpen(false);refreshWorkspace();};
  function changeAccount(value:CustomerAccount|null){
   if(!value||value.id!==customer?.id){
    setOfferOpen(false);setLiveOffer(null);setSavedOffer(null);setSavedOffersOpen(false);
@@ -220,8 +227,12 @@ function App(){
   setSampleOpen(false);navigate('/#nabidka');requestAnimationFrame(()=>document.getElementById('reference')?.focus({preventScroll:true}));
  }}/>}
  {customer&&savedOffersOpen&&<SavedOffersDialog key={customer.id} onClose={()=>{setSavedOffersOpen(false);refreshWorkspace();}} onOpen={openSavedOffer}/>}
- {liveOffer&&liveOfferOwner===(customer?.id??null)&&(!savedOffer||savedOffer.owner===customer?.id)&&<LiveOfferDialog key={`${customer?.id??'guest'}/${offerEpoch}`} report={liveOffer} open={offerOpen} signedIn={!!customer} saved={savedOffer?.offer}
-  onClose={()=>{setOfferOpen(false);refreshWorkspace();}} onOrder={()=>startPurchase({plan:'offer',billing:'once',reference:liveOffer.reference})}/>}
+ {liveOffer&&liveOfferOwner===(customer?.id??null)&&(!savedOffer||savedOffer.owner===customer?.id)&&<EditorLoadBoundary key={`${customer?.id??'guest'}/${offerEpoch}`} open={offerOpen} onClose={closeOffer}>
+  <Suspense fallback={offerOpen?<EditorLoading onClose={closeOffer}/>:null}>
+   <LiveOfferDialog report={liveOffer} open={offerOpen} signedIn={!!customer} saved={savedOffer?.offer} returnFocus={offerTrigger.current}
+    onClose={closeOffer} onOrder={()=>startPurchase({plan:'offer',billing:'once',reference:liveOffer.reference})}/>
+  </Suspense>
+ </EditorLoadBoundary>}
  {accountOpen&&<AccountDialog customer={customer} onAccountChange={changeAccount} startWithLogin={workspaceSignIn} onBuyCredit={buyCredit} onSavedOffers={()=>{setAccountOpen(false);setSavedOffersOpen(true);}} onClose={()=>{setAccountOpen(false);setPendingPurchase(null);setWorkspaceSignIn(false);}}/>}
  {purchase&&<SubscriptionDialog selection={purchase} customer={customer} onClose={()=>setPurchase(null)}/>}
  {paywall&&tender&&<div className="modal-backdrop" onClick={()=>!audit.isPending&&setPaywall(false)}>
