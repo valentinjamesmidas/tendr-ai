@@ -5,6 +5,7 @@ import {WorkspaceDialog} from './customer-dialog';
 import {offerDate,offerRequest,offersPath} from './customer-offer-request';
 import {OfferDocxDownload} from './offer-docx-download';
 import {OfferMail} from './offer-mail';
+import {wordProfileSnapshot} from './word-profile-snapshot';
 import {buildOfferReviewHandoff,checklistProgress,offerReviewItems,sourceReviewOutstanding} from './offer-review-handoff';
 
 function makeBidDraft(report:NenAnalysis) {
@@ -88,6 +89,8 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
  const items=offerReviewItems(report);
  const progress=checklistProgress(items,completed);
  const sourceOutstanding=sourceReviewOutstanding(report);
+ const profileSnapshot=wordProfileSnapshot(report);
+ const nenUrl=`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${report.reference.replaceAll('/','-')}`;
  const reviewHeading=useId();
  const listHeading=useRef<HTMLHeadingElement>(null);
  const focusChecklist=useRef(false);
@@ -138,7 +141,7 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
   </div>}
   <div className="customer-editor-scroll">
   <div className="customer-dialog-body">
-   <div className="customer-offer-title"><span className="customer-dialog-icon"><FileText size={23}/></span><div><h3>{report.title}</h3><a href={`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${report.reference.replaceAll('/','-')}`} target="_blank" rel="noreferrer">{report.reference} v NEN <ArrowUpRight size={14}/></a></div></div>
+   <div className="customer-offer-title"><span className="customer-dialog-icon"><FileText size={23}/></span><div><h3>{report.title}</h3><a href={nenUrl} target="_blank" rel="noreferrer">{report.reference} v NEN <ArrowUpRight size={14}/></a></div></div>
    <p className="customer-intro">Doplňte údaje firmy a cenu plnění. Před podáním ověřte požadavky a použijte formuláře zadavatele.</p>
    {signedIn&&<OfferSourceCoverage report={report}/>}
    <div className="customer-view-buttons" role="group" aria-label="Zobrazení nabídky">
@@ -170,6 +173,15 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
      : 'Počet kroků nelze spolehlivě určit.'}
      {' '}Zaškrtnutí nepotvrzuje správnost ani připravenost k podání.</p>
     {sourceOutstanding&&<p><strong>Zkontrolujte podklady.</strong> Snímek má mezery nebo neobsahuje přehled souborů. Aktuální znění ověřte v originálu zadání.</p>}
+    <div className="customer-word-profile">
+     <p><strong>Údaje NEN ze snímku</strong> · <time dateTime={report.checkedAt}>{profileSnapshot.snapshotLabel}</time></p>
+     {profileSnapshot.status||profileSnapshot.deadline?<dl>
+      <div><dt>Stav řízení</dt><dd>{profileSnapshot.status??'Ve snímku neuveden'}</dd></div>
+      <div><dt>Lhůta k podání</dt><dd>{profileSnapshot.deadline?<time dateTime={profileSnapshot.deadline.dateTime}>{profileSnapshot.deadline.label}</time>:'Ve snímku neuvedena'}</dd></div>
+     </dl>:<p>Snímek neuvádí stav řízení ani lhůtu k podání.</p>}
+     <p>Nejde o živý stav. Aktuální lhůtu a způsob podání ověřte podle původního zadání a jeho změn.</p>
+     <a className="customer-word-profile-link" href={nenUrl} target="_blank" rel="noreferrer">Ověřit údaje na profilu NEN <ArrowUpRight size={14} aria-hidden="true"/></a>
+    </div>
    </div>
    {view!=='checklist'&&<button type="button" className="secondary" onClick={openChecklist}>Projít kroky</button>}
   </section>}
