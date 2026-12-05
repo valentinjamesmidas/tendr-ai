@@ -10,7 +10,8 @@ import { OfferPackage } from './offer-package';
 import { Landing } from './landing';
 import { guidesPath } from './guides-route';
 import { toolsPath } from './tools-route';
-import { AccountWorkspace, WorkspaceGate, workspaceOffersKey, workspacePaths, type WorkspaceView } from './account-workspace';
+import { WorkspaceGate, WorkspaceLoading, WorkspaceLoadBoundary } from './workspace-entry';
+import { workspaceOffersKey, workspacePaths, type WorkspaceView } from './workspace-route';
 import { AccountDialog, LiveOfferDialog, SampleOfferDialog, SavedOffersDialog, SubscriptionDialog } from './customer-workflows';
 import { SampleOffer } from './sample-offer';
 import { PrivacyNotice, privacyPath } from './privacy';
@@ -18,6 +19,7 @@ import { PublicFooter, PublicFrame, PublicHeader } from './public-shell';
 import '@fontsource-variable/geist';
 import './styles.css';
 
+const AccountWorkspace = lazy(() => import('./account-workspace').then(module=>({default:module.AccountWorkspace})));
 const GuidesPage = lazy(() => import('./guides-page'));
 const OfferToolsPage = lazy(() => import('./offer-tools'));
 const PublicOfferExamplePage = lazy(() => import('./public-offer-example'));
@@ -179,9 +181,9 @@ function App(){
   {customer&&<Link className="customer-account-button saas-header-link" to={workspacePaths.overview}>Pracovní prostor</Link>}
  </>}/>}
  {!workspaceView&&tender&&<div className="demo-banner"><ShieldCheck size={14}/><span>Ukázková data. Platba i kontrola specialistkou jsou simulované.</span></div>}
- {workspaceView?(customer?<AccountWorkspace key={customer.id} view={workspaceView} customer={customer} onOpenOffer={openSavedOffer} onCreateOffer={showOffer}
+ {workspaceView?(customer?<WorkspaceLoadBoundary key={customer.id}><Suspense fallback={<WorkspaceLoading/>}><AccountWorkspace view={workspaceView} customer={customer} onOpenOffer={openSavedOffer} onCreateOffer={showOffer}
   onOpenAccount={()=>setAccountOpen(true)} onReauthenticate={signInWorkspace} onBuyCredit={buyCredit} onAnalysisFinished={()=>void queryClient.invalidateQueries({queryKey:accountQueryKey})}
- />:<WorkspaceGate loading={accountQuery.isPending} failed={accountQuery.isError} onSignIn={signInWorkspace} onRetry={()=>void accountQuery.refetch()}/>):isGuide?<Suspense fallback={<main className="workspace" id="obsah" tabIndex={-1}><p role="status">Načítáme průvodce…</p></main>}><GuidesPage/></Suspense>:!tender?<Landing
+ /></Suspense></WorkspaceLoadBoundary>:<WorkspaceGate loading={accountQuery.isPending} failed={accountQuery.isError} onSignIn={signInWorkspace} onRetry={()=>void accountQuery.refetch()}/>):isGuide?<Suspense fallback={<main className="workspace" id="obsah" tabIndex={-1}><p role="status">Načítáme průvodce…</p></main>}><GuidesPage/></Suspense>:!tender?<Landing
   onOpenAnalysisExample={openAnalysisExample}
   exampleReport={exampleReport}
   exampleError={exampleError}
