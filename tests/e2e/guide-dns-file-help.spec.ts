@@ -12,7 +12,10 @@ test('public manual backup help separates the four destinations on mobile',async
  await page.getByRole('navigation',{name:'Obsah návodu'}).getByRole('link',{name:'Jak zálohovat ruční nabídku a vrátit se k ní'}).click();
  const help=page.locator('.dns-file-help');
  await expect(help.getByText('Záloha není šifrovaná.',{exact:true})).toBeVisible();
- await expect(help.getByText('nahradí všechna čtyři pole',{exact:true})).toBeVisible();
+ await expect(help.getByText('nahradí celý návrh',{exact:true})).toBeVisible();
+ await expect(help.getByText(/Starší verze Tendru zálohu s částí neotevřou/)).toBeVisible();
+ await expect(help.getByText(/Záloha bez části vyprázdní i dříve vyplněnou část/)).toBeVisible();
+ await expect(help).not.toContainText('čtyři pole');
  await expect(help.getByText('Nahradit návrh ze souboru',{exact:true})).toBeVisible();
  await expect(help.getByText('Otevřít návrh ze souboru',{exact:true})).toBeVisible();
  await expect(help.getByText('Vybrat zálohu JSON',{exact:false})).toBeVisible();
