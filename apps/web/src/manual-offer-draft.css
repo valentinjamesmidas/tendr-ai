@@ -42,3 +42,7 @@
 
 .manual-offer-word > p { flex-basis:100%; }
 .manual-offer-word > p:empty { position:absolute; }
+
+.manual-offer-form .manual-offer-lot > p { margin:5px 0 0; color:var(--bid-quiet); font-size:.82rem; font-weight:450; line-height:1.45; }
+.manual-offer-lot input[aria-invalid="true"] { border-color:#a52a35; }
+.manual-offer-import-lot { overflow-wrap:anywhere; }
