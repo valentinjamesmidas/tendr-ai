@@ -68,11 +68,11 @@ export default function PublicOfferExamplePage() {
  }
 
  return <div className="public-offer-example">
-  <header className="example-nav"><nav aria-label="Navigace ukázky" className="example-width">
+  <div className="example-nav"><nav aria-label="Navigace ukázky" className="example-width">
    <Link to={toolsPath}><ArrowLeft size={17} aria-hidden="true"/> Pracovní nástroje</Link>
    <Link to={workspacePaths.newOffer}>Připravit vlastní nabídku <ArrowRight size={17} aria-hidden="true"/></Link>
-  </nav></header>
-  <main className="example-width">
+  </nav></div>
+  <main className="example-width" id="obsah" tabIndex={-1}>
    <header className="example-hero">
     <div>
      <p className="example-kicker"><FileText size={17} aria-hidden="true"/> Ukázka pracovního výstupu</p>

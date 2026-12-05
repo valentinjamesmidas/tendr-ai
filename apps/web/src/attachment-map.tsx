@@ -91,8 +91,8 @@ export default function AttachmentMapPage(){
  const needsSource=rows.filter(row=>!(row.source||row.sourceUrl)||!row.locator||!row.version).length;
 
  return <div className="attachment-map-tool">
-  <header className="attachment-map-top"><div className="attachment-map-width"><Link to="/" className="attachment-map-home"><ArrowLeft size={17} aria-hidden="true"/> Zpět na tendr.ai</Link> <Link className="attachment-map-home" to={toolsPath}>Všechny nástroje</Link></div></header>
-  <main className="attachment-map-width attachment-map-main">
+  <nav className="attachment-map-top" aria-label="Navigace mapy příloh"><div className="attachment-map-width"><Link to="/" className="attachment-map-home"><ArrowLeft size={17} aria-hidden="true"/> Zpět na tendr.ai</Link> <Link className="attachment-map-home" to={toolsPath}>Všechny nástroje</Link></div></nav>
+  <main className="attachment-map-width attachment-map-main" id="obsah" tabIndex={-1}>
    <div className="attachment-map-hero">
     <span className="attachment-map-icon"><ClipboardList size={25} aria-hidden="true"/></span>
     <div><p className="attachment-map-kicker">PRACOVNÍ POMŮCKA</p><h1>Mapa příloh</h1>

@@ -91,10 +91,10 @@ export default function TenderChangesPage() {
  }
  const visible=result?.lines.filter(line=>showAll||line.kind!=='unchanged')??[];
  return <div className="change-tool">
-  <header className="change-tool-top"><div className="change-tool-width">
+  <nav className="change-tool-top" aria-label="Navigace porovnání"><div className="change-tool-width">
    <Link to="/" className="change-tool-home"><ArrowLeft size={17} aria-hidden="true"/> Zpět na tendr.ai</Link> <Link className="change-tool-home" to={toolsPath}>Všechny nástroje</Link>
-  </div></header>
-  <main className="change-tool-width change-tool-main">
+  </div></nav>
+  <main className="change-tool-width change-tool-main" id="obsah" tabIndex={-1}>
    <div className="change-tool-hero">
     <span className="change-tool-icon"><GitCompareArrows size={25} aria-hidden="true"/></span>
     <div><p className="change-tool-kicker">PRACOVNÍ POMŮCKA</p><h1>Porovnání změn</h1>

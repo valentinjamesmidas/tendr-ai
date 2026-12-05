@@ -17,7 +17,7 @@ const questions = [
 ] as const;
 
 export function PublicPricingPage() {
-  return <main className="tendr-public-pricing">
+  return <main className="tendr-public-pricing" id="obsah" tabIndex={-1}>
     <header className="tendr-public-pricing__intro">
       <p className="tendr-public-pricing__label">Tendr.ai · Ceník</p>
       <h1>Ceník přípravy nabídky</h1>

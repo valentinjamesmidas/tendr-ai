@@ -76,7 +76,7 @@ export function Landing({
     onSelectOffer(parsed.data);
   }
   const offerMode = hash !== '#analyza' && !exampleReport;
-  return <main className="landing offer-led" id="obsah">
+  return <main className="landing offer-led" id="obsah" tabIndex={-1}>
     <section className="offer-hero site-width" aria-labelledby="offer-hero-title">
       <div className="offer-intro">
         <h1 id="offer-hero-title">Nabídky do veřejných zakázek <em>s pomocí AI</em></h1>

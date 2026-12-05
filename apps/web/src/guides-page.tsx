@@ -107,9 +107,9 @@ export default function GuidesPage() {
   return () => { document.title = metadata.home.title; if(meta)meta.content = metadata.home.description; };
  }, [heading, description]);
 
- if(!guide && !hub)return <main id="obsah" className="guide-shell guide-empty"><h1>{heading}</h1><p>Všechny dostupné návody najdete v přehledu průvodce.</p><Link className="primary" to={guidesPath}>Zpět k přehledu <ArrowRight size={17} aria-hidden="true"/></Link></main>;
+ if(!guide && !hub)return <main id="obsah" tabIndex={-1} className="guide-shell guide-empty"><h1>{heading}</h1><p>Všechny dostupné návody najdete v přehledu průvodce.</p><Link className="primary" to={guidesPath}>Zpět k přehledu <ArrowRight size={17} aria-hidden="true"/></Link></main>;
 
- return <main className={isDns?'guide-shell guide-dns':'guide-shell'} id="obsah">
+ return <main className={isDns?'guide-shell guide-dns':'guide-shell'} id="obsah" tabIndex={-1}>
   <nav className="guide-breadcrumb" aria-label="Drobečková navigace">
    <Link to="/"><ArrowLeft size={15} aria-hidden="true"/> Úvod</Link>
    {guide ? <><Link to={guidesPath}>Průvodce</Link><span aria-current="page">{guide.shortTitle}</span></> : <span aria-current="page">Průvodce</span>}
