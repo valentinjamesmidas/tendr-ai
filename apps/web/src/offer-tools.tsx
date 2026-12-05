@@ -39,13 +39,13 @@ export default function OfferToolsPage(){
   return()=>{document.title=previous;};
  },[]);
  return <div className="offer-tools">
-  <header className="offer-tools-bar">
+  <div className="offer-tools-bar">
    <nav className="offer-tools-width" aria-label="Navigace pracovních nástrojů">
     <Link to="/"><ArrowLeft size={17} aria-hidden="true"/> Zpět na tendr.ai</Link>
     <Link to={guidesPath}>Průvodce <ArrowRight size={16} aria-hidden="true"/></Link>
    </nav>
-  </header>
-  <main className="offer-tools-width offer-tools-main">
+  </div>
+  <main className="offer-tools-width offer-tools-main" id="obsah" tabIndex={-1}>
    <header className="offer-tools-intro">
     <p>NÁSTROJE PRO DODAVATELE</p>
     <h1>Pracovní nástroje</h1>

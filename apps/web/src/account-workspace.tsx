@@ -47,7 +47,7 @@ const isExpired=(error:unknown)=>error instanceof WorkspaceRequestError&&error.s
 export function WorkspaceGate({loading,failed,onSignIn,onRetry}:{loading:boolean;failed:boolean;onSignIn:()=>void;onRetry:()=>void}){
  const {pathname}=useLocation();
  const startingOffer=pathname.toLowerCase().replace(/\/$/,'')===workspacePaths.newOffer;
- return <main className="saas-gate" id="obsah">
+ return <main className="saas-gate" id="obsah" tabIndex={-1}>
   <Link className="saas-brand" to="/" aria-label="tendr.ai úvod"><span><Layers3 size={20} aria-hidden="true"/></span>tendr.ai</Link>
   <div className="saas-card saas-gate-card"><p className="saas-kicker">SOUKROMÝ PRACOVNÍ PROSTOR</p><h1>Pracovní prostor</h1>
    {loading?<p role="status">Ověřujeme přihlášení…</p>:failed?<><p role="alert">Přihlášení se teď nepodařilo ověřit. Vaše nabídky jsme nezobrazili.</p><button className="secondary" onClick={onRetry}>Zkusit znovu</button></>:<>
@@ -130,7 +130,7 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
     <Link className="saas-privacy" to={privacyPath}>Ochrana osobních údajů</Link>
    </div>
   </aside>
-  <main className="saas-content" id="obsah">
+  <main className="saas-content" id="obsah" tabIndex={-1}>
    <header className="saas-page-head">
     <div><p className="saas-kicker">PRACOVNÍ PROSTOR</p><h1 ref={heading} tabIndex={-1}>{navigation.find(item=>item.view===view)?.label}</h1><p>{status}</p></div>
     {view!=='newOffer'&&!firstRun&&<Link className="primary saas-primary" to={workspacePaths.newOffer}><Plus size={19} aria-hidden="true"/> Nová nabídka</Link>}

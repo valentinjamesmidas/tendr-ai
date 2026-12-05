@@ -16,7 +16,7 @@ export function BillingDetails() {
 }
 
 export function PrivacyNotice() {
- return <main className="privacy-page">
+ return <main className="privacy-page" id="obsah" tabIndex={-1}>
   <Link to="/" className="privacy-back"><ArrowLeft size={17}/> Zpět na tendr.ai</Link>
   <header><span className="privacy-icon"><ShieldCheck size={24}/></span><h1>Ochrana osobních údajů</h1><p>Aktualizováno 3. prosince 2026</p></header>
   <section><h2>Kdo údaje zpracovává</h2><p>Správcem služby tendr.ai je ALBET servis s.r.o. Práva a dotazy k údajům můžete uplatnit písemně na adrese správce.</p><BillingDetails/></section>

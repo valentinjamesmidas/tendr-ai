@@ -56,7 +56,7 @@ export function PublicFrame({children}:{children:ReactNode}){
  return <div className="standalone-public">
   <a className="offer-skip" href="#obsah">Přeskočit na obsah</a>
   <PublicHeader key={pathname}/>
-  <div id="obsah" tabIndex={-1}>{children}</div>
+  <div>{children}</div>
   <PublicFooter/>
  </div>;
 }
