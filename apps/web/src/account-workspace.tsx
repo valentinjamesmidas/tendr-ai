@@ -133,7 +133,7 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
   <main className="saas-content" id="obsah" tabIndex={-1}>
    <header className="saas-page-head">
     <div><p className="saas-kicker">PRACOVNÍ PROSTOR</p><h1 ref={heading} tabIndex={-1}>{navigation.find(item=>item.view===view)?.label}</h1><p>{status}</p></div>
-    {view!=='newOffer'&&!firstRun&&<Link className="primary saas-primary" to={workspacePaths.newOffer}><Plus size={19} aria-hidden="true"/> Nová nabídka</Link>}
+    {view==='newOffer'?<ManualOfferEntry startRef={manualStart}/>:!firstRun&&<Link className="primary saas-primary" to={workspacePaths.newOffer}><Plus size={19} aria-hidden="true"/> Nová nabídka</Link>}
    </header>
    {view==='newOffer'?<><section className="saas-card saas-intake" aria-labelledby="saas-intake-title">
     <p className="saas-kicker">KROK 1 · ZADÁNÍ</p><h2 id="saas-intake-title">Najděte zakázku v NEN</h2>
@@ -141,7 +141,6 @@ export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpen
     <p className="saas-start-note">Dokončená analýza stojí jeden kredit. Návrh se do účtu uloží, až v editoru zvolíte <strong>Uložit nabídku</strong>.</p>
     <NenIntake offerMode onCreateOffer={onCreateOffer} onOpenAccount={onReauthenticate} onOpenPricing={onBuyCredit} onAnalysisFinished={onAnalysisFinished} onGoToManual={()=>manualStart.current?.focus()} examplesHref="/#ukazky"/>
    </section>
-   <ManualOfferEntry startRef={manualStart}/>
    </>:<>
     {view==='overview'&&<div className="saas-metrics" aria-label="Přehled účtu">
      <div className="saas-card saas-metric"><FileText size={19} aria-hidden="true"/><span>Uložené návrhy</span><strong>{visible?formatCount.format(visible.length):'–'}</strong></div>

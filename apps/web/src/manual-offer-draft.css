@@ -1,6 +1,10 @@
-.saas-manual-entry { margin-top:14px; }
-.saas-manual-entry p { max-width:68ch; }
-.saas-manual-entry button { margin-top:10px; min-height:44px; }
+.saas-manual-entry { flex:0 1 270px; min-width:0; display:grid; justify-items:start; gap:5px; }
+.saas-manual-entry > p { font-size:.82rem; }
+.saas-manual-entry > button { min-height:44px; max-width:100%; white-space:normal; text-align:left; }
+.saas-manual-entry > button svg { flex:none; }
+@media(max-width:650px) {
+ .saas-manual-entry { flex-basis:auto; }
+}
 .manual-offer-dialog .customer-dialog-head h2:focus { outline:none; }
 .manual-offer-note { display:flex; align-items:flex-start; gap:9px; padding:11px 12px; background:var(--bid-soft); border-radius:9px; color:var(--bid-ink); line-height:1.55; }
 .manual-offer-note svg { flex:none; margin-top:3px; color:var(--bid-blue-dark); }
@@ -35,3 +39,6 @@
 .manual-offer-outline button { min-width:0; max-width:100%; white-space:normal; text-align:left; }
 .manual-offer-outline button svg { flex:none; }
 .manual-offer-outline p { flex:1 1 270px; min-width:0; }
+
+.manual-offer-word > p { flex-basis:100%; }
+.manual-offer-word > p:empty { position:absolute; }
