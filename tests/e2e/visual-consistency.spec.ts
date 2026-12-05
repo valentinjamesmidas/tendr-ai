@@ -17,7 +17,7 @@ test('archived NEN result and working-offer views share the same visual system o
  await expect(editor).toHaveCSS('font-size','16px');
  expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
  await dialog.getByRole('button',{name:/Kontrolní seznam/}).click();
- await expect(dialog.getByRole('progressbar',{name:'Splněné kroky'})).toBeVisible();
+ await expect(dialog.getByRole('progressbar',{name:'Zaškrtnuté kroky'})).toBeVisible();
  await dialog.getByRole('button',{name:'E-mail s přílohami'}).click();
  await expect(dialog.getByRole('button',{name:'Stáhnout zprávu (.eml)'})).toBeVisible();
  await dialog.getByRole('button',{name:'Zavřít',exact:true}).click();

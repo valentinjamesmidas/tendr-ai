@@ -156,3 +156,14 @@
  .customer-dialog-editor .customer-dialog-head h2 { font-size:1.05rem; }
  .customer-dialog-editor .customer-editor-save .primary { font-size:.79rem; }
 }
+.customer-word-review {
+ display:flex; flex-wrap:wrap; align-items:start; gap:8px 14px; justify-content:space-between;
+ margin:0 clamp(16px,3vw,34px) 14px; padding:11px 12px;
+ border:1px solid var(--bid-line); border-radius:10px; background:#f4f7fc; color:var(--bid-ink, #21324e);
+ overflow-wrap:anywhere;
+}
+.customer-word-review > div { flex:1 1 270px; min-width:0; }
+.customer-word-review h3,.customer-checklist-heading { margin:0; font-size:15px; line-height:1.35; }
+.customer-word-review p { margin:4px 0 0; font-size:13px; line-height:1.5; }
+.customer-word-review .secondary { min-height:44px; }
+.customer-checklist-heading:focus-visible { outline:2px solid var(--bid-blue-dark,#174481); outline-offset:3px; border-radius:3px; }
