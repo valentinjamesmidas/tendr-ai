@@ -17,6 +17,7 @@ for(const width of [320,1440])test(`manual outline requires an explicit action a
  const title=editor.getByRole('textbox',{name:'Název zakázky',exact:true});
  const reference=editor.getByRole('textbox',{name:'Označení zakázky (volitelné)'});
  const authority=editor.getByRole('textbox',{name:'Zadavatel (volitelné)'});
+ const lot=editor.getByRole('textbox',{name:'Část zakázky (volitelné)',exact:true});
  const body=editor.getByRole('textbox',{name:'Text nabídky',exact:true});
  const insert=editor.getByRole('button',{name:'Vložit osnovu nabídky'});
  await title.fill('Vlastní název');
@@ -35,6 +36,8 @@ for(const width of [320,1440])test(`manual outline requires an explicit action a
  await expect(insert).toBeEnabled();
  await authority.focus();
  await page.keyboard.press('Tab');
+ await expect(lot).toBeFocused();
+ await page.keyboard.press('Tab');
  await expect(insert).toBeFocused();
  await page.keyboard.press('Enter');
  await expect(body).toBeFocused();
@@ -46,6 +49,7 @@ for(const width of [320,1440])test(`manual outline requires an explicit action a
  await expect(title).toHaveValue('Vlastní název');
  await expect(reference).toHaveValue('E-ZAK QA 12');
  await expect(authority).toHaveValue('Modelový zadavatel');
+ await expect(lot).toHaveValue('');
 
  const edited=outline.replace('[Popište nabízené řešení a přiřaďte ho k požadavkům zadání.]','Upravené znění pro kontrolu.');
  await body.fill(edited);

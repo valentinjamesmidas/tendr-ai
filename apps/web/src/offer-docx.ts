@@ -148,10 +148,11 @@ function numbering(lists:OrderedList[]) {
  </w:numbering>`;
 }
 
-export async function makeOfferDocx(draft:string,sourceAppendix?:readonly string[]) {
+export async function makeOfferDocx(draft:string,sourceAppendix?:readonly string[],manualLot?:string) {
  if(!draft.trim())throw new Error('Empty working draft');
  if(draft.length>maxDraftLength)throw new Error('Working draft exceeds size limit');
  const {paragraphs,orderedLists}=parseDraft(draft);
+ if(manualLot)paragraphs.splice(2,0,{text:`Část zakázky: ${manualLot}`,literal:true});
  if(sourceAppendix?.length) {
   paragraphs.push({text:'Interní kontrola zadávacích podkladů',style:'Heading1',pageBreak:true});
   for(const text of sourceAppendix)paragraphs.push({text,literal:true});

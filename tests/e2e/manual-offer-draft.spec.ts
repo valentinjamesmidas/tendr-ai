@@ -162,7 +162,7 @@ for(const width of [320,1440])test(`local JSON round trip, rejection and explici
 
  const drafts=[
   {file:Buffer.from('not JSON'),text:'Soubor není platná záloha'},
-  {file:Buffer.from(JSON.stringify({...JSON.parse(bytes.toString()),version:2})),text:'Tuto verzi zálohy Tendr neumí otevřít'},
+  {file:Buffer.from(JSON.stringify({...JSON.parse(bytes.toString()),version:3})),text:'Tuto verzi zálohy Tendr neumí otevřít'},
   {file:Buffer.alloc(320*1024+1,0x78),text:'Soubor je příliš velký'},
  ];
  await body.fill('Rozpracovaná nová verze.');
