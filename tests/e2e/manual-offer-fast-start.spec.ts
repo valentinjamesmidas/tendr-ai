@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {Uint8ArrayReader,TextWriter,ZipReader} from '@zip.js/zip.js';
 
 const customer={id:'27cd53f6-ec36-4f34-8547-98e716bdf5f0',email:'qa@example.test',credits:2};
@@ -59,6 +59,31 @@ for(const [width,height] of [[320,568],[390,844],[1440,900]])test(`manual offer 
  await expect(word).toBeFocused();
  await expect(word).toBeInViewport();
  expect(emitted).toBe(0);
+ {
+  await expect(word).toHaveAccessibleDescription(/Word je pracovní text.*Word ji nenahrazuje/);
+  const help=editor.locator('.word-original-help');
+  const summary=help.locator('summary');
+  await expect(help.locator('ol')).toBeHidden();
+  await page.keyboard.press('Tab');
+  await expect(summary).toBeFocused();
+  expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Space');
+  await expect(help.locator('ol')).toBeVisible();
+  await expect(help).toContainText('3 600 Kč bez DPH');
+  await expect(help).toContainText('Tendr tabulku neotevírá, nevyplňuje ani neověřuje');
+  expect(await help.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  const limit=help.locator('details > p');
+  await limit.scrollIntoViewIfNeeded();
+  await expect(limit).toBeInViewport({ratio:0.99});
+  if(process.env.TENDR_WORD_ORIGINAL_PROOF)await help.screenshot({path:process.env.TENDR_WORD_ORIGINAL_PROOF+'/manual-'+width+'.png'});
+  await page.keyboard.press('Space');
+  await expect(help.locator('ol')).toBeHidden();
+  await expect(title).toHaveValue('Modelová ruční nabídka');
+  await expect(body).toHaveValue('Pracovní rozsah pro modelový test.');
+  expect(emitted).toBe(0);
+  await page.keyboard.press('Shift+Tab');
+  await expect(word).toBeFocused();
+ }
  const wait=page.waitForEvent('download');
  await page.keyboard.press('Enter');
  const file=await wait;
@@ -70,6 +95,8 @@ for(const [width,height] of [[320,568],[390,844],[1440,900]])test(`manual offer 
   const xml=await part.getData(new TextWriter());
   expect(xml).toContain('Pracovní rozsah pro modelový test.');
   expect(xml).not.toContain('Interní kontrola zadávacích podkladů');
+  expect(xml).not.toContain('3 600 Kč bez DPH');
+  if(process.env.TENDR_WORD_ORIGINAL_PROOF)await writeFile(process.env.TENDR_WORD_ORIGINAL_PROOF+'/manual-'+width+'.xml',xml);
  }finally{await zip.close();}
  expect(emitted).toBe(1);
  await body.fill('Druhá modelová revize.');

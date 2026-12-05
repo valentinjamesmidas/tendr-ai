@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {readFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 import {Uint8ArrayReader,TextWriter,ZipReader} from '@zip.js/zip.js';
 import type {NenAnalysis,SavedOffer} from '../../packages/schemas/src/index';
 
@@ -84,9 +84,38 @@ for(const {width,testCase,zone} of samples)test(`Word retains only recorded prof
    const edit=editor.getByRole('textbox',{name:'Upravit návrh nabídky'});
    await edit.fill(syntheticText+'\n\nKontrolní úprava je pouze místní.');
    if(process.env.TENDR_WORD_PROOF_DIR)await notice.screenshot({path:process.env.TENDR_WORD_PROOF_DIR+'/recorded-profile-'+width+'.png'});
+   const word=editor.getByRole('button',{name:'Stáhnout návrh DOCX',exact:true});
+   const optIn=editor.getByRole('checkbox',{name:'Přidat interní přílohu se zdroji a mezerami'});
+   {
+    await expect(word).toHaveAccessibleDescription(/Word je pracovní text.*Word ji nenahrazuje/);
+    await optIn.check();
+    await expect(word).toHaveAccessibleDescription(/Platí pro jedno stažení.*Word je pracovní text/);
+    const help=editor.locator('.word-original-help');
+    const summary=help.locator('summary');
+    await expect(help.locator('ol')).toBeHidden();
+    await word.focus();
+    await page.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(help.locator('ol')).toBeVisible();
+    await expect(help).toContainText('nebo obojí');
+    await expect(help).toContainText('3 600 Kč bez DPH');
+    expect(await help.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    const limit=help.locator('details > p');
+    await limit.scrollIntoViewIfNeeded();
+    await expect(limit).toBeInViewport({ratio:0.99});
+    if(process.env.TENDR_WORD_ORIGINAL_PROOF)await help.screenshot({path:process.env.TENDR_WORD_ORIGINAL_PROOF+'/saved-'+width+'.png'});
+    await page.keyboard.press('Enter');
+    await expect(help.locator('ol')).toBeHidden();
+    await expect(optIn).toBeChecked();
+    await optIn.uncheck();
+    await expect(edit).toHaveValue(syntheticText+'\n\nKontrolní úprava je pouze místní.');
+   }
    const downloaded=page.waitForEvent('download');
-   await editor.getByRole('button',{name:'Stáhnout návrh DOCX',exact:true}).click();
-   const zip=new ZipReader(new Uint8ArrayReader(new Uint8Array(await readFile(await (await downloaded).path()))));
+   await word.click();
+   const file=await downloaded;
+   const zip=new ZipReader(new Uint8ArrayReader(new Uint8Array(await readFile(await file.path()))));
    try{
     const part=(await zip.getEntries()).find(entry=>entry.filename==='word/document.xml');
     if(!part||part.directory||!part.getData)throw new Error('Missing native Word document');
@@ -95,6 +124,8 @@ for(const {width,testCase,zone} of samples)test(`Word retains only recorded prof
     expect(xml).toContain('Kontrolní úprava je pouze místní.');
     expect(xml).not.toContain('Údaje NEN ze snímku');
     expect(xml).not.toContain('Archiv');
+    expect(xml).not.toContain('3 600 Kč bez DPH');
+    if(process.env.TENDR_WORD_ORIGINAL_PROOF)await writeFile(process.env.TENDR_WORD_ORIGINAL_PROOF+'/saved-'+width+'.xml',xml);
    }finally{await zip.close();}
   }
   expect(bad).toEqual([]);
