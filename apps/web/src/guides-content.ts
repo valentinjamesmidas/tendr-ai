@@ -1,3 +1,4 @@
+import {lotsGuide} from './guide-lots-content';
 import {ezakGuide} from './guide-ezak-content';
 import {referenceReuseGuide} from './guide-reference-reuse-content';
 import {supportPricingGuide} from './guide-support-pricing-content';
@@ -238,4 +239,5 @@ export const guides:Guide[] = [
  supportPricingGuide,
  referenceReuseGuide,
  ezakGuide,
+ lotsGuide,
 ];

@@ -1,3 +1,5 @@
+import {LotPacketExercise,LotPacketWorksheet} from './guide-lots';
+import {lotsSlug} from './guide-lots-content';
 import {EzakRevisionExercise} from './guide-ezak';
 import {ezakSlug} from './guide-ezak-content';
 import {ReferenceReuseExercise,ReferenceReuseWorksheet} from './guide-reference-reuse';
@@ -95,6 +97,7 @@ export default function GuidesPage() {
  const isDevelopment = guide?.slug === developmentSlug;
  const isDns = guide?.slug === dnsSlug;
  const isEzak = guide?.slug === ezakSlug;
+ const isLots = guide?.slug === lotsSlug;
  const isPricing = guide?.slug === pricingSlug;
  const isBidDecision = guide?.slug === bidDecisionSlug;
  const heading = guide?.title ?? (hub ? metadata.pages[guidesPath].title : 'Tento návod jsme nenašli');
@@ -150,6 +153,8 @@ export default function GuidesPage() {
      {item.id==='vyvoj-prenos-reference' && <ReferenceTransfer/>}
      {item.id==='vyvoj-mesice' && <MonthOverlap/>}
      {item.id==='vyvoj-predani' && <DevelopmentWorksheet/>}
+     {item.id==='cast-zkouska' && <LotPacketExercise/>}
+     {item.id==='cast-predani' && <LotPacketWorksheet/>}
      {item.id==='ezak-stres' && <EzakRevisionExercise/>}
      {item.id==='dns-overeni' && <DnsGate/>}
      {item.id==='dns-archiv' && <DnsArchive/>}
@@ -171,11 +176,15 @@ export default function GuidesPage() {
      <ul>{guide.sources.map(source => <li key={source.href}><a href={source.href}>{source.label} <ArrowUpRight size={15} aria-hidden="true"/></a></li>)}</ul>
      <p>Pracovní doporučení nenahrazují aktuální dokumentaci konkrétní zakázky ani odborné právní posouzení.</p>
     </section>
-    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && !isFixedPrice && !isSupportPricing && !isEzak && <SampleAside/>}
+    {!isAmendments && !isPricing && !isBidDecision && !isDns && !isDevelopment && !isDual && !isFixedPrice && !isSupportPricing && !isEzak && !isLots && <SampleAside/>}
     <div className="guide-actions guide-article-end">
-     {isEzak ? <>
+     {isLots ? <>
+      <Link className="primary" to="/app/nova">Otevřít ruční návrh pro svou část <ArrowRight size={17} aria-hidden="true"/></Link>
+      <Link className="guide-action-link" to="/mapa-priloh">Otevřít pracovní mapu příloh <ArrowRight size={16} aria-hidden="true"/></Link>
+     </> : isEzak ? <>
       <Link className="primary" to="/app/nova">Otevřít ruční návrh nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to="/mapa-priloh">Přiřadit odpovědnost za přílohy <ArrowRight size={16} aria-hidden="true"/></Link>
+      <Link className="guide-action-link" to={`${guidesPath}/${lotsSlug}`}>Rozlišit části jedné zakázky <ArrowRight size={16} aria-hidden="true"/></Link>
      </> : isSupportPricing ? <Link className="primary" to={`${guidesPath}/jak-nacenit-it-nabidku`}>Srovnat s naceněním IT nabídky <ArrowRight size={17} aria-hidden="true"/></Link> : isFixedPrice ? <>
       <Link className="primary" to="/app/nova">Začít pracovní návrh nabídky <ArrowRight size={17} aria-hidden="true"/></Link>
       <Link className="guide-action-link" to={`${guidesPath}/${developmentSlug}`}>Srovnat s hodinovou cenou v případu LF MU <ArrowRight size={16} aria-hidden="true"/></Link>
