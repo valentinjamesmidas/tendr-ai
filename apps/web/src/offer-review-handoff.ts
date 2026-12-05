@@ -14,13 +14,25 @@ export function offerReviewItems(report:NenAnalysis):ReviewItem[]{
  ];
 }
 
+export function checklistProgress(items:ReadonlyArray<{id:string}>,completed:readonly string[]) {
+ const ids=new Set(items.map(item=>item.id));
+ if(ids.size!==items.length)return null;
+ const marked=new Set(completed);
+ return {total:ids.size,marked:[...ids].filter(id=>marked.has(id)).length};
+}
+
+export function sourceReviewOutstanding(report:Pick<NenAnalysis,'files'|'gaps'|'rejectedFindings'>) {
+ return !report.files.length||report.files.some(file=>file.status!=='read')||report.gaps.length>0||report.rejectedFindings>0;
+}
+
 export function buildOfferReviewHandoff(report:NenAnalysis,completed:readonly string[],generatedAt:string):
  {ok:true;text:string}|{ok:false;reason:'too-large'|'unreliable'} {
  const verifiedReference=referenceSchema.safeParse(report.reference);
  if(!verifiedReference.success||verifiedReference.data.trim()!==verifiedReference.data)return {ok:false,reason:'unreliable'};
  if(report.findings.length+report.files.length+report.gaps.length+report.bibliography.length>maxReviewEntries)return {ok:false,reason:'too-large'};
  const items=offerReviewItems(report);
- if(new Set(items.map(item=>item.id)).size!==items.length)return {ok:false,reason:'unreliable'};
+ const progress=checklistProgress(items,completed);
+ if(!progress)return {ok:false,reason:'unreliable'};
  const marked=new Set(completed);
  const open=items.filter(item=>!marked.has(item.id));
  const encoder=new TextEncoder();
@@ -60,7 +72,7 @@ export function buildOfferReviewHandoff(report:NenAnalysis,completed:readonly st
    'Citace a pokračování převzatých polí jsou uvedeny znakem |.',
    'Zaškrtnutí není nezávislé ověření. Před podáním zkontrolujte aktuální originály na profilu.',
    'Text nabídky, vložené přílohy ani přístup k účtu nejsou součástí tohoto souboru. Dokument sdílejte pouze s oprávněným příjemcem.','',
-   `Označeno v návrhu: ${items.length-open.length} z ${items.length}`,`Otevřené kroky: ${open.length}`,'');
+   `Označeno v návrhu: ${progress.marked} z ${progress.total}`,`Otevřené kroky: ${open.length}`,'');
   if(!open.length)add('Žádný nezaškrtnutý krok v tomto seznamu. Nejde o potvrzení připravenosti.');
   for(const item of open){
    field('K ověření',item.title);

@@ -5,7 +5,7 @@ import {WorkspaceDialog} from './customer-dialog';
 import {offerDate,offerRequest,offersPath} from './customer-offer-request';
 import {OfferDocxDownload} from './offer-docx-download';
 import {OfferMail} from './offer-mail';
-import {buildOfferReviewHandoff,offerReviewItems} from './offer-review-handoff';
+import {buildOfferReviewHandoff,checklistProgress,offerReviewItems,sourceReviewOutstanding} from './offer-review-handoff';
 
 function makeBidDraft(report:NenAnalysis) {
  const referenceSources=new Map(report.bibliography.map(source=>[source.id,source]));
@@ -86,6 +86,22 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
   }
  }
  const items=offerReviewItems(report);
+ const progress=checklistProgress(items,completed);
+ const sourceOutstanding=sourceReviewOutstanding(report);
+ const reviewHeading=useId();
+ const listHeading=useRef<HTMLHeadingElement>(null);
+ const focusChecklist=useRef(false);
+ useEffect(()=>{
+  if(view==='checklist'&&focusChecklist.current){
+   focusChecklist.current=false;
+   listHeading.current?.focus();
+  }
+ },[view]);
+ function openChecklist(){
+  focusChecklist.current=true;
+  setView('checklist');
+ }
+
  function downloadReviewHandoff(){
   setReviewError('');
   try{
@@ -127,13 +143,14 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
    {signedIn&&<OfferSourceCoverage report={report}/>}
    <div className="customer-view-buttons" role="group" aria-label="Zobrazení nabídky">
     <button type="button" aria-pressed={view==='draft'} onClick={()=>setView('draft')}><FileText size={16}/> Návrh nabídky</button>
-    <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ClipboardCheck size={16}/> Kontrolní seznam <span>{completed.length}/{items.length}</span></button>
+    <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ClipboardCheck size={16}/> Kontrolní seznam {progress&&<span>{progress.marked}/{progress.total}</span>}</button>
     <button type="button" aria-pressed={view==='mail'} onClick={()=>setView('mail')}><Mail size={16}/> E-mail s přílohami</button>
    </div>
    {view==='draft' && <label className="customer-field">Upravit návrh nabídky<textarea rows={13} maxLength={maxSavedOfferDraftLength} readOnly={saving} value={draft} onChange={event=>setDraft(event.target.value)}/></label>}
    {view==='checklist' && <section className="customer-checklist" aria-label="Kontrolní seznam nabídky">
-    <progress max={items.length} value={completed.length} aria-label="Splněné kroky"/>
-    {items.map(item=><label key={item.id}><input type="checkbox" disabled={saving} checked={completed.includes(item.id)} onChange={event=>{
+    <h3 className="customer-checklist-heading" ref={listHeading} tabIndex={-1}>Kroky k ruční kontrole</h3>
+    {progress&&<progress max={progress.total} value={progress.marked} aria-label="Zaškrtnuté kroky"/>}
+    {items.map((item,index)=><label key={item.id+':'+index}><input type="checkbox" disabled={saving} checked={completed.includes(item.id)} onChange={event=>{
      const checked=event.target.checked;
      setCompleted(previous=>checked?[...previous,item.id]:previous.filter(id=>id!==item.id));
     }}/><span><strong>{item.title}</strong>{item.task}</span></label>)}
@@ -144,6 +161,18 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
    {view==='mail'&&<OfferMail report={report} draft={draft}/>}
    {!signedIn&&<div className="saved-offer-feedback"><p className="customer-privacy">Pro uložení v účtu se přihlaste. Návrh můžete stáhnout i bez přihlášení.</p></div>}
   </div>
+  {signedIn&&<section className="customer-word-review" aria-labelledby={reviewHeading}>
+   <div><h3 id={reviewHeading}>Než předáte pracovní Word</h3>
+    <p>{progress
+     ? progress.marked===progress.total
+      ? 'Všechny kroky v tomto seznamu jsou zaškrtnuté.'
+      : `${progress.marked} z ${progress.total} kroků je zaškrtnuto.`
+     : 'Počet kroků nelze spolehlivě určit.'}
+     {' '}Zaškrtnutí nepotvrzuje správnost ani připravenost k podání.</p>
+    {sourceOutstanding&&<p><strong>Zkontrolujte podklady.</strong> Snímek má mezery nebo neobsahuje přehled souborů. Aktuální znění ověřte v originálu zadání.</p>}
+   </div>
+   {view!=='checklist'&&<button type="button" className="secondary" onClick={openChecklist}>Projít kroky</button>}
+  </section>}
   <footer className="customer-dialog-actions">
    <OfferDocxDownload draft={draft} reference={report.reference} sourceReport={signedIn?report:undefined}/>
    <button type="button" className="secondary" onClick={downloadDraft} disabled={!draft.trim()}><Download size={17}/> Stáhnout návrh</button>
