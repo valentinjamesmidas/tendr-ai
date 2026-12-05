@@ -257,19 +257,19 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
     <label>Text nabídky<textarea ref={bodyInput} value={data.body} required rows={8} maxLength={manualOfferFieldLimits.body} disabled={busy}
      placeholder="Popište nabízené plnění, cenu nebo další body podle aktuálního zadání."
      onChange={event=>update('body',event.target.value)}/></label>
-    <div className="manual-offer-actions manual-offer-copy">
-     <button className="secondary" type="button" disabled={!data.body.trim()||busy} aria-disabled={copyState==='pending'||undefined} onClick={()=>void copyBody()}><Copy size={17} aria-hidden="true"/> Zkopírovat jen text nabídky</button>
-     {copyState==='manual'&&<button className="secondary" type="button" disabled={busy} onClick={selectBody}>Označit text pro ruční kopírování</button>}
-     <p>Jen obsah pole „Text nabídky“. Zkontrolujte ho podle zadání a vložte do příslušného pole oficiálního formuláře. Kopírování nic nepodává. Schránka obsahuje text z okamžiku kopírování, další úpravy ji nemění. Text v ní může být dostupný i jiným aplikacím.</p>
-     <p role="status">{copyState==='copied'?'Text nabídky je ve schránce.':copyState==='manual'?'Prohlížeč schránku nezpřístupnil. Označte text a zkopírujte ho klávesami Ctrl+C nebo ⌘C, na telefonu v nabídce výběru.':''}</p>
-    </div>
-    <div className="manual-offer-actions">
+    <div className="manual-offer-actions manual-offer-word">
      {prepared
       ? <a ref={download} className="primary" href={prepared} download={filename}><Download size={17} aria-hidden="true"/> Stáhnout pracovní návrh ve Wordu</a>
       : <button className="primary" type="submit" disabled={!valid||busy}><Download size={17} aria-hidden="true"/> {status==='busy'?'Připravuji Word…':'Připravit Word ke stažení'}</button>}
      <p role="status">{prepared?'Word je připravený. Po stažení ověřte soubor ve Stažených souborech.':hasDraft?'Pracovní text v této stránce není uložený.':''}</p>
     </div>
     {status==='error'&&<p role="alert" className="error">Word se nepodařilo vytvořit. Zkuste to znovu.</p>}
+    <div className="manual-offer-actions manual-offer-copy">
+     <button className="secondary" type="button" disabled={!data.body.trim()||busy} aria-disabled={copyState==='pending'||undefined} onClick={()=>void copyBody()}><Copy size={17} aria-hidden="true"/> Zkopírovat jen text nabídky</button>
+     {copyState==='manual'&&<button className="secondary" type="button" disabled={busy} onClick={selectBody}>Označit text pro ruční kopírování</button>}
+     <p>Jen obsah pole „Text nabídky“. Zkontrolujte ho podle zadání a vložte do příslušného pole oficiálního formuláře. Kopírování nic nepodává. Schránka obsahuje text z okamžiku kopírování, další úpravy ji nemění. Text v ní může být dostupný i jiným aplikacím.</p>
+     <p role="status">{copyState==='copied'?'Text nabídky je ve schránce.':copyState==='manual'?'Prohlížeč schránku nezpřístupnil. Označte text a zkopírujte ho klávesami Ctrl+C nebo ⌘C, na telefonu v nabídce výběru.':''}</p>
+    </div>
    </form>
   </div>
  </dialog>;
@@ -277,11 +277,10 @@ function ManualOfferDraft({onClose}:{onClose:()=>void}) {
 
 export function ManualOfferEntry({startRef}:{startRef?:Ref<HTMLButtonElement>}={}) {
  const [open,setOpen]=useState(false);
- const heading=useId();
- return <section className="saas-card saas-manual-entry" aria-labelledby={heading}>
-  <h2 id={heading}>Máte zakázku mimo NEN?</h2>
-  <p>Pro E-ZAK a jiné profily můžete sepsat vlastní návrh bez analýzy a bez kreditu. Návrh můžete stáhnout ve Wordu nebo uložit do souboru JSON pro pozdější úpravy. Do účtu se neukládá.</p>
-  <button ref={startRef} className="secondary" type="button" onClick={()=>setOpen(true)}><FileText size={17} aria-hidden="true"/> Začít ruční nabídku</button>
+ const help=useId();
+ return <div className="saas-manual-entry">
+  <button ref={startRef} className="secondary" type="button" aria-haspopup="dialog" aria-describedby={help} onClick={()=>setOpen(true)}><FileText size={17} aria-hidden="true"/> Začít ruční nabídku</button>
+  <p id={help}>Pro E-ZAK i jiné profily. Bez analýzy a bez kreditu.</p>
   {open&&<ManualOfferDraft onClose={()=>setOpen(false)}/>}
- </section>;
+ </div>;
 }
