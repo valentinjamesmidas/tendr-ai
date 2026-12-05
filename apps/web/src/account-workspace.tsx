@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Link,useLocation} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {ArrowDownToLine,ArrowRight,ArrowUpRight,Clock3,Coins,FileText,FolderOpen,Layers3,LayoutDashboard,Plus,Search,ShieldCheck,UserRound} from 'lucide-react';
 import {savedOfferListSchema,savedOfferSchema,maxSavedOffers,type CustomerAccount,type NenAnalysis,type SavedOffer,type SavedOfferSummary} from '@tendr/schemas';
@@ -7,12 +7,7 @@ import {NenIntake} from './nen-analysis';
 import {ManualOfferEntry} from './manual-offer-draft';
 import {parseNenInput} from './nen-reference';
 import {privacyPath} from './privacy';
-import {publicOfferExamplePath,workspacePaths} from './workspace-route';
-import './account-workspace.css';
-
-export {workspacePaths} from './workspace-route';
-export type WorkspaceView = keyof typeof workspacePaths;
-export const workspaceOffersKey = ['workspace-offers'] as const;
+import {publicOfferExamplePath,workspaceOffersKey,workspacePaths,type WorkspaceView} from './workspace-route';
 const offersPath = '/api/customer-offers';
 const offerDate = new Intl.DateTimeFormat('cs-CZ',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Prague'});
 const formatCount = new Intl.NumberFormat('cs-CZ');
@@ -43,29 +38,6 @@ async function request(path:string,signal:AbortSignal){
  return value;
 }
 const isExpired=(error:unknown)=>error instanceof WorkspaceRequestError&&error.status===401;
-
-export function WorkspaceGate({loading,failed,onSignIn,onRetry}:{loading:boolean;failed:boolean;onSignIn:()=>void;onRetry:()=>void}){
- const {pathname}=useLocation();
- const startingOffer=pathname.toLowerCase().replace(/\/$/,'')===workspacePaths.newOffer;
- return <main className="saas-gate" id="obsah" tabIndex={-1}>
-  <Link className="saas-brand" to="/" aria-label="tendr.ai úvod"><span><Layers3 size={20} aria-hidden="true"/></span>tendr.ai</Link>
-  <div className="saas-card saas-gate-card"><p className="saas-kicker">SOUKROMÝ PRACOVNÍ PROSTOR</p><h1>Pracovní prostor</h1>
-   {loading?<p role="status">Ověřujeme přihlášení…</p>:failed?<><p role="alert">Přihlášení se teď nepodařilo ověřit. Vaše nabídky jsme nezobrazili.</p><button className="secondary" onClick={onRetry}>Zkusit znovu</button></>:<>
-    {startingOffer?<>
-     <p>Přihlaste se nebo si vytvořte účet a zvolte způsob přípravy.</p>
-     <ul aria-label="Způsoby přípravy nabídky">
-      <li><strong>Zakázka z NEN:</strong> AI pomůže připravit návrh z dostupných podkladů. Analýza využívá kredity.</li>
-      <li><strong>Ruční nabídka pro E-ZAK a jiné profily:</strong> Začnete vlastním textem bez kreditu. Do účtu se neukládá. Word nebo zálohu JSON stáhnete ručně.</li>
-     </ul>
-     <p>Text ani údaje z veřejné ukázky se nepřenášejí. Kontrolu a podání zajišťujete vy.</p>
-    </>:<p>Přihlaste se, abyste mohli pokračovat v uložených nabídkách nebo připravit novou.</p>}
-    <button className="primary" onClick={onSignIn}>Přihlásit se <ArrowRight size={17} aria-hidden="true"/></button>
-    {startingOffer&&<Link className="saas-text-link saas-demo-back" to={publicOfferExamplePath}>Zpět k veřejné ukázce <ArrowRight size={15} aria-hidden="true"/></Link>}
-   </>}
-  </div>
-  <Link className="saas-gate-privacy" to={privacyPath}>Ochrana osobních údajů</Link>
- </main>;
-}
 
 export function AccountWorkspace({view,customer,onOpenOffer,onCreateOffer,onOpenAccount,onReauthenticate,onBuyCredit,onAnalysisFinished}:{
  view:WorkspaceView;customer:CustomerAccount;onOpenOffer:(saved:SavedOffer)=>void;onCreateOffer:(report:NenAnalysis)=>void;
