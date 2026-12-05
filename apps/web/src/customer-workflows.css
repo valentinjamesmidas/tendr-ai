@@ -174,3 +174,10 @@
 .customer-word-profile-link { display:inline-flex; gap:5px; align-items:center; min-height:44px; margin-block:2px -5px; color:var(--bid-blue-dark,#174481); text-decoration:underline; text-underline-offset:3px; font-size:13px; font-weight:700; }
 .customer-word-profile-link svg { flex:none; }
 .customer-word-profile-link:focus-visible { outline:2px solid var(--bid-blue-dark,#174481); outline-offset:3px; border-radius:3px; }
+
+.customer-source-coverage h3,.customer-word-review h3{scroll-margin-block-start:5px}
+.customer-source-coverage h3:focus-visible,.customer-word-review h3:focus-visible{
+ outline:2px solid var(--bid-blue-dark,#174481);outline-offset:3px;border-radius:3px
+}
+.customer-source-jump.secondary{min-height:44px;margin-block:7px 2px;max-width:100%;text-align:left;white-space:normal}
+.customer-source-coverage summary{min-height:44px;align-content:center;cursor:pointer}

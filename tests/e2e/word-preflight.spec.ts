@@ -37,6 +37,35 @@ for(const width of [320,390,1440])test(`keeps Word usable and checklist honest a
  const card=editor.getByRole('region',{name:'Než předáte pracovní Word'});
  await expect(card).toContainText('1 z 4 kroků je zaškrtnuto.');
  await expect(card).toContainText('Zkontrolujte podklady.');
+ const source=editor.getByRole('region',{name:'Rozsah převzatých podkladů'});
+ const srcHeading=source.getByRole('heading');
+ const reviewHeading=card.getByRole('heading',{name:'Než předáte pracovní Word'});
+ const jump=card.getByRole('button',{name:'Zobrazit mezery v podkladech'});
+ const back=source.getByRole('button',{name:'Zpět ke kontrole před Wordem'});
+ const visibleInScroll=async(target:typeof srcHeading)=>{
+  await expect(target).toBeFocused();
+  await expect.poll(()=>target.evaluate(node=>{
+   const scroller=node.closest('.customer-editor-scroll');
+   if(!scroller)return false;
+   const box=node.getBoundingClientRect(),clip=scroller.getBoundingClientRect();
+   return box.top>=clip.top&&box.bottom<=clip.bottom;
+  })).toBe(true);
+ };
+ const draft=editor.getByRole('textbox',{name:'Upravit návrh nabídky'});
+ const original=await draft.inputValue();
+ const expectNoMutation=async()=>{await expect(draft).toHaveValue(original);expect(writes).toEqual([]);};
+ await expect(source.locator('details')).not.toHaveAttribute('open','');
+ await expect(jump).toHaveAttribute('aria-controls', (await srcHeading.getAttribute('id'))!);
+ expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+ await jump.press('Enter');
+ await visibleInScroll(srcHeading);
+ await expect(source.getByText('Nedočtená strana 2')).toBeVisible();
+ await expect(source.getByText('Zkontrolujte vysvětlení č. 2.')).toBeVisible();
+ await expect(back).toHaveAttribute('aria-controls', (await reviewHeading.getAttribute('id'))!);
+ expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+ await back.press('Enter');
+ await visibleInScroll(reviewHeading);
+ await expectNoMutation();
  const action=card.getByRole('button',{name:'Projít kroky'});
  await action.focus();
  expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -67,4 +96,42 @@ for(const width of [320,390,1440])test(`keeps Word usable and checklist honest a
  expect(await editor.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  expect(writes).toEqual([]);
+});
+
+test('source jump handles no inventory and is hidden when no recorded issue exists', async ({page})=>{
+ await page.setViewportSize({width:320,height:568});
+ let mode:'missing'|'read'='missing';
+ const calls:string[]=[];
+ await page.route('**/api/**',route=>{
+  const k=new URL(route.request().url()).pathname;
+  if(route.request().method()!=='GET'){calls.push('WRITE '+k);return route.abort();}
+  const report={...offer.report,files:mode==='missing'?[]:[{id:'read-2',name:'Výzva.pdf',status:'read',notes:[]}],gaps:[]};
+  const item={...offer,report};
+  if(k==='/api/account')return route.fulfill({json:{customer:account}});
+  if(k==='/api/customer-offers')return route.fulfill({json:{offers:[item]}});
+  if(k==='/api/customer-offers/'+offer.id)return route.fulfill({json:item});
+  calls.push(k);return route.abort();
+ });
+ async function open(){
+  await page.goto('/app/nabidky');
+  await page.getByRole('button',{name:'Otevřít '+title}).press('Enter');
+  return page.getByRole('dialog',{name:'Pracovní nabídka'});
+ }
+ let dialog=await open();
+ let source=dialog.getByRole('region',{name:'Rozsah převzatých podkladů'});
+ let review=dialog.getByRole('region',{name:'Než předáte pracovní Word'});
+ await expect(source.locator('details')).toHaveCount(0);
+ await review.getByRole('button',{name:'Zobrazit mezery v podkladech'}).press('Enter');
+ await expect(source.getByRole('heading')).toBeFocused();
+ await expect(source).toContainText('Snímek neobsahuje přehled souborů.');
+ await source.getByRole('button',{name:'Zpět ke kontrole před Wordem'}).press('Enter');
+ await expect(review.getByRole('heading')).toBeFocused();
+ mode='read';
+ dialog=await open();
+ source=dialog.getByRole('region',{name:'Rozsah převzatých podkladů'});
+ review=dialog.getByRole('region',{name:'Než předáte pracovní Word'});
+ await expect(source).toContainText('Úplnost ani aktuální verzi zadání tento snímek nepotvrzuje.');
+ await expect(source.getByRole('button',{name:'Zpět ke kontrole před Wordem'})).toHaveCount(0);
+ await expect(review.getByRole('button',{name:'Zobrazit mezery v podkladech'})).toHaveCount(0);
+ expect(calls).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState,type RefObject} from 'react';
 import {ArrowRight,ArrowUpRight,ClipboardCheck,Download,FileText,Mail,Save} from 'lucide-react';
 import {maxSavedOfferDraftLength,savedOfferSchema,type NenAnalysis,type SavedOffer} from '@tendr/schemas';
 import {WorkspaceDialog} from './customer-dialog';
@@ -28,16 +28,18 @@ function makeBidDraft(report:NenAnalysis) {
  ].join('\n\n');
 }
 
-function OfferSourceCoverage({report}:{report:NenAnalysis}) {
- const heading=useId();
+function OfferSourceCoverage({report,heading,headingRef,detailsRef,onReturn,returnTarget}:{
+ report:NenAnalysis; heading:string; headingRef:RefObject<HTMLHeadingElement|null>;
+ detailsRef:RefObject<HTMLDetailsElement|null>; onReturn?:()=>void; returnTarget:string;
+}) {
  const incomplete=report.files.filter(file=>file.status!=='read');
  const hasDetails=Boolean(incomplete.length||report.gaps.length||report.rejectedFindings);
- return <section className="customer-intro" aria-labelledby={heading} style={{overflowWrap:'anywhere'}}>
-  <h3 id={heading}>Rozsah převzatých podkladů</h3>
+ return <section className="customer-intro customer-source-coverage" aria-labelledby={heading} style={{overflowWrap:'anywhere'}}>
+  <h3 id={heading} ref={headingRef} tabIndex={-1}>Rozsah převzatých podkladů</h3>
   <p className="customer-privacy">Snímek analýzy: <time dateTime={report.checkedAt}>{offerDate.format(new Date(report.checkedAt))}</time></p>
   <p>{hasDetails?'Ve snímku zůstaly mezery k ruční kontrole.':report.files.length?'Ve snímku nejsou zaznamenané mezery.':'Snímek neobsahuje přehled souborů.'} Úplnost ani aktuální verzi zadání tento snímek nepotvrzuje.</p>
   {!report.findings.length&&<p>Z dostupného rozsahu se nepodařilo doložit žádný bod. To neznamená, že zakázka nemá požadavky ani povinné přílohy.</p>}
-  {hasDetails&&<details>
+  {hasDetails&&<details ref={detailsRef}>
    <summary>Co ověřit v podkladech</summary>
    <ul>
     {incomplete.map((file,index)=><li key={index}><strong>{file.status==='partial'?'Částečně zpracováno':'Nezpracováno'}: {file.name}</strong>{file.notes.length>0&&<p>{file.notes.join(' ')}</p>}</li>)}
@@ -45,6 +47,7 @@ function OfferSourceCoverage({report}:{report:NenAnalysis}) {
     {report.rejectedFindings>0&&<li>Některá zjištění neměla ověřitelný podklad a nejsou v přehledu.</li>}
    </ul>
   </details>}
+  {onReturn&&<button type="button" className="secondary customer-source-jump" aria-controls={returnTarget} onClick={onReturn}>Zpět ke kontrole před Wordem</button>}
  </section>;
 }
 
@@ -92,6 +95,18 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
  const profileSnapshot=wordProfileSnapshot(report);
  const nenUrl=`https://nen.nipez.cz/verejne-zakazky/detail-zakazky/${report.reference.replaceAll('/','-')}`;
  const reviewHeading=useId();
+ const sourceHeading=useId();
+ const reviewRef=useRef<HTMLHeadingElement>(null);
+ const sourceRef=useRef<HTMLHeadingElement>(null);
+ const sourceDetails=useRef<HTMLDetailsElement>(null);
+ function focusSection(element:HTMLHeadingElement|null){
+  element?.focus({preventScroll:true});
+  element?.scrollIntoView({block:'start',behavior:'instant'});
+ }
+ function openSources(){
+  if(sourceDetails.current)sourceDetails.current.open=true;
+  focusSection(sourceRef.current);
+ }
  const listHeading=useRef<HTMLHeadingElement>(null);
  const focusChecklist=useRef(false);
  useEffect(()=>{
@@ -143,7 +158,7 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
   <div className="customer-dialog-body">
    <div className="customer-offer-title"><span className="customer-dialog-icon"><FileText size={23}/></span><div><h3>{report.title}</h3><a href={nenUrl} target="_blank" rel="noreferrer">{report.reference} v NEN <ArrowUpRight size={14}/></a></div></div>
    <p className="customer-intro">Doplňte údaje firmy a cenu plnění. Před podáním ověřte požadavky a použijte formuláře zadavatele.</p>
-   {signedIn&&<OfferSourceCoverage report={report}/>}
+   {signedIn&&<OfferSourceCoverage report={report} heading={sourceHeading} headingRef={sourceRef} detailsRef={sourceDetails} returnTarget={reviewHeading} onReturn={sourceOutstanding?()=>focusSection(reviewRef.current):undefined}/>}
    <div className="customer-view-buttons" role="group" aria-label="Zobrazení nabídky">
     <button type="button" aria-pressed={view==='draft'} onClick={()=>setView('draft')}><FileText size={16}/> Návrh nabídky</button>
     <button type="button" aria-pressed={view==='checklist'} onClick={()=>setView('checklist')}><ClipboardCheck size={16}/> Kontrolní seznam {progress&&<span>{progress.marked}/{progress.total}</span>}</button>
@@ -165,14 +180,17 @@ export function LiveOfferDialog({ report, open, onClose, onOrder, signedIn, save
    {!signedIn&&<div className="saved-offer-feedback"><p className="customer-privacy">Pro uložení v účtu se přihlaste. Návrh můžete stáhnout i bez přihlášení.</p></div>}
   </div>
   {signedIn&&<section className="customer-word-review" aria-labelledby={reviewHeading}>
-   <div><h3 id={reviewHeading}>Než předáte pracovní Word</h3>
+   <div><h3 id={reviewHeading} ref={reviewRef} tabIndex={-1}>Než předáte pracovní Word</h3>
     <p>{progress
      ? progress.marked===progress.total
       ? 'Všechny kroky v tomto seznamu jsou zaškrtnuté.'
       : `${progress.marked} z ${progress.total} kroků je zaškrtnuto.`
      : 'Počet kroků nelze spolehlivě určit.'}
      {' '}Zaškrtnutí nepotvrzuje správnost ani připravenost k podání.</p>
-    {sourceOutstanding&&<p><strong>Zkontrolujte podklady.</strong> Snímek má mezery nebo neobsahuje přehled souborů. Aktuální znění ověřte v originálu zadání.</p>}
+    {sourceOutstanding&&<>
+     <p><strong>Zkontrolujte podklady.</strong> Snímek má mezery nebo neobsahuje přehled souborů. Aktuální znění ověřte v originálu zadání.</p>
+     <button type="button" className="secondary customer-source-jump" aria-controls={sourceHeading} onClick={openSources}>Zobrazit mezery v podkladech</button>
+    </>}
     <div className="customer-word-profile">
      <p><strong>Údaje NEN ze snímku</strong> · <time dateTime={report.checkedAt}>{profileSnapshot.snapshotLabel}</time></p>
      {profileSnapshot.status||profileSnapshot.deadline?<dl>
