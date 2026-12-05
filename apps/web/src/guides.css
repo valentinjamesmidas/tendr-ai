@@ -134,3 +134,12 @@
 .ezak-revision input { margin:.25em 0 0; }
 .ezak-revision input:focus-visible { outline:2px solid var(--bid-blue-dark); outline-offset:3px; }
 .ezak-revision [role="status"]:empty { margin:0; }
+
+#cast-zkouska .guide-decision-check select { text-overflow:ellipsis; }
+#cast-zkouska .guide-decision fieldset { margin-top:14px; }
+.guide-lot-packet { display:flex; align-items:center; gap:9px; min-height:46px; padding:7px 10px; border:1px solid var(--bid-line); border-radius:8px; overflow-wrap:anywhere; cursor:pointer; }
+.guide-lot-packet input { flex:none; width:17px; height:17px; margin:0; accent-color:var(--bid-blue-dark); }
+.guide-lot-packet:has(input:checked) { background:var(--bid-soft); border-color:var(--bid-blue-dark); }
+.guide-lot-packet:focus-within { outline:2px solid var(--bid-blue-dark); outline-offset:2px; }
+#cast-predani .guide-template-button { white-space:normal; text-align:left; }
+#cast-predani .guide-template-button svg { flex:none; }
