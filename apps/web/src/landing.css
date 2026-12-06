@@ -219,3 +219,5 @@ body .nen-intake .reference-field .primary { min-height:48px; padding-inline:14p
 .offer-quote-example { display:inline-flex; align-items:center; gap:7px; min-height:44px; margin-top:7px; color:#e4edfc; text-decoration:underline; text-underline-offset:3px; }
 .offer-quote-example svg { flex:none; }
 .offer-quote-example:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+
+.offer-pricing h2:focus-visible { outline:2px solid #fff; outline-offset:3px; border-radius:3px; }

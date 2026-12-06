@@ -2,7 +2,7 @@ import {
   ArrowRight, ArrowUpRight, Check, ClipboardCheck, FilePenLine, FileText,
   HeartPulse, ListChecks, TriangleAlert,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { analysisCreditPriceMinor, type NenAnalysis } from '@tendr/schemas';
 import { NenIntake } from './nen-analysis';
@@ -65,7 +65,11 @@ export function Landing({
   onCreateOffer, onSelectOffer, onOpenAnalysisExample, exampleReport, exampleError,
   onCloseExample, onOpenExample, onOpenAccount, onBuyCredit, onAnalysisFinished,
 }: LandingProps) {
-  const { hash } = useLocation();
+  const { hash, key: navigationKey } = useLocation();
+  const quoteHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (hash === '#pricing') quoteHeading.current?.focus({preventScroll:true});
+  }, [hash, navigationKey]);
   const [quoteReference, setQuoteReference] = useState('');
   const [quoteError, setQuoteError] = useState(false);
   function requestQuote(event: FormEvent<HTMLFormElement>) {
@@ -126,7 +130,7 @@ export function Landing({
 
     <section className="offer-pricing" id="pricing" aria-labelledby="offer-pricing-title">
       <div className="site-width offer-pricing-inner">
-        <div><h2 id="offer-pricing-title">Příprava nabídky s asistencí</h2>
+        <div><h2 id="offer-pricing-title" ref={quoteHeading} tabIndex={-1}>Příprava nabídky s asistencí</h2>
           <p>Rozsah a termín přípravy potvrdíme po domluvě. Formulář nezahajuje online platbu.</p>
         </div>
         <div className="price-action">
