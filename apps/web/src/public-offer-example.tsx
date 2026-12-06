@@ -11,6 +11,14 @@ const exampleName='Software pro řízení rizik';
 const exampleStatus='Historická ukázka, není určena k podání';
 const exampleTitle='Ukázková pracovní nabídka: Software pro řízení rizik | tendr.ai';
 const exampleFilename='ukazkova-pracovni-nabidka-P26V00002347.docx';
+const exportMessages={
+ initial:'',
+ preparing:'Připravuji Word z aktuálního textu.',
+ requested:'Stažení ukázky bylo vyžádáno.',
+ updated:'Text se změnil. Stáhněte Word znovu, aby odpovídal aktuální verzi.',
+ interrupted:'Text se při přípravě změnil. Word nebyl stažen; zkuste to znovu.',
+} as const;
+type ExportStatus=keyof typeof exportMessages;
 const sourcesById=new Map<string,(typeof publicOfferSources)[number]>(publicOfferSources.map(x=>[x.id,x]));
 
 function documentText(edited:string[]) {
@@ -30,13 +38,16 @@ export default function PublicOfferExamplePage() {
  const [edited,setEdited]=useState<string[]>(()=>publicOfferDraft.map(section=>section.text));
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
- const [downloadRequested,setDownloadRequested]=useState(false);
+ const [exportStatus,setExportStatus]=useState<ExportStatus>('initial');
+ const exportInFlight=useRef(false);
+ const draftRevision=useRef(0);
+ const requestedBefore=useRef(false);
  const firstField=useRef<HTMLTextAreaElement>(null);
  useEffect(()=>{
   const previousTitle=document.title;
   document.title=exampleTitle;
   window.scrollTo(0,0);
-  return ()=>{document.title=previousTitle;};
+  return ()=>{draftRevision.current+=1;document.title=previousTitle;};
  },[]);
 
  function startEditing(event:MouseEvent<HTMLAnchorElement>){
@@ -50,21 +61,38 @@ export default function PublicOfferExamplePage() {
   });
  }
 
- async function download() {
+ function updateDraft(next:string[]){
+  if(next.every((value,index)=>value===edited[index]))return;
+  draftRevision.current+=1;
+  setEdited(next);
   setError('');
+  setExportStatus(exportInFlight.current?'interrupted':requestedBefore.current?'updated':'initial');
+ }
+
+ async function download() {
+  if(exportInFlight.current)return;
+  exportInFlight.current=true;
+  const revision=draftRevision.current;
+  setError('');
+  setExportStatus('preparing');
   setBusy(true);
   try {
    const blob=await makeOfferDocx(documentText(edited));
+   if(revision!==draftRevision.current)return;
    const url=URL.createObjectURL(blob);
    const link=document.createElement('a');
    link.href=url;
    link.download=exampleFilename;
-   link.click();
-   setDownloadRequested(true);
    setTimeout(()=>URL.revokeObjectURL(url),1200);
+   link.click();
+   requestedBefore.current=true;
+   setExportStatus('requested');
   } catch {
-   setError('Word se nepodařilo vytvořit. Zkuste stažení znovu.');
-  } finally {setBusy(false);}
+   if(revision===draftRevision.current){
+    setExportStatus('initial');
+    setError('Word se nepodařilo vytvořit. Zkuste stažení znovu.');
+   }
+  } finally {exportInFlight.current=false;setBusy(false);}
  }
 
  return <div className="public-offer-example">
@@ -98,16 +126,16 @@ export default function PublicOfferExamplePage() {
      {publicOfferDraft.map((section,index)=><div key={section.id} className="example-editor-section">
       <label htmlFor={`sample-${section.id}`}>{section.title}</label>
       <textarea id={`sample-${section.id}`} ref={index===0?firstField:undefined} value={edited[index]} maxLength={5000} rows={4} onChange={event=>{
-       const next=event.target.value;setEdited(values=>values.map((value,i)=>index===i?next:value));
+       const next=event.target.value;updateDraft(edited.map((value,i)=>index===i?next:value));
       }}/>
       {index===0&&<>
        <div className="example-actions example-edit-actions">
         <button type="button" className="primary" disabled={busy} onClick={()=>void download()}><Download size={17} aria-hidden="true"/> {busy?'Připravuji Word…':'Stáhnout ukázku ve Wordu (.docx)'}</button>
         <p className="example-download-note">Word obsahuje aktuální text všech polí.</p>
        </div>
+       <p role="status" className="example-export-status">{exportMessages[exportStatus]}</p>
        {error&&<p role="alert" className="error">{error}</p>}
-       {downloadRequested&&!error&&<aside aria-label="Co dál po stažení ukázky">
-        <p role="status">Stažení ukázky bylo vyžádáno.</p>
+       {exportStatus==='requested'&&<aside aria-label="Co dál po stažení ukázky">
         <p>Stažený Word je jen historická ukázka. Vlastní nabídku začnete po přihlášení s prázdným zadáním; text z ukázky se nepřenese.</p>
         <div className="example-actions example-edit-actions">
          <Link className="secondary" to={workspacePaths.newOffer}>Začít s vlastní zakázkou <ArrowRight size={17} aria-hidden="true"/></Link>
@@ -118,7 +146,7 @@ export default function PublicOfferExamplePage() {
       </>}
      </div>)}
      <div className="example-actions example-edit-actions">
-      <button type="button" className="secondary" disabled={busy} onClick={()=>{setEdited(publicOfferDraft.map(section=>section.text));setError('');setDownloadRequested(false);}}>Obnovit výchozí text</button>
+      <button type="button" className="secondary" disabled={busy} onClick={()=>updateDraft(publicOfferDraft.map(section=>section.text))}>Obnovit výchozí text</button>
      </div>
     </div>
    </section>

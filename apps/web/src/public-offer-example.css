@@ -28,6 +28,8 @@
 .example-editor-section textarea:focus-visible { outline:2px solid var(--bid-blue); outline-offset:2px; }
 .example-edit-actions { margin-top:0; }
 .example-download-note { color:var(--bid-quiet); font-size:.875rem; }
+.example-export-status { color:var(--bid-blue-dark); font-size:.875rem; font-weight:650; }
+.example-export-status:empty { position:absolute; }
 .example-editor .error { margin-top:8px; }
 .example-requirements { list-style:none; margin:18px 0 0; padding:0; border-top:1px solid var(--bid-line); }
 .example-requirements li { display:grid; grid-template-columns:37px minmax(0,1fr) minmax(0,1.35fr); gap:8px 14px; padding:17px 0; border-bottom:1px solid var(--bid-line); }
