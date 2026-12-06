@@ -64,3 +64,53 @@ test('exposes all hub actions on a 360-pixel viewport without horizontal scrolli
  await expect(page.getByRole('heading',{name:'Mapa příloh',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
 });
+
+test('offers one own draft and one guest Word choice before the archival analysis',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ const api:string[]=[];
+ await page.route('**/api/**',route=>{
+  const request=route.request(), path=new URL(request.url()).pathname;
+  api.push(request.method()+' '+path);
+  return request.method()==='GET'&&path==='/api/account'
+   ?route.fulfill({json:{customer:null}}):route.abort();
+ });
+ await page.goto('/nastroje');
+ const first=page.getByRole('group',{name:'Jak začít s nabídkou'});
+ const own=first.getByRole('link',{name:'Začít vlastní nabídku',exact:true});
+ const guest=first.getByRole('link',{name:'Prohlédnout ukázkovou pracovní nabídku',exact:true});
+ const data=await page.evaluate(()=>({local:Object.entries(localStorage),session:Object.entries(sessionStorage)}));
+ await expect(first.getByRole('link')).toHaveCount(2);
+ await expect(own).toHaveAttribute('href','/app/nova');
+ await expect(own).toHaveAccessibleDescription(/Ruční příprava je bez kreditu/);
+ await expect(guest).toHaveAttribute('href','/ukazka-nabidky');
+ await expect(guest).toHaveAccessibleDescription(/Bez účtu.+pracovní Word/);
+ for(const link of [own,guest]){
+  const box=await link.boundingBox();
+  expect(box&&box.height>=44&&box.y+box.height<=780).toBe(true);
+ }
+ const steps=page.getByRole('list',{name:'Kroky při přípravě nabídky'});
+ await expect(steps.getByRole('link').last()).toHaveAttribute('href','/#ukazky');
+ await expect(steps).toContainText('Analýza pomáhá s přípravou');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+ await own.press('Enter');
+ await expect(page).toHaveURL(/\/app\/nova$/u);
+ await expect(page.getByRole('heading',{name:'Pracovní prostor',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Přihlásit se',exact:true})).toBeVisible();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.goto('/nastroje');
+ await guest.press('Enter');
+ await expect(page).toHaveURL(/\/ukazka-nabidky$/u);
+ await expect(page.getByRole('heading',{name:'Ukázková pracovní nabídka',exact:true})).toBeVisible();
+ const start=page.getByRole('link',{name:'Začít upravovat ukázku',exact:true});
+ await start.press('Enter');
+ const field=page.locator('#pracovni-text textarea').first();
+ await expect(field).toBeFocused();
+ await field.fill('TEST NÁSTROJE: host si upravil pracovní text.');
+ const download=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Stáhnout ukázku ve Wordu (.docx)',exact:true}).click();
+ const saved=await download;
+ expect(saved.suggestedFilename()).toBe('ukazkova-pracovni-nabidka-P26V00002347.docx');
+ expect((await readFile(await saved.path())).subarray(0,2).toString('ascii')).toBe('PK');
+ expect(api.every(x=>x==='GET /api/account')).toBe(true);
+ expect(await page.evaluate(()=>({local:Object.entries(localStorage),session:Object.entries(sessionStorage)}))).toEqual(data);
+});
