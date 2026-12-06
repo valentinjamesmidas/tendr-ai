@@ -58,7 +58,7 @@ for(const viewport of [{width:320,height:568},{width:1440,height:900}])test(`pub
   expect(xml).toContain('<w:body>');
  }finally{await parts.close();}
  await expect(handoff).toBeVisible();
- await expect(handoff.getByRole('status')).toHaveText('Stažení ukázky bylo vyžádáno.');
+ await expect(page.getByRole('status')).toHaveText('Stažení ukázky bylo vyžádáno.');
  await expect(handoff.getByText('text z ukázky se nepřenese.',{exact:false})).toBeVisible();
  await expect(handoff.getByRole('link',{name:'Ceník a asistence'})).toHaveAttribute('href','/cenik');
  await expect(handoff.getByText('bez platby při odeslání.',{exact:false})).toBeVisible();
