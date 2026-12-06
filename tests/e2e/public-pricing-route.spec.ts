@@ -53,8 +53,14 @@ for(const width of [320,390,1251,1440]){
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/#pricing$/);
   const quote=page.locator('#pricing');
-  await expect(quote.getByRole('heading',{name:'Příprava nabídky s asistencí'})).toBeInViewport();
-  await expect(quote.getByLabel('Číslo NEN nebo odkaz pro poptávku')).toHaveValue('');
+  const heading=quote.getByRole('heading',{name:'Příprava nabídky s asistencí'});
+  const reference=quote.getByRole('textbox',{name:'Číslo NEN nebo odkaz pro poptávku'});
+  await expect(heading).toBeInViewport();
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(reference).toBeFocused();
+  await expect(reference).toHaveValue('');
+  await expect(reference).toHaveAccessibleDescription(/Teď poptávku ještě neodesíláte/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await storage()).toEqual(saved);
   expect(mutations).toEqual([]);
