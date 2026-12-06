@@ -33,6 +33,13 @@ export const ezakGuide:Guide={
    ],
   },
   {
+   id:'ezak-mena-jednotka',title:'Vyměňte krycí list a zkontrolujte měnu i jednotku',
+   paragraphs:[
+    'V archivované zakázce SPCSS P19V00000059 byl v původním krycím listu údaj v Kč bez DPH. Zadávací dokumentace ale už od začátku požadovala EUR bez DPH za jednu jednotku. Vysvětlení z 24. 4. 2019 nahradilo celý krycí list č. 2. Profil pak uváděl lhůtu 3. 5. 2019 v 10:00. Zakázka je zadaná a nelze do ní podávat nabídky.',
+    'Převezměte nový originál. Nenechte jen přepsat symbol Kč na EUR: kontrolujte i to, zda jde o cenu za jednu jednotku, nebo za objednaný objem. V tomto případu měl kalkulant potvrdit shodnou jednotkovou cenu v novém krycím listu a návrhu rámcové dohody. Platební podmínky řešily přepočet na Kč zvlášť, nikoli jako měnu hodnocení.',
+   ],
+  },
+  {
    id:'ezak-stres',title:'Co když jedna nová příloha nejde otevřít?',
    paragraphs:[
     'V modelové situaci máte novou smlouvu, ale nová cenová příloha se neotevře. Neznamená to, že je nečitelná i na profilu. Zapište, co se nepodařilo otevřít, kdo se k originálu vrátí a kdy. Rozpracujte nezasažené části, ale cenu zatím neschvalujte.',

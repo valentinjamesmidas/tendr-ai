@@ -155,6 +155,20 @@ export default function GuidesPage() {
      {item.id==='vyvoj-predani' && <DevelopmentWorksheet/>}
      {item.id==='cast-zkouska' && <LotPacketExercise/>}
      {item.id==='cast-predani' && <LotPacketWorksheet/>}
+     {item.id==='ezak-mena-jednotka' && <div className="guide-worksheet">
+      <ul>
+       <li><a href="https://mfcr.ezak.cz/contract_display_3092.html">Archiv E-ZAK P19V00000059</a></li>
+       <li><a href="https://mfcr.ezak.cz/document_23841/2fa6a72a5469e86fdaff9453fca8cc4b-spcss_zd-komplet_0019_190329_signed-pdf#page=9">Původní zadávací dokumentace, § 6.1 (PDF)</a></li>
+       <li><a href="https://mfcr.ezak.cz/contract_display_inbox_12132.html">Vysvětlení č. 1 a nový editovatelný krycí list</a></li>
+      </ul>
+      <details>
+       <summary>Co předat kalkulantovi do pracovního Wordu</summary>
+       <p>Zdroj: vysvětlení č. 1 ze dne 24. 4. 2019, strana 2. Nahrazen: krycí list č. 2. Úkol: doložte stejnou částku v EUR bez DPH za jednu jednotku v obou předepsaných dokumentech. Stav: čeká na potvrzení kalkulanta.</p>
+       <p>Fiktivní příklad: při 101,25 EUR za jednu jednotku zůstává v poli jednotkové ceny 101,25 EUR. Částka 1 012,50 EUR je až součet za deset jednotek a do tohoto pole nepatří.</p>
+       <p>Pracovní Word je pro domluvu a kontrolu. Nenahrazuje krycí list, není podáním a nic se do něj z tohoto návodu automaticky nepřenese.</p>
+      </details>
+      <Link className="guide-action-link" to="/ukazka-nabidky">Nanečisto upravit a stáhnout Word na jiné IT zakázce <ArrowRight size={15} aria-hidden="true"/></Link>
+     </div>}
      {item.id==='ezak-stres' && <EzakRevisionExercise/>}
      {item.id==='dns-overeni' && <DnsGate/>}
      {item.id==='dns-archiv' && <DnsArchive/>}
